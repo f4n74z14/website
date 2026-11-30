@@ -1,5 +1,5 @@
 import type { UIStrings } from "./types";
-import { DEFAULT_LOCALE, resolveLocale } from "./locales";
+import { DEFAULT_LOCALE, resolveLocale, type Locale } from "./locales";
 
 export { tplStr } from "./format";
 export {
@@ -38,4 +38,16 @@ export function useTranslations(locale?: string): ResolvedStrings {
     post: { tableOfContents: "Table of contents", ...t.post },
     a11y: { skipTableOfContents: "Skip table of contents", ...t.a11y },
   };
+}
+
+/**
+ * Resolves the active locale (falling back to `fallbackLocale` or DEFAULT_LOCALE)
+ * alongside its translation dictionary.
+ */
+export function getI18n(
+  astroLocale?: string,
+  fallbackLocale?: string
+): { locale: Locale; t: ResolvedStrings } {
+  const locale = resolveLocale(astroLocale ?? fallbackLocale);
+  return { locale, t: useTranslations(locale) };
 }

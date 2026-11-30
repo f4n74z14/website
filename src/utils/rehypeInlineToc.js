@@ -1,6 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { basename, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { buildTocTree } from "./buildTocTree";
 
 const TOC_HEADING = /^(table[ -]of[ -])?contents?$|^toc$/i;
@@ -98,23 +95,3 @@ export const rehypeInlineToc =
       ],
     });
   };
-
-const ATX_HEADING = /^ {0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-
-const usesTocHeading = source => {
-  let fence = "";
-  for (const line of source.split("\n")) {
-    const [, marks, rest] = FENCE.exec(line) ?? [];
-    if (fence) {
-      const closes =
-        marks?.[0] === fence[0] && marks.length >= fence.length && !rest.trim();
-      if (closes) fence = "";
-    } else if (marks) {
-      fence = marks;
-    } else if (TOC_HEADING.test(ATX_HEADING.exec(line)?.[1] ?? "")) {
-      return true;
-    }
-  }
-  return false;
-};

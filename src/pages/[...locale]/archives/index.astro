@@ -2,15 +2,15 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { getCollection, type CollectionEntry } from "astro:content";
 import PageLayout from "@/layouts/PageLayout.astro";
-import { Card } from "@/components";
+import Card from "@/components/Card.astro";
 import { postFilter } from "@/utils/postFilter";
 import { toZonedDayjs } from "@/utils/date";
 import { getPostsByGroupCondition } from "./_utils/getPostsByGroupCondition";
 import {
   getContentLocale,
+  getI18n,
   getStaticLocalePaths,
   resolveLocale,
-  useTranslations,
 } from "@/i18n";
 import config from "@/config";
 
@@ -24,7 +24,7 @@ if (!config.features.showArchives && notFoundUrl) {
   return Astro.rewrite(notFoundUrl);
 }
 
-const t = useTranslations(locale);
+const { t } = getI18n(locale);
 const monthFormatter = new Intl.DateTimeFormat(locale, { month: "long" });
 
 // Group by the calendar day the post's byline shows (see Datetime.astro),

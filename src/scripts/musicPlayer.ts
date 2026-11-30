@@ -11,6 +11,11 @@ import {
   isAbortError,
   resolveTrackIdWithFailover,
 } from "@/utils/audius";
+import {
+  readDatasetJson,
+  safeStorageGet,
+  safeStorageSet,
+} from "@/utils/client";
 
 const VOLUME_KEY = "fantazia:music-volume";
 const DEFAULT_VOLUME = 0.7;
@@ -31,14 +36,10 @@ function warmDiscovery(): Promise<string[]> {
 }
 
 function getSavedVolume(): number {
-  try {
-    const saved = localStorage.getItem(VOLUME_KEY);
-    if (saved === null) return DEFAULT_VOLUME;
-    const parsed = Number(saved);
-    return Number.isFinite(parsed) ? clamp(parsed) : DEFAULT_VOLUME;
-  } catch {
-    return DEFAULT_VOLUME;
-  }
+  const saved = safeStorageGet(localStorage, VOLUME_KEY);
+  if (saved === null) return DEFAULT_VOLUME;
+  const parsed = Number(saved);
+  return Number.isFinite(parsed) ? clamp(parsed) : DEFAULT_VOLUME;
 }
 
 type MusicStrings = {
@@ -64,19 +65,6 @@ const DEFAULT_MUSIC_STRINGS: MusicStrings = {
   openOnAudius: "Open on Audius",
   close: "Close player",
 };
-
-function readMusicStrings(player: HTMLElement): MusicStrings {
-  const raw = player.dataset.i18n;
-  if (!raw) return DEFAULT_MUSIC_STRINGS;
-  try {
-    return {
-      ...DEFAULT_MUSIC_STRINGS,
-      ...(JSON.parse(raw) as Partial<MusicStrings>),
-    };
-  } catch {
-    return DEFAULT_MUSIC_STRINGS;
-  }
-}
 
 type MusicPlayerController = {
   player: HTMLElement;
@@ -166,7 +154,7 @@ function createMusicPlayer(
     player.dataset.open = "false";
   };
 
-  let strings = readMusicStrings(player);
+  let strings = readDatasetJson(player, "i18n", DEFAULT_MUSIC_STRINGS);
 
   const applyStaticLabels = () => {
     progress.setAttribute("aria-label", strings.playbackPosition);
@@ -206,16 +194,20 @@ function createMusicPlayer(
     updatePlayerUI();
   };
 
+  const syncSeekUI = (percentage: number, timeSeconds: number, syncValue = true) => {
+    if (syncValue) progress.value = String(percentage);
+    progress.style.setProperty("--progress", `${percentage}%`);
+    setTimeText(currentLabel, formatTime(timeSeconds), false);
+  };
+
   const resetProgressUI = () => {
     isScrubbing = false;
-    progress.value = "0";
     progress.disabled = true;
-    progress.style.setProperty("--progress", "0%");
-    setTimeText(currentLabel, "0:00", false);
+    syncSeekUI(0, 0);
     setTimeText(durationLabel, "0:00", true);
   };
 
-  const cancelFade = () => {
+  const clearFadeTimers = () => {
     if (fadeRaf) {
       cancelAnimationFrame(fadeRaf);
       fadeRaf = 0;
@@ -224,6 +216,10 @@ function createMusicPlayer(
       clearTimeout(fadeFallbackTimer);
       fadeFallbackTimer = null;
     }
+  };
+
+  const cancelFade = () => {
+    clearFadeTimers();
     isFadingOut = false;
     fadePromise = null;
     const resolve = fadeResolve;
@@ -291,14 +287,7 @@ function createMusicPlayer(
       fadeResolve = resolve;
 
       const finish = () => {
-        if (fadeRaf) {
-          cancelAnimationFrame(fadeRaf);
-          fadeRaf = 0;
-        }
-        if (fadeFallbackTimer !== null) {
-          clearTimeout(fadeFallbackTimer);
-          fadeFallbackTimer = null;
-        }
+        clearFadeTimers();
         audio.pause();
         isFadingOut = false;
         fadeProgress = 1;
@@ -341,11 +330,7 @@ function createMusicPlayer(
   });
 
   volume.addEventListener("change", () => {
-    try {
-      localStorage.setItem(VOLUME_KEY, String(userVolume));
-    } catch {
-      // Storage may be unavailable.
-    }
+    safeStorageSet(localStorage, VOLUME_KEY, String(userVolume));
   });
 
   function updateProgress() {
@@ -362,9 +347,7 @@ function createMusicPlayer(
     const percentage = hasDuration
       ? computeProgressPercent(audio.currentTime, duration)
       : 0;
-    progress.value = String(percentage);
-    progress.style.setProperty("--progress", `${percentage}%`);
-    setTimeText(currentLabel, formatTime(audio.currentTime), false);
+    syncSeekUI(percentage, audio.currentTime);
   }
 
   function previewSeek(): number | null {
@@ -372,8 +355,7 @@ function createMusicPlayer(
     if (!Number.isFinite(duration) || duration <= 0) return null;
     const percentage = clamp(Number(progress.value), 0, 100);
     const time = computeSeekTime(percentage, duration);
-    progress.style.setProperty("--progress", `${percentage}%`);
-    setTimeText(currentLabel, formatTime(time), false);
+    syncSeekUI(percentage, time, false);
     return time;
   }
 
@@ -443,10 +425,7 @@ function createMusicPlayer(
     event.preventDefault();
     isScrubbing = false;
     audio.currentTime = targetTime;
-    const percentage = computeProgressPercent(targetTime, duration);
-    progress.value = String(percentage);
-    progress.style.setProperty("--progress", `${percentage}%`);
-    setTimeText(currentLabel, formatTime(targetTime), false);
+    syncSeekUI(computeProgressPercent(targetTime, duration), targetTime);
   });
 
   async function playAudio(): Promise<void> {
@@ -712,30 +691,8 @@ function createMusicPlayer(
     await loadTrack(trackUrl, link.dataset.loop === "true");
   }
 
-  closeButton.addEventListener("click", async () => {
-    const closeRequest = ++requestId;
-    resolveController?.abort();
-    resolveController = null;
-    isResolvingTrack = false;
-    isBuffering = false;
-    hasError = false;
-    shouldAutoPlay = false;
-    delete audio.dataset.track;
-    activeTrackId = null;
-    activeStreamServer = null;
-    audio.loop = false;
-    hidePlayer();
-
-    await fadeOutAndPause(200);
-    if (closeRequest !== requestId) return;
-
-    resetAudioElement();
-    resetProgressUI();
-    updatePlayerUI();
-  });
-
-  function beforeSwap(newDocument?: Document) {
-    const swapRequest = ++requestId;
+  const clearTrackState = () => {
+    const req = ++requestId;
     resolveController?.abort();
     resolveController = null;
     clearWatchdog();
@@ -747,15 +704,31 @@ function createMusicPlayer(
     activeTrackId = null;
     activeStreamServer = null;
     audio.loop = false;
+    hidePlayer();
+    return req;
+  };
+
+  closeButton.addEventListener("click", async () => {
+    const closeRequest = clearTrackState();
+
+    await fadeOutAndPause(200);
+    if (closeRequest !== requestId) return;
+
+    resetAudioElement();
+    resetProgressUI();
+    updatePlayerUI();
+  });
+
+  function beforeSwap(newDocument?: Document) {
+    const swapRequest = clearTrackState();
 
     const nextI18n = newDocument?.getElementById("music-player")?.dataset.i18n;
     if (nextI18n) {
       player.dataset.i18n = nextI18n;
-      strings = readMusicStrings(player);
+      strings = readDatasetJson(player, "i18n", DEFAULT_MUSIC_STRINGS);
       applyStaticLabels();
     }
 
-    hidePlayer();
     resetProgressUI();
     updatePlayerUI();
 

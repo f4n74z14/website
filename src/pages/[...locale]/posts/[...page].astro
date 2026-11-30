@@ -2,14 +2,13 @@
 import type { GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 import PageLayout from "@/layouts/PageLayout.astro";
-import { Card } from "@/components";
+import Card from "@/components/Card.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import {
   LOCALES,
   getContentLocale,
+  getI18n,
   getLocaleParam,
-  resolveLocale,
-  useTranslations,
 } from "@/i18n";
 import config from "@/config";
 
@@ -28,8 +27,7 @@ export const getStaticPaths = (async ({ paginate }) => {
 
 const { page } = Astro.props;
 
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
-const t = useTranslations(locale);
+const { t } = getI18n(Astro.currentLocale, config.site.lang);
 ---
 
 <PageLayout

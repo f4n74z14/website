@@ -1,6 +1,6 @@
 ---
 import IconArrowNarrowUp from "@/assets/icons/IconArrowNarrowUp.svg";
-import { useTranslations } from "@/i18n";
+import { getI18n } from "@/i18n";
 import type { TocItem } from "@/utils/buildTocTree";
 import TocList from "./TocList.astro";
 
@@ -10,7 +10,7 @@ type Props = {
 };
 
 const { items, labelId } = Astro.props;
-const t = useTranslations(Astro.currentLocale);
+const { t } = getI18n(Astro.currentLocale);
 ---
 
 <nav aria-labelledby={labelId} data-toc-nav>

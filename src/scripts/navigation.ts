@@ -1,3 +1,4 @@
+import { safeStorageGet, safeStorageSet } from "@/utils/client";
 import { isSafeInternalPath } from "@/utils/withBase";
 
 const BACK_URL_KEY = "backUrl";
@@ -9,11 +10,7 @@ function getBackUrlKey(): string {
 
 export function setBackUrl(url: string): void {
   if (!isSafeInternalPath(url)) return;
-  try {
-    sessionStorage.setItem(getBackUrlKey(), url);
-  } catch {
-    // Storage may be unavailable.
-  }
+  safeStorageSet(sessionStorage, getBackUrlKey(), url);
 }
 
 function syncBackNavigation(): void {
@@ -26,21 +23,41 @@ function syncBackNavigation(): void {
   const backButton = document.querySelector<HTMLAnchorElement>("#back-button");
   if (!backButton) return;
 
-  try {
-    const stored = sessionStorage.getItem(getBackUrlKey());
-    if (isSafeInternalPath(stored)) {
-      backButton.href = stored;
-    }
-  } catch {
-    // Storage may be unavailable.
+  const stored = safeStorageGet(sessionStorage, getBackUrlKey());
+  if (isSafeInternalPath(stored)) {
+    backButton.href = stored;
   }
 }
 
-// Single capture-phase listener handles mobile menu toggle and skip-to-content before ClientRouter.
+function setLangMenuOpen(open: boolean): void {
+  const btn = document.getElementById("lang-btn");
+  const menu = document.getElementById("lang-menu");
+  if (!btn || !menu) return;
+
+  btn.setAttribute("aria-expanded", String(open));
+  menu.dataset.open = String(open);
+  menu.setAttribute("aria-hidden", String(!open));
+  menu.inert = !open;
+}
+
+// Single capture-phase listener handles mobile menu toggle, language dropdown, and skip-to-content before ClientRouter.
 document.addEventListener(
   "click",
   event => {
     if (!(event.target instanceof Element)) return;
+
+    const langBtn = event.target.closest<HTMLButtonElement>("#lang-btn");
+    if (langBtn) {
+      const isOpen = langBtn.getAttribute("aria-expanded") === "true";
+      setLangMenuOpen(!isOpen);
+      return;
+    }
+
+    if (event.target.closest("#lang-menu a")) {
+      setLangMenuOpen(false);
+    } else if (!event.target.closest(".lang-switcher")) {
+      setLangMenuOpen(false);
+    }
 
     const menuBtn = event.target.closest<HTMLButtonElement>("#menu-btn");
     if (menuBtn) {
@@ -85,5 +102,47 @@ document.addEventListener(
   { capture: true }
 );
 
+document.addEventListener("keydown", event => {
+  const menu = document.getElementById("lang-menu");
+  const btn = document.getElementById("lang-btn");
+  if (!menu || !btn) return;
+
+  const isOpen = menu.dataset.open === "true";
+  const inSwitcher =
+    event.target instanceof Element && Boolean(event.target.closest(".lang-switcher"));
+
+  if (event.key === "Escape" && isOpen) {
+    setLangMenuOpen(false);
+    btn.focus();
+    return;
+  }
+
+  if (!inSwitcher) return;
+
+  const items = Array.from(
+    menu.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]')
+  );
+  if (items.length === 0) return;
+
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    if (!isOpen) {
+      setLangMenuOpen(true);
+      items[event.key === "ArrowDown" ? 0 : items.length - 1]?.focus();
+      return;
+    }
+    const idx = items.indexOf(document.activeElement as HTMLAnchorElement);
+    const delta = event.key === "ArrowDown" ? 1 : -1;
+    const nextIdx =
+      idx === -1
+        ? delta > 0
+          ? 0
+          : items.length - 1
+        : (idx + delta + items.length) % items.length;
+    items[nextIdx]?.focus();
+  }
+});
+
 syncBackNavigation();
+document.addEventListener("astro:before-swap", () => setLangMenuOpen(false));
 document.addEventListener("astro:after-swap", syncBackNavigation);

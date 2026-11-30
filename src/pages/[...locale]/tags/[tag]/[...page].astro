@@ -3,16 +3,15 @@ import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import type { GetStaticPathsOptions } from "astro";
 import PageLayout from "@/layouts/PageLayout.astro";
-import { Card } from "@/components";
+import Card from "@/components/Card.astro";
 import { getUniqueTags } from "@/utils/getUniqueTags";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { slugifyAll } from "@/utils/slugify";
 import {
   LOCALES,
   getContentLocale,
+  getI18n,
   getLocaleParam,
-  resolveLocale,
-  useTranslations,
   type Locale,
 } from "@/i18n";
 import config from "@/config";
@@ -58,8 +57,7 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
 
 const { page, tagName, localeAlternates } = Astro.props;
 
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
-const t = useTranslations(locale);
+const { t } = getI18n(Astro.currentLocale, config.site.lang);
 ---
 
 <PageLayout

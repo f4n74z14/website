@@ -36,6 +36,10 @@ export function buildTocTree(
 }
 
 /** A TOC is worth showing from 2 headings in its depth range. */
-export function hasToc(headings: Heading[], maxDepth = 3) {
-  return headings.filter(h => h.depth >= 2 && h.depth <= maxDepth).length >= 2;
+export function hasToc(headings: Heading[], maxDepth = 3): boolean {
+  let count = 0;
+  for (const h of headings) {
+    if (h.depth >= 2 && h.depth <= maxDepth && ++count >= 2) return true;
+  }
+  return false;
 }

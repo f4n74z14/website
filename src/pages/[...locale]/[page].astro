@@ -2,13 +2,16 @@
 import { getCollection, render } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import PageLayout from "@/layouts/PageLayout.astro";
+import MusicLink from "@/components/MusicLink.astro";
+import ResponsiveTable from "@/components/ResponsiveTable.astro";
+import TextRight from "@/components/TextRight.astro";
+import Tooltip from "@/components/Tooltip.astro";
 import {
   LOCALES,
   getContentLocale,
+  getI18n,
   getLocaleParam,
-  resolveLocale,
   splitLocaleFromId,
-  useTranslations,
   type Locale,
 } from "@/i18n";
 import config from "@/config";
@@ -42,9 +45,9 @@ export async function getStaticPaths() {
 }
 
 const { entry, slug, localeAlternates } = Astro.props;
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
-const t = useTranslations(locale);
+const { t } = getI18n(Astro.currentLocale, config.site.lang);
 const { Content } = await render(entry);
+const mdxComponents = { Tooltip, MusicLink, TextRight, ResponsiveTable };
 ---
 
 <PageLayout
@@ -57,5 +60,5 @@ const { Content } = await render(entry);
   mainClass="app-prose"
   withMusicPlayer={entry.data.musicPlayer ?? slug === "about"}
 >
-  <Content />
+  <Content components={mdxComponents} />
 </PageLayout>

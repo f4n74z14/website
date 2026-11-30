@@ -1,4 +1,9 @@
 import {
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+} from "@/utils/client";
+import {
   DARK,
   LIGHT,
   THEME_KEY,
@@ -14,32 +19,20 @@ function getSystemTheme(): Theme {
   return colorSchemeQuery.matches ? DARK : LIGHT;
 }
 
-function getStoredTheme(): string | null {
-  try {
-    return localStorage.getItem(THEME_KEY);
-  } catch {
-    return null;
-  }
-}
-
 // Reuse the value already set by the inline FOUC-prevention script if available.
 const preloadedTheme = (window as unknown as { __theme?: { value?: string } })
   .__theme?.value;
 
 let themeValue: Theme = isTheme(preloadedTheme)
   ? preloadedTheme
-  : resolveTheme(getStoredTheme(), colorSchemeQuery.matches);
+  : resolveTheme(safeStorageGet(localStorage, THEME_KEY), colorSchemeQuery.matches);
 
 function persist(): void {
   const override = getThemeOverride(themeValue, getSystemTheme());
-  try {
-    if (override) {
-      localStorage.setItem(THEME_KEY, override);
-    } else {
-      localStorage.removeItem(THEME_KEY);
-    }
-  } catch {
-    // Storage may be unavailable in restricted contexts.
+  if (override) {
+    safeStorageSet(localStorage, THEME_KEY, override);
+  } else {
+    safeStorageRemove(localStorage, THEME_KEY);
   }
   reflect();
 }

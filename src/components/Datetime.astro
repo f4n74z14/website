@@ -1,7 +1,7 @@
 ---
 import IconCalendar from "@/assets/icons/IconCalendar.svg";
 import config from "@/config";
-import { useTranslations } from "@/i18n";
+import { getI18n } from "@/i18n";
 import { formatLocalizedDate } from "@/utils/date";
 
 type Props = {
@@ -20,8 +20,7 @@ const {
   timezone: postTimezone,
 } = Astro.props;
 
-const locale = Astro.currentLocale ?? config.site.lang;
-const t = useTranslations(locale);
+const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
 
 const isModified = modDatetime && modDatetime > pubDatetime;
 const { iso, formatted } = formatLocalizedDate(

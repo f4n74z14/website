@@ -4,14 +4,18 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import {
   LOCALES,
   getContentLocale,
+  getI18n,
   getLocaleParam,
-  resolveLocale,
   tplStr,
-  useTranslations,
   type Locale,
 } from "@/i18n";
 import PostLayout from "@/layouts/PostLayout.astro";
-import { Datetime, Tag } from "@/components";
+import Datetime from "@/components/Datetime.astro";
+import MusicLink from "@/components/MusicLink.astro";
+import ResponsiveTable from "@/components/ResponsiveTable.astro";
+import Tag from "@/components/Tag.astro";
+import TextRight from "@/components/TextRight.astro";
+import Tooltip from "@/components/Tooltip.astro";
 import { getPostSlug, getPostSlugPath, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
@@ -97,8 +101,7 @@ type Props = {
 };
 
 const { post, localeAlternates, prevPost, nextPost } = Astro.props;
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
-const t = useTranslations(locale);
+const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
 
 const {
   title,
@@ -114,6 +117,7 @@ const {
 } = post.data;
 
 const { Content, headings } = await render(post);
+const mdxComponents = { Tooltip, MusicLink, TextRight, ResponsiveTable };
 const tocItems =
   config.features.toc && !hideToc && hasToc(headings)
     ? buildTocTree(headings, 3, { "footnote-label": t.post.footnoteLabel })
@@ -197,7 +201,7 @@ const clientStrings = {
           "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
         ]}
       >
-        <Content />
+        <Content components={mdxComponents} />
       </article>
     </div>
 

@@ -4,15 +4,14 @@ import "@pagefind/default-ui/css/ui.css";
 import PageLayout from "@/layouts/PageLayout.astro";
 import { getAssetPath } from "@/utils/withBase";
 import {
+  getI18n,
   getStaticLocalePaths,
-  resolveLocale,
-  useTranslations,
 } from "@/i18n";
 import config from "@/config";
 
 export const getStaticPaths = () => getStaticLocalePaths();
 
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
+const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
 
 // Redirect to 404 page if `search` feature is not enabled
 const notFoundUrl = getRelativeLocaleUrl(locale, "404");
@@ -25,7 +24,6 @@ const backUrl = config.features.showBackButton
   : getRelativeLocaleUrl(locale, "");
 
 const pagefindBundlePath = getAssetPath("pagefind/");
-const t = useTranslations(locale);
 const pagefindTranslations = {
   placeholder: t.a11y.searchPlaceholder,
   search_label: t.search.label,
@@ -164,8 +162,8 @@ const pagefindTranslations = {
         search.triggerSearch(query);
       }
 
-      const searchInput = document.querySelector(".pagefind-ui__search-input");
-      const clearButton = document.querySelector(".pagefind-ui__search-clear");
+      const searchInput = pageFindSearch.querySelector(".pagefind-ui__search-input");
+      const clearButton = pageFindSearch.querySelector(".pagefind-ui__search-clear");
       searchInput?.addEventListener("input", resetSearchParam);
       clearButton?.addEventListener("click", resetSearchParam);
 

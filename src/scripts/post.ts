@@ -1,3 +1,4 @@
+import { prefersReducedMotion, readDatasetJson } from "@/utils/client";
 import { initLightbox, type LightboxStrings } from "./lightbox";
 
 type PostStrings = LightboxStrings & {
@@ -20,23 +21,14 @@ const DEFAULT_STRINGS: PostStrings = {
   footnoteLabel: "Footnotes",
 };
 
-function readPostStrings(article: HTMLElement): PostStrings {
-  const raw = article.dataset.i18n;
-  if (!raw) return DEFAULT_STRINGS;
-  try {
-    return { ...DEFAULT_STRINGS, ...(JSON.parse(raw) as Partial<PostStrings>) };
-  } catch {
-    return DEFAULT_STRINGS;
-  }
-}
-
 function addHeadingLinks(
   article: HTMLElement,
   linkTemplate: string,
   footnoteLabel: string
 ): void {
-  const headings = article.querySelectorAll<HTMLElement>("h2, h3, h4, h5, h6");
-  for (const heading of headings) {
+  for (const heading of article.querySelectorAll<HTMLElement>(
+    "h2, h3, h4, h5, h6"
+  )) {
     if (!heading.id || heading.querySelector(".heading-link")) continue;
     if (
       heading.id === "footnote-label" &&
@@ -75,9 +67,7 @@ function attachCopyButtons(
     wrapper.style.position = "relative";
 
     const hasFileNameOffset =
-      getComputedStyle(codeBlock)
-        .getPropertyValue("--file-name-offset")
-        .trim() !== "";
+      codeBlock.style.getPropertyValue("--file-name-offset").trim() !== "";
     const topClass = hasFileNameOffset
       ? "top-(--file-name-offset)"
       : "-top-3";
@@ -94,18 +84,25 @@ function attachCopyButtons(
 
     copyButton.addEventListener("click", async () => {
       const text = codeBlock.querySelector("code")?.innerText ?? "";
-      await navigator.clipboard.writeText(text);
-      copyButton.textContent = copiedLabel;
-      setTimeout(() => {
-        copyButton.textContent = copyLabel;
-      }, 700);
+      try {
+        await navigator.clipboard.writeText(text);
+        copyButton.textContent = copiedLabel;
+        setTimeout(() => {
+          copyButton.textContent = copyLabel;
+        }, 700);
+      } catch {
+        // Clipboard access may be blocked in insecure or restricted contexts.
+      }
     });
   }
 }
 
 function scrollToTop(): void {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ left: 0, top: 0, behavior: reduced ? "auto" : "smooth" });
+  window.scrollTo({
+    left: 0,
+    top: 0,
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
+  });
 }
 
 function centerActiveTocItem(list: HTMLElement | null, smooth: boolean): void {
@@ -113,9 +110,10 @@ function centerActiveTocItem(list: HTMLElement | null, smooth: boolean): void {
   const active = list.querySelector<HTMLElement>("[aria-current]");
   if (!active) return;
 
-  const top = active.offsetTop - list.clientHeight / 2;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  list.scrollTo({ top, behavior: smooth && !reduced ? "smooth" : "auto" });
+  list.scrollTo({
+    top: active.offsetTop - list.clientHeight / 2,
+    behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
+  });
 }
 
 let cleanupPost: (() => void) | undefined;
@@ -127,25 +125,29 @@ function initPostPage(): void {
   const article = document.getElementById("article");
   if (!article) return;
 
-  const strings = readPostStrings(article);
+  const strings = readDatasetJson(article, "i18n", DEFAULT_STRINGS);
   addHeadingLinks(article, strings.linkToSection, strings.footnoteLabel);
   attachCopyButtons(article, strings.copy, strings.copied);
   const cleanupLightbox = initLightbox(article, strings);
 
-  // Shared scroll + resize state for reading progress bar, FAB, and TOC scroll-spy.
   const root = document.documentElement;
   const progressBar = document.getElementById("myBar");
   const fab = document.getElementById("post-fab");
   const fabButton = fab?.querySelector<HTMLButtonElement>("button") ?? null;
-  const fabProgress = fab?.querySelector<HTMLElement>(".post-fab-progress") ?? null;
+  const fabProgress =
+    fab?.querySelector<HTMLElement>(".post-fab-progress") ?? null;
   const popover = document.getElementById("toc-popover");
   const sideToc = document.querySelector<HTMLElement>(".toc-side > nav");
-  const tocLinks = Array.from(
+
+  const tocEntries = Array.from(
     document.querySelectorAll<HTMLAnchorElement>("[data-toc-nav] a[href^='#']")
-  );
-  const headings = [
-    ...new Set(tocLinks.map(link => decodeURIComponent(link.hash.slice(1)))),
-  ]
+  ).map(link => ({
+    link,
+    id: decodeURIComponent(link.hash.slice(1)),
+    list: link.closest<HTMLElement>(":is(.toc-side, .toc-popover) nav > ol"),
+  }));
+
+  const headings = [...new Set(tocEntries.map(e => e.id))]
     .map(id => document.getElementById(id))
     .filter((h): h is HTMLElement => h !== null);
 
@@ -163,19 +165,37 @@ function initPostPage(): void {
 
   function updateAll(): void {
     frame = 0;
-    const scrollTotal = root.scrollHeight - root.clientHeight;
+
+    // Batch layout reads before DOM writes to prevent forced reflows during scroll.
+    const { scrollHeight, clientHeight, scrollTop } = root;
+    const scrollTotal = scrollHeight - clientHeight;
     const ratio =
-      scrollTotal > 0 ? Math.min(1, Math.max(0, root.scrollTop / scrollTotal)) : 0;
-    const pct = `${ratio * 100}%`;
+      scrollTotal > 0 ? Math.min(1, Math.max(0, scrollTop / scrollTotal)) : 0;
+    const sideTocHidden = sideToc?.offsetWidth === 0;
+    const fabHidden = fab ? fab.offsetWidth === 0 : false;
+
+    let nextId: string | null = activeId;
+    if (tocEntries.length > 0 && headings.length > 0) {
+      if (scrollTop + window.innerHeight >= scrollHeight - 2) {
+        nextId = headings[headings.length - 1]?.id ?? null;
+      } else {
+        let current: HTMLElement | null = null;
+        for (const heading of headings) {
+          if (heading.getBoundingClientRect().top > READING_LINE) break;
+          current = heading;
+        }
+        nextId = current?.id ?? null;
+      }
+    }
 
     if (progressBar) {
       progressBar.style.transform = `scaleX(${ratio})`;
     }
 
     if (fab && fabProgress) {
-      fab.toggleAttribute("data-side-toc-hidden", sideToc?.offsetWidth === 0);
-      if (fab.offsetWidth === 0) closePopover();
-      fabProgress.style.setProperty("--progress", pct);
+      fab.toggleAttribute("data-side-toc-hidden", sideTocHidden);
+      if (fabHidden) closePopover();
+      fabProgress.style.setProperty("--progress", `${ratio * 100}%`);
 
       const isVisible = opensToc || ratio > 0.3;
       if (isVisible !== lastVisible) {
@@ -184,31 +204,19 @@ function initPostPage(): void {
       }
     }
 
-    if (tocLinks.length > 0 && headings.length > 0) {
-      const atBottom =
-        root.scrollTop + window.innerHeight >= root.scrollHeight - 2;
-      let current: HTMLElement | null = null;
-      for (const heading of headings) {
-        if (heading.getBoundingClientRect().top > READING_LINE) break;
-        current = heading;
-      }
-      if (atBottom) current = headings[headings.length - 1] ?? current;
-
-      const id = current?.id ?? null;
-      if (id !== activeId) {
-        activeId = id;
-        for (const link of tocLinks) {
-          const isActive = decodeURIComponent(link.hash.slice(1)) === id;
-          if (isActive) {
-            link.setAttribute("aria-current", "true");
-            centerActiveTocItem(
-              link.closest<HTMLElement>(":is(.toc-side, .toc-popover) nav > ol"),
-              true
-            );
-          } else {
-            link.removeAttribute("aria-current");
-          }
+    if (nextId !== activeId) {
+      activeId = nextId;
+      const listsToCenter = new Set<HTMLElement>();
+      for (const { link, id, list } of tocEntries) {
+        if (id === nextId) {
+          link.setAttribute("aria-current", "true");
+          if (list) listsToCenter.add(list);
+        } else {
+          link.removeAttribute("aria-current");
         }
+      }
+      for (const list of listsToCenter) {
+        centerActiveTocItem(list, true);
       }
     }
   }
@@ -222,12 +230,11 @@ function initPostPage(): void {
   };
 
   const onDocClick = (e: Event) => {
-    const target = e.target;
-    if (!(target instanceof Element)) return;
-    if (target.closest("[data-back-to-top]")) {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest("[data-back-to-top]")) {
       scrollToTop();
       closePopover();
-    } else if (target.closest(".toc-popover a")) {
+    } else if (e.target.closest(".toc-popover a")) {
       closePopover();
     }
   };

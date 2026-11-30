@@ -1,12 +1,12 @@
 ---
-import { useTranslations } from "@/i18n";
+import { getI18n } from "@/i18n";
 import type { TocItem } from "@/utils/buildTocTree";
 import TocNav from "./TocNav.astro";
 
 type Props = { items: TocItem[] };
 
 const { items } = Astro.props;
-const t = useTranslations(Astro.currentLocale);
+const { t } = getI18n(Astro.currentLocale);
 ---
 
 {

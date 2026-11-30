@@ -7,17 +7,13 @@ export function getPostsByGroupCondition(
   posts: CollectionEntry<"posts">[],
   groupFunction: GroupFunction<CollectionEntry<"posts">>
 ) {
-  const result: Record<GroupKey, CollectionEntry<"posts">[]> = {};
+  const result: Record<GroupKey, CollectionEntry<"posts">[]> =
+    Object.create(null);
 
   for (let i = 0; i < posts.length; i++) {
     const item = posts[i];
     const groupKey = groupFunction(item, i);
-
-    if (!result[groupKey]) {
-      result[groupKey] = [];
-    }
-
-    result[groupKey].push(item);
+    (result[groupKey] ??= []).push(item);
   }
 
   return result;

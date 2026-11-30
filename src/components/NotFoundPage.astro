@@ -1,15 +1,16 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-import { Header, LinkButton, Footer } from "@/components";
+import Header from "./Header.astro";
+import LinkButton from "./LinkButton.astro";
+import Footer from "./Footer.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { resolveLocale, useTranslations } from "@/i18n";
+import { getI18n } from "@/i18n";
 import config from "@/config";
 
 import { Image } from "astro:assets";
 import pingu from "@/assets/images/pingu.avif";
 
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
-const t = useTranslations(locale);
+const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
 ---
 
 <Layout title={`${t.notFound.title} | ${t.site.title}`}>

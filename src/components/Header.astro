@@ -6,14 +6,14 @@ import IconArchive from "@/assets/icons/IconArchive.svg";
 import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
 import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
+import IconLanguage from "@/assets/icons/IconLanguage.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import LinkButton from "./LinkButton.astro";
 import { stripBase, stripLocale } from "@/utils/withBase";
 import {
   LOCALES,
   LOCALE_LABELS,
-  resolveLocale,
-  useTranslations,
+  getI18n,
   type Locale,
 } from "@/i18n";
 import { switchLocalePath } from "@/utils/localeUrl";
@@ -26,8 +26,7 @@ type Props = {
 const { localeAlternates } = Astro.props;
 const { features } = config;
 
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
-const t = useTranslations(locale);
+const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
 
 // Strip the base prefix so isActive comparisons work regardless of deploy subdirectory.
 const relativePath = stripBase(Astro.url.pathname);
@@ -175,50 +174,178 @@ const getLanguageHref = (targetLocale: Locale) =>
           )
         }
         <li class="col-span-2 flex items-center justify-center sm:col-span-1">
-          <div
-            class="flex items-center gap-1 text-sm font-medium"
-            role="group"
-            aria-label={t.a11y.switchLanguage}
-          >
-            {
-              LOCALES.map((loc, idx) => {
-                const isCurrent = loc === locale;
-                const { code, nativeName } = LOCALE_LABELS[loc];
-                return (
-                  <>
-                    {idx > 0 && (
-                      <span
-                        aria-hidden="true"
-                        class="text-muted-foreground/60 select-none"
-                      >
-                        /
-                      </span>
-                    )}
-                    {isCurrent ? (
-                      <span
-                        aria-current="true"
-                        class="text-accent px-1 py-0.5 font-semibold"
-                      >
-                        {code}
-                      </span>
-                    ) : (
+          <div class="lang-switcher relative">
+            <button
+              id="lang-btn"
+              type="button"
+              class="lang-btn focus-outline hover:[&>svg]:stroke-accent relative flex size-12 items-center justify-center active:scale-95 motion-reduce:active:scale-100 sm:size-8"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="lang-menu"
+              aria-label={`${t.a11y.switchLanguage}: ${LOCALE_LABELS[locale].nativeName}`}
+              title={`${t.a11y.switchLanguage} (${LOCALE_LABELS[locale].code})`}
+            >
+              <IconLanguage
+                class="lang-icon size-6 transition-transform duration-200 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
+            </button>
+            <ul
+              id="lang-menu"
+              role="menu"
+              aria-label={t.a11y.switchLanguage}
+              data-open="false"
+              aria-hidden="true"
+              inert
+              class="lang-menu border-border bg-background absolute z-50 min-w-36 rounded-lg border p-1.5 text-sm shadow-lg"
+            >
+              {
+                LOCALES.map((loc, idx) => {
+                  const isCurrent = loc === locale;
+                  const { code, nativeName } = LOCALE_LABELS[loc];
+                  return (
+                    <li
+                      role="none"
+                      class="lang-menu-item"
+                      style={`--lang-i:${idx}`}
+                    >
                       <a
+                        role="menuitem"
                         href={getLanguageHref(loc)}
                         hreflang={loc}
-                        aria-label={`${t.a11y.switchLanguage}: ${nativeName}`}
-                        title={nativeName}
-                        class="hover:text-accent focus-outline px-1 py-0.5 opacity-75 transition-opacity hover:opacity-100"
+                        aria-current={isCurrent ? "true" : undefined}
+                        class:list={[
+                          "lang-menu-link focus-outline flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5 whitespace-nowrap",
+                          isCurrent
+                            ? "text-accent bg-muted/50 font-semibold"
+                            : "text-foreground/85 hover:bg-muted/50 hover:text-accent",
+                        ]}
                       >
-                        {code}
+                        <span class="flex items-center gap-2">
+                          <span class="text-xs font-bold tracking-wide opacity-75">
+                            {code}
+                          </span>
+                          <span>{nativeName}</span>
+                        </span>
+                        {isCurrent && (
+                          <span
+                            aria-hidden="true"
+                            class="bg-accent size-1.5 rounded-full"
+                          />
+                        )}
                       </a>
-                    )}
-                  </>
-                );
-              })
-            }
+                    </li>
+                  );
+                })
+              }
+            </ul>
           </div>
         </li>
       </ul>
     </nav>
   </div>
 </header>
+
+<style is:global>
+  .lang-icon .lang-glyph-top,
+  .lang-icon .lang-glyph-bottom {
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (hover: hover) {
+    .lang-btn:hover .lang-glyph-top {
+      transform: translate(-0.75px, -0.75px);
+    }
+    .lang-btn:hover .lang-glyph-bottom {
+      transform: translate(0.75px, 0.75px);
+    }
+  }
+  .lang-btn[aria-expanded="true"] .lang-icon {
+    stroke: var(--color-accent);
+    transform: scale(1.06);
+  }
+  .lang-btn[aria-expanded="true"] .lang-glyph-top {
+    transform: translate(-0.75px, -0.75px);
+  }
+  .lang-btn[aria-expanded="true"] .lang-glyph-bottom {
+    transform: translate(0.75px, 0.75px);
+  }
+
+  .lang-menu {
+    inset-block-start: calc(100% + 0.5rem);
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    transform-origin: top center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scale(0.96);
+    transition:
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s linear 200ms;
+  }
+  @media (min-width: 640px) {
+    .lang-menu {
+      inset-inline-start: auto;
+      inset-inline-end: 0;
+      translate: 0 0;
+      transform-origin: top right;
+    }
+  }
+  .lang-menu[data-open="true"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s;
+  }
+
+  .lang-menu-item {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .lang-menu[data-open="true"] .lang-menu-item {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: calc(var(--lang-i, 0) * 35ms + 30ms);
+  }
+  .lang-menu-link {
+    transition:
+      color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (hover: hover) {
+    .lang-menu-link:hover {
+      transform: translateX(2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lang-icon,
+    .lang-icon .lang-glyph-top,
+    .lang-icon .lang-glyph-bottom,
+    .lang-menu,
+    .lang-menu-item,
+    .lang-menu-link {
+      transition: none !important;
+      transition-delay: 0ms !important;
+    }
+    .lang-btn:hover .lang-glyph-top,
+    .lang-btn:hover .lang-glyph-bottom,
+    .lang-btn[aria-expanded="true"] .lang-icon,
+    .lang-btn[aria-expanded="true"] .lang-glyph-top,
+    .lang-btn[aria-expanded="true"] .lang-glyph-bottom,
+    .lang-menu,
+    .lang-menu-item,
+    .lang-menu-link:hover {
+      transform: none !important;
+    }
+  }
+</style>

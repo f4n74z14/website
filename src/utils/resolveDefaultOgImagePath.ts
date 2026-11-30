@@ -1,14 +1,14 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import type { ResolvedAstroPaperConfig } from "@/types/config";
 import { DEFAULT_LOCALE, resolveLocale } from "@/i18n/locales";
 import { getAssetPath } from "./withBase";
 
-const publicFiles = import.meta.glob("/public/*", {
-  eager: false,
-  query: "?url",
-});
+const PUBLIC_DIR = path.resolve("public");
 
 function existsInPublic(filename: string): boolean {
-  return `/public/${filename}` in publicFiles;
+  const resolved = path.resolve(PUBLIC_DIR, filename);
+  return resolved.startsWith(`${PUBLIC_DIR}${path.sep}`) && existsSync(resolved);
 }
 
 /**

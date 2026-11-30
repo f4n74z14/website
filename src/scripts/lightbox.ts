@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "@/utils/client";
+
 export type LightboxStrings = {
   zoomImage: string;
   zoomImageGeneral: string;
@@ -5,9 +7,6 @@ export type LightboxStrings = {
   imagePreview: string;
   closeImagePreview: string;
 };
-
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function initLightbox(
   article: HTMLElement,

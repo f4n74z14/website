@@ -3,22 +3,23 @@ import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
-import { Header, Footer, Card, LinkButton } from "@/components";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Card from "@/components/Card.astro";
+import LinkButton from "@/components/LinkButton.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getAssetPath } from "@/utils/withBase";
 import {
   getContentLocale,
+  getI18n,
   getStaticLocalePaths,
-  resolveLocale,
-  useTranslations,
 } from "@/i18n";
 import config from "@/config";
 
 export const getStaticPaths = () => getStaticLocalePaths();
 
 const { posts: postsConfig } = config;
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
-const t = useTranslations(locale);
+const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
 
 const posts = (await getCollection("posts")).filter(
   post => getContentLocale(post) === locale
