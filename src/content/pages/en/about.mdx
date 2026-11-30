@@ -2,16 +2,13 @@
 title: "About"
 description: "About me"
 ---
-import { Image } from "astro:assets";
 import maskot from "@/assets/images/maskot.webp";
 
 <Image 
   src={maskot} 
   alt="Mascot" 
-  height="480"
-  width="480"
-  widths={[360, 480]}
-  sizes="(max-width: 520px) calc(100vw - 2rem), 480px"
+  height={480}
+  width={480}
   loading="eager" 
   fetchpriority="high" 
   style="border: none"

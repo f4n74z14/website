@@ -28,6 +28,10 @@ export default defineConfig({
   build: {
     inlineStylesheets: "auto",
   },
+  image: {
+    layout: "constrained",
+    breakpoints: [400, 680, 960, 1280],
+  },
   integrations: [
     mdx(),
     sitemap({

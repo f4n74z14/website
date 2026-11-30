@@ -1,5 +1,6 @@
 ---
 import type { render } from "astro:content";
+import { Image } from "astro:assets";
 import MusicLink from "./MusicLink.astro";
 import ResponsiveTable from "./ResponsiveTable.astro";
 import TextRight from "./TextRight.astro";
@@ -10,7 +11,7 @@ type Props = {
 };
 
 const { Content } = Astro.props;
-const components = { Tooltip, MusicLink, TextRight, ResponsiveTable };
+const components = { Image, Tooltip, MusicLink, TextRight, ResponsiveTable };
 ---
 
 <Content {components} />
