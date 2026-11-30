@@ -13,6 +13,9 @@ import config from "@/config";
 import "@/styles/global.css";
 import CustomHead from "@/custom/Head.astro";
 import CustomBodyEnd from "@/custom/BodyEnd.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import MusicPlayer from "@/components/MusicPlayer.astro";
 
 type Props = {
   title?: string;
@@ -21,6 +24,8 @@ type Props = {
   ogType?: "website" | "article";
   canonicalURL?: string;
   localeAlternates?: Partial<Record<Locale, string>>;
+  noMarginTop?: boolean;
+  withMusicPlayer?: boolean;
 };
 
 const { site } = config;
@@ -33,6 +38,8 @@ const {
   ogType = "website",
   canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
   localeAlternates,
+  noMarginTop = false,
+  withMusicPlayer = false,
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
@@ -126,7 +133,11 @@ const defaultAlt =
     <CustomHead {title} {description} />
   </head>
   <body class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col">
+    <slot name="top" />
+    <Header {localeAlternates} />
     <slot />
+    <Footer {noMarginTop} />
+    {withMusicPlayer && <MusicPlayer />}
     <script>
       import "@/scripts/theme";
       import "@/scripts/navigation";

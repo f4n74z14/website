@@ -1,0 +1,16 @@
+---
+import type { render } from "astro:content";
+import MusicLink from "./MusicLink.astro";
+import ResponsiveTable from "./ResponsiveTable.astro";
+import TextRight from "./TextRight.astro";
+import Tooltip from "./Tooltip.astro";
+
+type Props = {
+  Content: Awaited<ReturnType<typeof render>>["Content"];
+};
+
+const { Content } = Astro.props;
+const components = { Tooltip, MusicLink, TextRight, ResponsiveTable };
+---
+
+<Content {components} />

@@ -1,7 +1,7 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import IconHash from "@/assets/icons/IconHash.svg";
-import config from "@/config";
+import { resolveLocale } from "@/i18n";
 
 type Props = {
   tag: string;
@@ -11,7 +11,7 @@ type Props = {
 
 const { tag, tagName, size = "lg" } = Astro.props;
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const locale = resolveLocale(Astro.currentLocale);
 ---
 
 <li>

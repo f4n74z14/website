@@ -26,7 +26,7 @@ import config from "./astro-paper.config";
 export default defineConfig({
   site: config.site.url,
   build: {
-    inlineStylesheets: "always",
+    inlineStylesheets: "auto",
   },
   integrations: [
     mdx(),
@@ -79,6 +79,36 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      assetsInlineLimit: 4096,
+      cssCodeSplit: true,
+      cssMinify: "lightningcss",
+      modulePreload: { polyfill: false },
+      reportCompressedSize: false,
+      sourcemap: false,
+    },
+    environments: {
+      client: {
+        build: {
+          minify: "oxc",
+          rolldownOptions: {
+            output: {
+              comments: false,
+              codeSplitting: {
+                minSize: 4096,
+                groups: [
+                  {
+                    name: "app-shell",
+                    test: /src[\\/](scripts[\\/]navigation|utils[\\/]client)/,
+                    priority: 10,
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
     server: {
       host: "0.0.0.0",
       port: 3000,

@@ -11,11 +11,8 @@ import {
 } from "@/i18n";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Datetime from "@/components/Datetime.astro";
-import MusicLink from "@/components/MusicLink.astro";
-import ResponsiveTable from "@/components/ResponsiveTable.astro";
+import MdxContent from "@/components/MdxContent.astro";
 import Tag from "@/components/Tag.astro";
-import TextRight from "@/components/TextRight.astro";
-import Tooltip from "@/components/Tooltip.astro";
 import { getPostSlug, getPostSlugPath, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
@@ -117,7 +114,6 @@ const {
 } = post.data;
 
 const { Content, headings } = await render(post);
-const mdxComponents = { Tooltip, MusicLink, TextRight, ResponsiveTable };
 const tocItems =
   config.features.toc && !hideToc && hasToc(headings)
     ? buildTocTree(headings, 3, { "footnote-label": t.post.footnoteLabel })
@@ -201,7 +197,7 @@ const clientStrings = {
           "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
         ]}
       >
-        <Content components={mdxComponents} />
+        <MdxContent {Content} />
       </article>
     </div>
 

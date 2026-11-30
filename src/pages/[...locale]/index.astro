@@ -3,8 +3,6 @@ import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
-import Header from "@/components/Header.astro";
-import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
 import LinkButton from "@/components/LinkButton.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
@@ -31,7 +29,6 @@ const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
 ---
 
 <Layout>
-  <Header />
   <main
     id="main-content"
     data-layout="index"
@@ -84,5 +81,4 @@ const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
       </LinkButton>
     </div>
   </main>
-  <Footer />
 </Layout>

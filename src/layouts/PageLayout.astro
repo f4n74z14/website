@@ -2,12 +2,9 @@
 import type { Page } from "astro";
 import type { CollectionEntry } from "astro:content";
 import Layout from "./Layout.astro";
-import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Pagination from "@/components/Pagination.astro";
-import Footer from "@/components/Footer.astro";
-import MusicPlayer from "@/components/MusicPlayer.astro";
 import type { Locale } from "@/i18n";
 
 type Props = {
@@ -39,9 +36,15 @@ const {
 } = Astro.props;
 ---
 
-<Layout {title} {description} {ogImage} {canonicalURL} {localeAlternates}>
-  <Header {localeAlternates} />
-
+<Layout
+  {title}
+  {description}
+  {ogImage}
+  {canonicalURL}
+  {localeAlternates}
+  noMarginTop={page ? page.lastPage > 1 : false}
+  {withMusicPlayer}
+>
   {showBreadcrumb && <Breadcrumb />}
 
   <Main {pageTitle} {pageDesc} class={mainClass}>
@@ -49,7 +52,4 @@ const {
   </Main>
 
   {page && <Pagination {page} />}
-
-  <Footer noMarginTop={page ? page.lastPage > 1 : false} />
-  {withMusicPlayer && <MusicPlayer />}
 </Layout>

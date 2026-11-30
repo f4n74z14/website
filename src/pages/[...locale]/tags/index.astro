@@ -8,11 +8,10 @@ import {
   getI18n,
   getStaticLocalePaths,
 } from "@/i18n";
-import config from "@/config";
 
 export const getStaticPaths = () => getStaticLocalePaths();
 
-const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
+const { locale, t } = getI18n(Astro.currentLocale);
 
 const posts = await getCollection(
   "posts",
