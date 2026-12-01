@@ -2,15 +2,86 @@
 import Layout from "@/layouts/Layout.astro";
 import LinkButton from "./LinkButton.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { getI18n } from "@/i18n";
+import { DEFAULT_LOCALE, LOCALES, getI18n } from "@/i18n";
+import { getAssetPath } from "@/utils/withBase";
 
 import { Image } from "astro:assets";
 import pingu from "@/assets/images/pingu.avif";
 
 const { locale, t } = getI18n(Astro.currentLocale);
+
+const nonDefaultLocales = LOCALES.filter(l => l !== DEFAULT_LOCALE);
+const localized404Urls = Object.fromEntries(
+  nonDefaultLocales.map(l => [l, getRelativeLocaleUrl(l, "404")])
+);
+const baseRoot = getAssetPath("");
 ---
 
 <Layout title={`${t.notFound.title} | ${t.site.title}`}>
+  {
+    nonDefaultLocales.length > 0 && locale === DEFAULT_LOCALE && (
+      <script
+        slot="head"
+        is:inline
+        define:vars={{ nonDefaultLocales, localized404Urls, baseRoot }}
+      >
+        (function () {
+          const prefix = baseRoot === "/" ? "/" : baseRoot + "/";
+          const rel = location.pathname.startsWith(prefix)
+            ? location.pathname.slice(prefix.length)
+            : location.pathname.replace(/^\/+/, "");
+          const seg = rel.split("/")[0];
+          if (
+            !nonDefaultLocales.includes(seg) ||
+            document.documentElement.lang === seg
+          ) {
+            return;
+          }
+          const url = localized404Urls[seg];
+          if (!url) return;
+          document.documentElement.style.visibility = "hidden";
+          fetch(url)
+            .then(r => (r.ok ? r.text() : Promise.reject()))
+            .then(html => {
+              const doc = new DOMParser().parseFromString(html, "text/html");
+              const apply = () => {
+                const themeLabel = document
+                  .querySelector("#theme-btn")
+                  ?.getAttribute("aria-label");
+                document.documentElement.lang = doc.documentElement.lang || seg;
+                document.title = doc.title;
+                for (const sel of [
+                  "#skip-to-content",
+                  "header",
+                  "main",
+                  "footer",
+                ]) {
+                  const cur = document.querySelector(sel);
+                  const next = doc.querySelector(sel);
+                  if (cur && next) cur.replaceWith(next);
+                }
+                if (themeLabel) {
+                  document
+                    .querySelector("#theme-btn")
+                    ?.setAttribute("aria-label", themeLabel);
+                }
+                document.documentElement.style.visibility = "";
+              };
+              if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", apply, {
+                  once: true,
+                });
+              } else {
+                apply();
+              }
+            })
+            .catch(() => {
+              document.documentElement.style.visibility = "";
+            });
+        })();
+      </script>
+    )
+  }
   <main
     id="main-content"
     class="app-layout my-1 flex flex-1 items-center justify-center"

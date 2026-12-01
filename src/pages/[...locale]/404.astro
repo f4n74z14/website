@@ -1,8 +1,9 @@
 ---
 import NotFoundPage from "@/components/NotFoundPage.astro";
-import { getStaticLocalePaths } from "@/i18n";
+import { DEFAULT_LOCALE, getStaticLocalePaths } from "@/i18n";
 
-export const getStaticPaths = () => getStaticLocalePaths();
+export const getStaticPaths = () =>
+  getStaticLocalePaths().filter(p => p.props.locale !== DEFAULT_LOCALE);
 ---
 
 <NotFoundPage />
