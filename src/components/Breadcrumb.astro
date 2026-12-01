@@ -1,14 +1,11 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { stripBase, stripLocale } from "@/utils/withBase";
+import { getLocaleLogicalPath } from "@/utils/localeUrl";
 import { getI18n } from "@/i18n";
 
 const { locale, t } = getI18n(Astro.currentLocale);
 
-// Strip base prefix and trailing slash, then locale prefix so segments
-// reflect the logical page path only.
-const pathWithoutBase = stripBase(Astro.url.pathname).replace(/\/+$/, "");
-const currentUrlPath = stripLocale(pathWithoutBase, locale);
+const currentUrlPath = getLocaleLogicalPath(Astro.url.pathname, locale);
 
 // Get url array from path
 // eg: /tags/tailwindcss => ['tags', 'tailwindcss']

@@ -17,9 +17,6 @@ export default {
   post: {
     publishedAt: "Опубликовано",
     updatedAt: "Обновлено",
-    sharePostIntro: "Поделиться:",
-    sharePostOn: "Поделиться на {{platform}}",
-    sharePostViaEmail: "Поделиться через почту",
     tagLabel: "Теги",
     backToTop: "Наверх",
     tableOfContents: "Оглавление",
@@ -41,14 +38,9 @@ export default {
       "Данный блог — это просто небольшой личный проект. Сюда выкладываются всякие интересные мысли и записки, которыми я хочу поделиться с другими, и при этом не потерять.",
       "Настроение этого места можно описать как вечерние посиделки за столом.",
     ],
-    socialLinks: "Ссылки на соц. сети",
     featured: "Горячее",
     recentPosts: "Недавнее",
     allPosts: "Все посты",
-  },
-  socials: {
-    email: "Написать на {{site}}",
-    profile: "{{site}} в {{platform}}",
   },
   footer: {
     copyright: "Copyright",

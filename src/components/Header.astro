@@ -9,14 +9,13 @@ import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconLanguage from "@/assets/icons/IconLanguage.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import LinkButton from "./LinkButton.astro";
-import { stripBase, stripLocale } from "@/utils/withBase";
 import {
   LOCALES,
   LOCALE_LABELS,
   getI18n,
   type Locale,
 } from "@/i18n";
-import { switchLocalePath } from "@/utils/localeUrl";
+import { getLocaleLogicalPath, switchLocalePath } from "@/utils/localeUrl";
 import config from "@/config";
 
 type Props = {
@@ -26,16 +25,9 @@ type Props = {
 const { localeAlternates } = Astro.props;
 const { features } = config;
 
-const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
+const { locale, t } = getI18n(Astro.currentLocale);
 
-// Strip the base prefix so isActive comparisons work regardless of deploy subdirectory.
-const relativePath = stripBase(Astro.url.pathname);
-const pathWithoutTrailingSlash =
-  relativePath.endsWith("/") && relativePath !== "/"
-    ? relativePath.slice(0, -1)
-    : relativePath;
-
-const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
+const currentPath = getLocaleLogicalPath(Astro.url.pathname, locale);
 
 const isActive = (path: string) => {
   const currentPathArray = currentPath.split("/").filter(p => p.trim());
@@ -45,7 +37,7 @@ const isActive = (path: string) => {
 
 const getLanguageHref = (targetLocale: Locale) =>
   localeAlternates?.[targetLocale] ??
-  switchLocalePath(relativePath, locale, targetLocale);
+  switchLocalePath(Astro.url.pathname, locale, targetLocale);
 ---
 
 <a
@@ -249,7 +241,7 @@ const getLanguageHref = (targetLocale: Locale) =>
 <style is:global>
   .lang-icon .lang-glyph-top,
   .lang-icon .lang-glyph-bottom {
-    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 200ms var(--ease-out-expo);
   }
   @media (hover: hover) {
     .lang-btn:hover .lang-glyph-top {
@@ -280,8 +272,8 @@ const getLanguageHref = (targetLocale: Locale) =>
     pointer-events: none;
     transform: translateY(-6px) scale(0.96);
     transition:
-      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 180ms var(--ease-out-expo),
+      transform 200ms var(--ease-out-expo),
       visibility 0s linear 200ms;
   }
   @media (min-width: 640px) {
@@ -298,8 +290,8 @@ const getLanguageHref = (targetLocale: Locale) =>
     pointer-events: auto;
     transform: translateY(0) scale(1);
     transition:
-      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 180ms var(--ease-out-expo),
+      transform 200ms var(--ease-out-expo),
       visibility 0s;
   }
 
@@ -307,8 +299,8 @@ const getLanguageHref = (targetLocale: Locale) =>
     opacity: 0;
     transform: translateY(-4px);
     transition:
-      opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      opacity 160ms var(--ease-out-expo),
+      transform 180ms var(--ease-out-expo);
   }
   .lang-menu[data-open="true"] .lang-menu-item {
     opacity: 1;
@@ -317,9 +309,9 @@ const getLanguageHref = (targetLocale: Locale) =>
   }
   .lang-menu-link {
     transition:
-      color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-      background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      color 150ms var(--ease-out-expo),
+      background-color 150ms var(--ease-out-expo),
+      transform 150ms var(--ease-out-expo);
   }
   @media (hover: hover) {
     .lang-menu-link:hover {

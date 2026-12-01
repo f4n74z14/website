@@ -91,6 +91,10 @@
   @apply underline decoration-wavy decoration-2 underline-offset-8;
 }
 
+@utility arrow-icon {
+  @apply inline-block transition-transform duration-150 ease-out motion-reduce:transition-none motion-reduce:group-hover:translate-x-0;
+}
+
 :target {
   scroll-margin-block: 1rem;
 }

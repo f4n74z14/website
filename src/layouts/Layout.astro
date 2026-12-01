@@ -11,8 +11,6 @@ import {
 import { switchLocalePath } from "@/utils/localeUrl";
 import config from "@/config";
 import "@/styles/global.css";
-import CustomHead from "@/custom/Head.astro";
-import CustomBodyEnd from "@/custom/BodyEnd.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import MusicPlayer from "@/components/MusicPlayer.astro";
@@ -129,8 +127,6 @@ const defaultAlt =
     </script>
 
     <ClientRouter />
-
-    <CustomHead {title} {description} />
   </head>
   <body class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col">
     <slot name="top" />
@@ -142,6 +138,5 @@ const defaultAlt =
       import "@/scripts/theme";
       import "@/scripts/navigation";
     </script>
-    <CustomBodyEnd />
   </body>
 </html>

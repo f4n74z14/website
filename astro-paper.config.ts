@@ -27,7 +27,4 @@ export default defineAstroPaperConfig({
     search: "pagefind",
     toc: true,
   },
-  socials: [
-    { name: "github",   url: "https://github.com/fantazia" },
-  ],
 });

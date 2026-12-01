@@ -1,6 +1,5 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
-import { getRelativeLocaleUrl } from "astro:i18n";
 import {
   LOCALES,
   getContentLocale,
@@ -15,6 +14,7 @@ import MdxContent from "@/components/MdxContent.astro";
 import Tag from "@/components/Tag.astro";
 import { getPostSlug, getPostSlugPath, getPostUrl } from "@/utils/getPostPaths";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { buildLocaleAlternates } from "@/utils/localeUrl";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
 import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
@@ -22,7 +22,6 @@ import EditPost from "./_components/EditPost.astro";
 import BackToTopButton from "./_components/BackToTopButton.astro";
 import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
 import PostToc from "./_components/PostToc.astro";
-import PostEnd from "@/custom/PostEnd.astro";
 import config from "@/config";
 
 export async function getStaticPaths() {
@@ -45,12 +44,11 @@ export async function getStaticPaths() {
     const sortedPosts = sortedByLocale.get(locale) ?? [];
     return sortedPosts.map((post, index) => {
       const slugPath = getPostSlugPath(post.id, post.filePath);
-      const localeAlternates: Partial<Record<Locale, string>> = {};
-      for (const loc of LOCALES) {
-        localeAlternates[loc] = slugsByLocale.get(loc)?.has(slugPath)
-          ? getRelativeLocaleUrl(loc, `posts/${slugPath}`)
-          : getRelativeLocaleUrl(loc, "posts");
-      }
+      const localeAlternates = buildLocaleAlternates(
+        loc => Boolean(slugsByLocale.get(loc)?.has(slugPath)),
+        () => `posts/${slugPath}`,
+        "posts"
+      );
 
       return {
         params: {
@@ -98,7 +96,7 @@ type Props = {
 };
 
 const { post, localeAlternates, prevPost, nextPost } = Astro.props;
-const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
+const { locale, t } = getI18n(Astro.currentLocale);
 
 const {
   title,
@@ -147,7 +145,6 @@ const clientStrings = {
   imagePreview: tplStr(t.a11y.imagePreview, { alt: "{{alt}}" }),
   closeImagePreview: t.a11y.closeImagePreview,
   linkToSection: tplStr(t.a11y.linkToSection, { title: "{{title}}" }),
-  footnoteLabel: t.post.footnoteLabel,
 };
 ---
 
@@ -214,10 +211,6 @@ const clientStrings = {
         </ul>
         <EditPost class="flex-none sm:hidden" {hideEditPost} {post} />
       </div>
-    </div>
-
-    <div data-pagefind-ignore>
-      <PostEnd {post} />
     </div>
 
     <hr class="my-8 border-dashed" />

@@ -17,9 +17,6 @@ export default {
   post: {
     publishedAt: "Published at",
     updatedAt: "Updated",
-    sharePostIntro: "Share this post:",
-    sharePostOn: "Share this post on {{platform}}",
-    sharePostViaEmail: "Share this post via email",
     tagLabel: "Tags",
     backToTop: "Back to top",
     tableOfContents: "Table of contents",
@@ -41,14 +38,9 @@ export default {
       "This blog is just a small personal project. It collects interesting thoughts and notes I want to share with others without losing them.",
       "The mood of this place feels like an unhurried evening chat around a table.",
     ],
-    socialLinks: "Social Links",
     featured: "Featured",
     recentPosts: "Recent Posts",
     allPosts: "All Posts",
-  },
-  socials: {
-    email: "Send an email to {{site}}",
-    profile: "{{site}} on {{platform}}",
   },
   footer: {
     copyright: "Copyright",

@@ -1,10 +1,9 @@
 ---
 import { getCollection, render } from "astro:content";
-import { getRelativeLocaleUrl } from "astro:i18n";
 import PageLayout from "@/layouts/PageLayout.astro";
 import MdxContent from "@/components/MdxContent.astro";
+import { buildLocaleAlternates } from "@/utils/localeUrl";
 import {
-  LOCALES,
   getContentLocale,
   getI18n,
   getLocaleParam,
@@ -27,12 +26,10 @@ export async function getStaticPaths() {
   return pages.map(entry => {
     const entryLocale = getContentLocale(entry);
     const { slug } = splitLocaleFromId(entry.id);
-    const localeAlternates: Partial<Record<Locale, string>> = {};
-    for (const loc of LOCALES) {
-      localeAlternates[loc] = slugsByLocale.get(loc)?.has(slug)
-        ? getRelativeLocaleUrl(loc, slug)
-        : getRelativeLocaleUrl(loc, "");
-    }
+    const localeAlternates = buildLocaleAlternates(
+      loc => Boolean(slugsByLocale.get(loc)?.has(slug)),
+      () => slug
+    );
     return {
       params: { locale: getLocaleParam(entryLocale), page: slug },
       props: { entry, slug, localeAlternates },

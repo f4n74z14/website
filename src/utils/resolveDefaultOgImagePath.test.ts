@@ -14,7 +14,7 @@ const baseConfig: ResolvedAstroPaperConfig = {
     dir: "ltr",
     ogImage: "default-og.webp",
   },
-  posts: { perPage: 6, perIndex: 4, scheduledPostMargin: 0 },
+  posts: { perPage: 6, perIndex: 4 },
   features: {
     lightAndDarkMode: true,
     dynamicOgImage: true,
@@ -24,8 +24,6 @@ const baseConfig: ResolvedAstroPaperConfig = {
     search: "pagefind",
     toc: true,
   },
-  socials: [],
-  shareLinks: [],
 };
 
 test("resolveDefaultOgImagePath resolves existing public file or dynamic locale fallback", () => {

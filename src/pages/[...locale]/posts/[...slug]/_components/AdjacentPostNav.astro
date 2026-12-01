@@ -26,7 +26,7 @@ const { locale, t } = getI18n(Astro.currentLocale);
         href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
         class="group flex w-full gap-1 hover:opacity-80"
       >
-        <IconArrowLeft class="inline-block flex-none transition-transform duration-150 ease-out group-hover:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:rotate-180" />
+        <IconArrowLeft class="arrow-icon flex-none group-hover:-translate-x-0.5 rtl:rotate-180" />
         <div>
           <span>{t.post.previousPost}</span>
           <div class="text-accent text-sm">{prevPost.title}</div>
@@ -44,7 +44,7 @@ const { locale, t } = getI18n(Astro.currentLocale);
           <span>{t.post.nextPost}</span>
           <div class="text-accent text-sm">{nextPost.title}</div>
         </div>
-        <IconArrowRight class="inline-block flex-none transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:rotate-180" />
+        <IconArrowRight class="arrow-icon flex-none group-hover:translate-x-0.5 rtl:rotate-180" />
       </a>
     )
   }

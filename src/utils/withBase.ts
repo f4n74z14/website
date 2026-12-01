@@ -14,6 +14,19 @@ export function stripLocale(pathname: string, locale: string): string {
 }
 
 /**
+ * Strips Astro base and trailing slash, then removes a non-default locale prefix.
+ */
+export function getLogicalPath(
+  pathname: string,
+  locale: string,
+  defaultLocale?: string
+): string {
+  const pathWithoutBase = stripBase(pathname || "/").replace(/\/+$/, "") || "/";
+  if (defaultLocale && locale === defaultLocale) return pathWithoutBase;
+  return stripLocale(pathWithoutBase, locale);
+}
+
+/**
  * Strip the configured Astro `base` prefix from an absolute pathname.
  * Returns a root-relative pathname.
  */

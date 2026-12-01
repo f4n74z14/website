@@ -13,7 +13,7 @@ import {
 import config from "@/config";
 
 export const getStaticPaths = (async ({ paginate }) => {
-  const posts = await getCollection("posts", ({ data }) => !data.draft);
+  const posts = await getCollection("posts");
   return LOCALES.flatMap(locale => {
     const localePosts = getSortedPosts(
       posts.filter(post => getContentLocale(post) === locale)
@@ -27,7 +27,7 @@ export const getStaticPaths = (async ({ paginate }) => {
 
 const { page } = Astro.props;
 
-const { t } = getI18n(Astro.currentLocale, config.site.lang);
+const { t } = getI18n(Astro.currentLocale);
 ---
 
 <PageLayout

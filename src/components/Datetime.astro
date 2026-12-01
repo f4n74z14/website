@@ -20,7 +20,7 @@ const {
   timezone: postTimezone,
 } = Astro.props;
 
-const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
+const { locale, t } = getI18n(Astro.currentLocale);
 
 const isModified = modDatetime && modDatetime > pubDatetime;
 const { iso, formatted } = formatLocalizedDate(

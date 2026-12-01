@@ -11,7 +11,7 @@ import config from "@/config";
 
 export const getStaticPaths = () => getStaticLocalePaths();
 
-const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
+const { locale, t } = getI18n(Astro.currentLocale);
 
 // Redirect to 404 page if `search` feature is not enabled
 const notFoundUrl = getRelativeLocaleUrl(locale, "404");

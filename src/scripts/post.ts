@@ -6,7 +6,6 @@ type PostStrings = LightboxStrings & {
   copied: string;
   zoomImageGeneral: string;
   linkToSection: string;
-  footnoteLabel: string;
 };
 
 const DEFAULT_STRINGS: PostStrings = {
@@ -18,24 +17,13 @@ const DEFAULT_STRINGS: PostStrings = {
   imagePreview: "Image preview: {{alt}}",
   closeImagePreview: "Close preview",
   linkToSection: "Link to {{title}}",
-  footnoteLabel: "Footnotes",
 };
 
-function addHeadingLinks(
-  article: HTMLElement,
-  linkTemplate: string,
-  footnoteLabel: string
-): void {
+function addHeadingLinks(article: HTMLElement, linkTemplate: string): void {
   for (const heading of article.querySelectorAll<HTMLElement>(
     "h2, h3, h4, h5, h6"
   )) {
     if (!heading.id || heading.querySelector(".heading-link")) continue;
-    if (
-      heading.id === "footnote-label" &&
-      heading.firstChild?.nodeType === Node.TEXT_NODE
-    ) {
-      heading.firstChild.textContent = footnoteLabel;
-    }
     heading.classList.add("group");
 
     const link = document.createElement("a");
@@ -126,7 +114,7 @@ function initPostPage(): void {
   if (!article) return;
 
   const strings = readDatasetJson(article, "i18n", DEFAULT_STRINGS);
-  addHeadingLinks(article, strings.linkToSection, strings.footnoteLabel);
+  addHeadingLinks(article, strings.linkToSection);
   attachCopyButtons(article, strings.copy, strings.copied);
   const cleanupLightbox = initLightbox(article, strings);
 

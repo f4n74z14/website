@@ -170,7 +170,6 @@
 
   html[data-theme="dark"] .astro-code {
     @apply text-(--shiki-dark) [&_span]:text-(--shiki-dark);
-    background-color: color-mix(in srgb, var(--nord-0) 76%, black 24%);
   }
 
   /* Styles for Shiki transformers */

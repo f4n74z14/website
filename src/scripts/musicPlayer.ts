@@ -237,6 +237,28 @@ function createMusicPlayer(
     audio.volume = userVolume;
   };
 
+  function animateFade(
+    duration: number,
+    onFrame: (ratio: number) => boolean | void,
+    onComplete: () => void
+  ): void {
+    const startTime = performance.now();
+    const step = (now: number) => {
+      const ratio = clamp((now - startTime) / duration);
+      if (onFrame(ratio) === false) {
+        fadeRaf = 0;
+        return;
+      }
+      if (ratio < 1) {
+        fadeRaf = requestAnimationFrame(step);
+      } else {
+        fadeRaf = 0;
+        onComplete();
+      }
+    };
+    fadeRaf = requestAnimationFrame(step);
+  }
+
   function fadeIn(duration = 120): void {
     const startFactor = fadeProgress;
     if (startFactor >= 1) {
@@ -245,26 +267,19 @@ function createMusicPlayer(
       return;
     }
 
-    const startTime = performance.now();
-    const step = (now: number) => {
-      if (isFadingOut || audio.paused) {
-        fadeRaf = 0;
-        return;
-      }
-      const ratio = clamp((now - startTime) / duration);
-      fadeProgress =
-        startFactor + (1 - startFactor) * computeFadeFactor(ratio, "in");
-      audio.volume = userVolume * fadeProgress;
-
-      if (ratio < 1) {
-        fadeRaf = requestAnimationFrame(step);
-      } else {
-        fadeRaf = 0;
+    animateFade(
+      duration,
+      ratio => {
+        if (isFadingOut || audio.paused) return false;
+        fadeProgress =
+          startFactor + (1 - startFactor) * computeFadeFactor(ratio, "in");
+        audio.volume = userVolume * fadeProgress;
+      },
+      () => {
         fadeProgress = 1;
         audio.volume = userVolume;
       }
-    };
-    fadeRaf = requestAnimationFrame(step);
+    );
   }
 
   function fadeOutAndPause(duration = 220): Promise<void> {
@@ -281,7 +296,6 @@ function createMusicPlayer(
     updatePlayerUI();
 
     const startFactor = fadeProgress;
-    const startTime = performance.now();
 
     fadePromise = new Promise(resolve => {
       fadeResolve = resolve;
@@ -298,21 +312,15 @@ function createMusicPlayer(
         resolve();
       };
 
-      const step = (now: number) => {
-        const progressRatio = clamp((now - startTime) / duration);
-        fadeProgress =
-          startFactor * computeFadeFactor(progressRatio, "out");
-        audio.volume = userVolume * fadeProgress;
-
-        if (progressRatio < 1) {
-          fadeRaf = requestAnimationFrame(step);
-          return;
-        }
-        finish();
-      };
-
       fadeFallbackTimer = setTimeout(finish, duration + 50);
-      fadeRaf = requestAnimationFrame(step);
+      animateFade(
+        duration,
+        ratio => {
+          fadeProgress = startFactor * computeFadeFactor(ratio, "out");
+          audio.volume = userVolume * fadeProgress;
+        },
+        finish
+      );
     });
 
     return fadePromise;
@@ -620,25 +628,19 @@ function createMusicPlayer(
       let preferredServer = serverPool.getCurrent();
 
       if (!trackId) {
-        try {
-          const resolved = await resolveTrackIdWithFailover({
+        const resolveTrack = () =>
+          resolveTrackIdWithFailover({
             trackUrl,
             pool: serverPool,
             signal: controller.signal,
           });
-          trackId = resolved.id;
-          preferredServer = resolved.server;
+        try {
+          ({ id: trackId, server: preferredServer } = await resolveTrack());
         } catch (err) {
           if (isAbortError(err)) throw err;
           await warmDiscovery();
           if (currentRequest !== requestId) return;
-          const resolved = await resolveTrackIdWithFailover({
-            trackUrl,
-            pool: serverPool,
-            signal: controller.signal,
-          });
-          trackId = resolved.id;
-          preferredServer = resolved.server;
+          ({ id: trackId, server: preferredServer } = await resolveTrack());
         }
         resolvedTracks.set(trackUrl, trackId);
       }
