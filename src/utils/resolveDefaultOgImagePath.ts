@@ -8,7 +8,9 @@ const PUBLIC_DIR = path.resolve("public");
 
 function existsInPublic(filename: string): boolean {
   const resolved = path.resolve(PUBLIC_DIR, filename);
-  return resolved.startsWith(`${PUBLIC_DIR}${path.sep}`) && existsSync(resolved);
+  return (
+    resolved.startsWith(`${PUBLIC_DIR}${path.sep}`) && existsSync(resolved)
+  );
 }
 
 /**

@@ -16,10 +16,7 @@ export function readDatasetJson<T extends Record<string, unknown>>(
   }
 }
 
-export function safeStorageGet(
-  storage: Storage,
-  key: string
-): string | null {
+export function safeStorageGet(storage: Storage, key: string): string | null {
   try {
     return storage.getItem(key);
   } catch {

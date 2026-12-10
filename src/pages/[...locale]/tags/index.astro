@@ -3,21 +3,16 @@ import { getCollection } from "astro:content";
 import PageLayout from "@/layouts/PageLayout.astro";
 import Tag from "@/components/Tag.astro";
 import { getUniqueTags } from "@/utils/getUniqueTags";
-import {
-  getContentLocale,
-  getI18n,
-  getStaticLocalePaths,
-} from "@/i18n";
+import { getLocalePosts } from "@/utils/getSortedPosts";
+import { getI18n, getStaticLocalePaths } from "@/i18n";
 
 export const getStaticPaths = () => getStaticLocalePaths();
 
 const { locale, t } = getI18n(Astro.currentLocale);
 
-const posts = await getCollection(
-  "posts",
-  post => !post.data.draft && getContentLocale(post) === locale
+const tags = getUniqueTags(
+  getLocalePosts(await getCollection("posts"), locale)
 );
-const tags = getUniqueTags(posts);
 ---
 
 <PageLayout

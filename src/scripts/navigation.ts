@@ -79,7 +79,8 @@ document.addEventListener(
       return;
     }
 
-    const skipLink = event.target.closest<HTMLAnchorElement>("#skip-to-content");
+    const skipLink =
+      event.target.closest<HTMLAnchorElement>("#skip-to-content");
     if (
       skipLink &&
       !event.defaultPrevented &&
@@ -92,9 +93,13 @@ document.addEventListener(
       if (!target) return;
       event.preventDefault();
       target.setAttribute("tabindex", "-1");
-      target.addEventListener("blur", () => target.removeAttribute("tabindex"), {
-        once: true,
-      });
+      target.addEventListener(
+        "blur",
+        () => target.removeAttribute("tabindex"),
+        {
+          once: true,
+        }
+      );
       target.focus();
       target.scrollIntoView();
     }
@@ -109,7 +114,8 @@ document.addEventListener("keydown", event => {
 
   const isOpen = menu.dataset.open === "true";
   const inSwitcher =
-    event.target instanceof Element && Boolean(event.target.closest(".lang-switcher"));
+    event.target instanceof Element &&
+    Boolean(event.target.closest(".lang-switcher"));
 
   if (event.key === "Escape" && isOpen) {
     setLangMenuOpen(false);

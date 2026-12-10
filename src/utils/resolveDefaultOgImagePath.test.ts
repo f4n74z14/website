@@ -27,10 +27,7 @@ const baseConfig: ResolvedAstroPaperConfig = {
 };
 
 test("resolveDefaultOgImagePath resolves existing public file or dynamic locale fallback", () => {
-  assert.equal(
-    resolveDefaultOgImagePath(baseConfig, "en"),
-    "/default-og.webp"
-  );
+  assert.equal(resolveDefaultOgImagePath(baseConfig, "en"), "/default-og.webp");
 
   const missingPublicConfig: ResolvedAstroPaperConfig = {
     ...baseConfig,

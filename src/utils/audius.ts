@@ -10,7 +10,7 @@ const DISCOVERY_INDEX_URL = "https://api.audius.co";
 const REQUEST_TIMEOUT_MS = 4500;
 
 export const clamp = (value: number, min = 0, max = 1): number =>
-  Math.min(max, Math.max(min, value));
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
 
 export function computeFadeFactor(
   progress: number,
@@ -162,7 +162,10 @@ function createTimedSignal(
   timeoutMs: number
 ): { signal: AbortSignal; cleanup: () => void } {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new Error("Timeout")), timeoutMs);
+  const timer = setTimeout(
+    () => controller.abort(new Error("Timeout")),
+    timeoutMs
+  );
 
   const onParentAbort = () => controller.abort(parentSignal?.reason);
   if (parentSignal) {
@@ -186,7 +189,10 @@ export async function fetchDiscoveryServers(
   fetchImpl: typeof fetch = fetch,
   parentSignal?: AbortSignal
 ): Promise<string[]> {
-  const { signal, cleanup } = createTimedSignal(parentSignal, REQUEST_TIMEOUT_MS);
+  const { signal, cleanup } = createTimedSignal(
+    parentSignal,
+    REQUEST_TIMEOUT_MS
+  );
   try {
     const response = await fetchImpl(DISCOVERY_INDEX_URL, { signal });
     if (!response.ok) return [];

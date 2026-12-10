@@ -9,16 +9,14 @@ const { items } = Astro.props;
 const { t } = getI18n(Astro.currentLocale);
 ---
 
-{
-  items.length > 0 && (
-    <aside class="toc-side" data-pagefind-ignore>
-      <a href="#article" class="toc-skip">
-        {t.a11y.skipTableOfContents}
-      </a>
-      <TocNav {items} labelId="toc-side-label" />
-    </aside>
-  )
-}
+{items.length > 0 && (
+  <aside class="toc-side" data-pagefind-ignore>
+    <a href="#article" class="toc-skip">
+      {t.a11y.skipTableOfContents}
+    </a>
+    <TocNav {items} labelId="toc-side-label" />
+  </aside>
+)}
 
 <style is:global>
   .post-body {

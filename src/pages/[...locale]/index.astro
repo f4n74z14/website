@@ -5,13 +5,9 @@ import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
 import Card from "@/components/Card.astro";
 import LinkButton from "@/components/LinkButton.astro";
-import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getLocalePosts } from "@/utils/getSortedPosts";
 import { getAssetPath } from "@/utils/withBase";
-import {
-  getContentLocale,
-  getI18n,
-  getStaticLocalePaths,
-} from "@/i18n";
+import { getI18n, getStaticLocalePaths } from "@/i18n";
 import config from "@/config";
 
 export const getStaticPaths = () => getStaticLocalePaths();
@@ -19,10 +15,7 @@ export const getStaticPaths = () => getStaticLocalePaths();
 const { posts: postsConfig } = config;
 const { locale, t } = getI18n(Astro.currentLocale);
 
-const posts = (await getCollection("posts")).filter(
-  post => getContentLocale(post) === locale
-);
-const sortedPosts = getSortedPosts(posts);
+const sortedPosts = getLocalePosts(await getCollection("posts"), locale);
 const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
 const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
@@ -40,7 +33,9 @@ const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
         {t.home.heroTitle}
       </h1>
       <div class="space-y-4">
-        {t.home.heroParagraphs.map(paragraph => <p>{paragraph}</p>)}
+        {t.home.heroParagraphs.map(paragraph => (
+          <p>{paragraph}</p>
+        ))}
       </div>
     </section>
 

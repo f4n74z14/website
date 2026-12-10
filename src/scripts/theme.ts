@@ -25,7 +25,10 @@ const preloadedTheme = (window as unknown as { __theme?: { value?: string } })
 
 let themeValue: Theme = isTheme(preloadedTheme)
   ? preloadedTheme
-  : resolveTheme(safeStorageGet(localStorage, THEME_KEY), colorSchemeQuery.matches);
+  : resolveTheme(
+      safeStorageGet(localStorage, THEME_KEY),
+      colorSchemeQuery.matches
+    );
 
 function persist(): void {
   const override = getThemeOverride(themeValue, getSystemTheme());

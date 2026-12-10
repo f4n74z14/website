@@ -56,9 +56,7 @@ function attachCopyButtons(
 
     const hasFileNameOffset =
       codeBlock.style.getPropertyValue("--file-name-offset").trim() !== "";
-    const topClass = hasFileNameOffset
-      ? "top-(--file-name-offset)"
-      : "-top-3";
+    const topClass = hasFileNameOffset ? "top-(--file-name-offset)" : "-top-3";
 
     const copyButton = document.createElement("button");
     copyButton.type = "button";

@@ -25,19 +25,12 @@ for (const [path, mod] of Object.entries(modules)) {
   translations[locale] = mod.default;
 }
 
-type ResolvedStrings = { [K in keyof UIStrings]: Required<UIStrings[K]> };
-
 /**
  * Returns UI strings for the given locale, falling back to DEFAULT_LOCALE.
  */
-export function useTranslations(locale?: string): ResolvedStrings {
+export function useTranslations(locale?: string): UIStrings {
   const resolved = resolveLocale(locale);
-  const t = translations[resolved] ?? translations[DEFAULT_LOCALE];
-  return {
-    ...t,
-    post: { tableOfContents: "Table of contents", ...t.post },
-    a11y: { skipTableOfContents: "Skip table of contents", ...t.a11y },
-  };
+  return translations[resolved] ?? translations[DEFAULT_LOCALE];
 }
 
 /**
@@ -47,7 +40,7 @@ export function useTranslations(locale?: string): ResolvedStrings {
 export function getI18n(
   astroLocale?: string,
   fallbackLocale?: string
-): { locale: Locale; t: ResolvedStrings } {
+): { locale: Locale; t: UIStrings } {
   const locale = resolveLocale(astroLocale ?? fallbackLocale);
   return { locale, t: useTranslations(locale) };
 }

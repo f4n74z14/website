@@ -1,12 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  DARK,
-  LIGHT,
-  getThemeOverride,
-  isTheme,
-  resolveTheme,
-} from "./theme";
+import { DARK, LIGHT, getThemeOverride, isTheme, resolveTheme } from "./theme";
 
 test("isTheme validates light and dark values only", () => {
   assert.equal(isTheme("light"), true);

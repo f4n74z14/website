@@ -62,7 +62,10 @@ export function getAssetPath(path: string): string {
  * Validates that a stored path (e.g. sessionStorage backUrl) is a safe
  * same-origin relative path, blocking protocol-relative URLs or schemes.
  */
-export function isSafeInternalPath(path: string | null | undefined): path is string {
-  return typeof path === "string" && path.startsWith("/") && !path.startsWith("//");
+export function isSafeInternalPath(
+  path: string | null | undefined
+): path is string {
+  return (
+    typeof path === "string" && path.startsWith("/") && !path.startsWith("//")
+  );
 }
-

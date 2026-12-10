@@ -3,10 +3,7 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import "@pagefind/default-ui/css/ui.css";
 import PageLayout from "@/layouts/PageLayout.astro";
 import { getAssetPath } from "@/utils/withBase";
-import {
-  getI18n,
-  getStaticLocalePaths,
-} from "@/i18n";
+import { getI18n, getStaticLocalePaths } from "@/i18n";
 import config from "@/config";
 
 export const getStaticPaths = () => getStaticLocalePaths();
@@ -50,8 +47,7 @@ const pagefindTranslations = {
     data-translations={JSON.stringify(pagefindTranslations)}
     data-dev-title={t.pages.searchDevWarningTitle}
     data-dev-body={t.pages.searchDevWarningBody}
-  >
-  </div>
+  ></div>
 </PageLayout>
 
 <script>
@@ -63,7 +59,8 @@ const pagefindTranslations = {
   let initSeq = 0;
 
   function initSearch() {
-    const pageFindSearch = document.querySelector<HTMLElement>("#pagefind-search");
+    const pageFindSearch =
+      document.querySelector<HTMLElement>("#pagefind-search");
     if (!pageFindSearch || pageFindSearch.querySelector("form")) return;
 
     const bundlePath = pageFindSearch.dataset.bundlePath;
@@ -162,8 +159,12 @@ const pagefindTranslations = {
         search.triggerSearch(query);
       }
 
-      const searchInput = pageFindSearch.querySelector(".pagefind-ui__search-input");
-      const clearButton = pageFindSearch.querySelector(".pagefind-ui__search-clear");
+      const searchInput = pageFindSearch.querySelector(
+        ".pagefind-ui__search-input"
+      );
+      const clearButton = pageFindSearch.querySelector(
+        ".pagefind-ui__search-clear"
+      );
       searchInput?.addEventListener("input", resetSearchParam);
       clearButton?.addEventListener("click", resetSearchParam);
 

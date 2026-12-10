@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildStreamUrl,
+  clamp,
   computeFadeFactor,
   computeProgressPercent,
   computeSeekTime,
@@ -86,7 +87,10 @@ test("resolveTrackIdWithFailover switches to backup server when primary fails", 
 });
 
 test("resolveTrackIdWithFailover throws when all servers fail", async () => {
-  const pool = createServerPool(["https://s1.audius.co", "https://s2.audius.co"]);
+  const pool = createServerPool([
+    "https://s1.audius.co",
+    "https://s2.audius.co",
+  ]);
   const fakeFetch: typeof fetch = async () => {
     throw new Error("Network down");
   };
@@ -147,4 +151,12 @@ test("computeProgressPercent and computeSeekTime preserve sub-percent precision"
   assert.equal(computeSeekTime(150, 200), 200);
   assert.equal(computeSeekTime(-10, 200), 0);
   assert.equal(computeSeekTime(50, NaN), 0);
+});
+
+test("clamp bounds values and handles non-finite inputs safely", () => {
+  assert.equal(clamp(0.5), 0.5);
+  assert.equal(clamp(-1, 0, 1), 0);
+  assert.equal(clamp(5, 0, 1), 1);
+  assert.equal(clamp(NaN, 0.2, 1), 0.2);
+  assert.equal(clamp(Infinity, 0, 1), 0);
 });

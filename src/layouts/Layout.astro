@@ -2,12 +2,7 @@
 import { ClientRouter } from "astro:transitions";
 import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
 import { getAssetPath } from "@/utils/withBase";
-import {
-  DEFAULT_LOCALE,
-  LOCALES,
-  getI18n,
-  type Locale,
-} from "@/i18n";
+import { DEFAULT_LOCALE, LOCALES, getI18n, type Locale } from "@/i18n";
 import { switchLocalePath } from "@/utils/localeUrl";
 import config from "@/config";
 import "@/styles/global.css";
@@ -44,15 +39,15 @@ const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
 const baseSite = Astro.site ?? Astro.url;
 const alternateLinks = LOCALES.map(loc => {
   const path =
-    localeAlternates?.[loc] ?? switchLocalePath(Astro.url.pathname, locale, loc);
+    localeAlternates?.[loc] ??
+    switchLocalePath(Astro.url.pathname, locale, loc);
   return {
     locale: loc,
     href: new URL(path, baseSite).href,
   };
 });
 const defaultAlt =
-  alternateLinks.find(l => l.locale === DEFAULT_LOCALE)?.href ??
-  canonicalURL;
+  alternateLinks.find(l => l.locale === DEFAULT_LOCALE)?.href ?? canonicalURL;
 ---
 
 <!doctype html>
@@ -66,11 +61,9 @@ const defaultAlt =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href={getAssetPath("favicon.ico")} />
     <link rel="canonical" href={canonicalURL} />
-    {
-      alternateLinks.map(({ locale: altLocale, href }) => (
-        <link rel="alternate" hreflang={altLocale} href={href} />
-      ))
-    }
+    {alternateLinks.map(({ locale: altLocale, href }) => (
+      <link rel="alternate" hreflang={altLocale} href={href} />
+    ))}
     <link rel="alternate" hreflang="x-default" href={defaultAlt} />
     <meta name="generator" content={Astro.generator} />
 

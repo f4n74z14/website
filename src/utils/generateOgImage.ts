@@ -6,9 +6,7 @@ import path from "node:path";
 import { nord } from "@/constants/nord";
 
 let cachedBgDataUri: string | undefined;
-let cachedFonts:
-  | { regular: ArrayBuffer; bold: ArrayBuffer }
-  | undefined;
+let cachedFonts: { regular: ArrayBuffer; bold: ArrayBuffer } | undefined;
 
 export function getBackgroundDataUri(): string {
   if (cachedBgDataUri !== undefined) return cachedBgDataUri;
@@ -76,7 +74,8 @@ export async function renderOgCard({
   const hasBothFooter = Boolean(footerLeft && footerRight);
 
   const markup = html`
-    <div style="
+    <div
+      style="
       background-image: ${bgDataUri ? `url(${bgDataUri})` : "none"};
       background-color: ${nord[0]};
       background-size: cover;
@@ -90,8 +89,10 @@ export async function renderOgCard({
       box-sizing: border-box;
       font-family: 'Inter';
       color: ${nord[6]};
-    ">
-      <div style="
+    "
+    >
+      <div
+        style="
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -99,27 +100,27 @@ export async function renderOgCard({
         height: 80%;
         margin-top: auto;
         margin-bottom: auto;
-      ">
-        <div style="
+      "
+      >
+        <div
+          style="
           font-size: ${titleSize}px;
           font-weight: 700;
           margin-bottom: ${description ? "24px" : "0"};
           line-height: ${description ? "1.1" : "1.15"};
           ${description ? "" : "max-height: 220px; overflow: hidden;"}
           color: ${nord[6]};
-        ">
+        "
+        >
           ${title}
         </div>
         <div style="font-size: 28px; color: ${nord[4]}; line-height: 1.4;">
-            ${
-              description
-                ? `${description}`
-                : ""
-            }
+          ${description ? `${description}` : ""}
         </div>
       </div>
 
-      <div style="
+      <div
+        style="
         display: flex;
         justify-content: ${hasBothFooter ? "space-between" : "flex-end"};
         align-items: center;
@@ -127,7 +128,8 @@ export async function renderOgCard({
         font-size: 26px;
         font-weight: 700;
         color: ${nord[8]};
-      ">
+      "
+      >
         <span>${footerLeft ? `${footerLeft}` : ""}</span>
         <span>${footerRight ? `${footerRight}` : ""}</span>
       </div>

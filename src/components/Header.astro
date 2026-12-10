@@ -9,12 +9,7 @@ import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconLanguage from "@/assets/icons/IconLanguage.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import LinkButton from "./LinkButton.astro";
-import {
-  LOCALES,
-  LOCALE_LABELS,
-  getI18n,
-  type Locale,
-} from "@/i18n";
+import { LOCALES, LOCALE_LABELS, getI18n, type Locale } from "@/i18n";
 import { getLocaleLogicalPath, switchLocalePath } from "@/utils/localeUrl";
 import config from "@/config";
 
@@ -48,12 +43,8 @@ const getLanguageHref = (targetLocale: Locale) =>
   {t.a11y.skipToContent}
 </a>
 
-<header
-  class="app-layout flex flex-col items-center justify-between sm:flex-row"
->
-  <div
-    class="border-border bg-background relative flex w-full items-baseline justify-between border-b py-4 sm:items-center sm:py-6"
-  >
+<header class="app-layout flex flex-col items-center justify-between sm:flex-row">
+  <div class="border-border bg-background relative flex w-full items-baseline justify-between border-b py-4 sm:items-center sm:py-6">
     <a
       href={getRelativeLocaleUrl(locale, "")}
       class="hover:text-accent absolute py-1 text-xl leading-8 font-semibold whitespace-nowrap sm:static sm:my-auto sm:text-2xl sm:leading-none"
@@ -104,67 +95,61 @@ const getLanguageHref = (targetLocale: Locale) =>
             {t.nav.about}
           </a>
         </li>
-        {
-          features.showArchives && (
-            <li class="col-span-2">
-              <LinkButton
-                href={getRelativeLocaleUrl(locale, "archives")}
-                class:list={[
-                  "focus-outline flex size-full justify-center p-3 sm:relative sm:size-8 sm:p-0",
-                  { "active-nav": isActive("/archives") },
-                ]}
-                title={t.nav.archives}
-                aria-label={t.nav.archives}
-              >
-                <IconArchive class="hidden sm:absolute sm:top-1/2 sm:left-1/2 sm:block sm:size-6 sm:-translate-x-1/2 sm:-translate-y-1/2" />
-                <span class="sm:sr-only">{t.nav.archives}</span>
-                {isActive("/archives") && (
-                  <IconUnderline
-                    aria-hidden="true"
-                    class="scale-125 max-sm:hidden sm:absolute sm:bottom-0 sm:w-6"
-                  />
-                )}
-              </LinkButton>
-            </li>
-          )
-        }
-        {
-          features.search !== false && (
-            <li class="col-span-1 flex items-center justify-center">
-              <LinkButton
-                href={getRelativeLocaleUrl(locale, "search")}
-                class:list={["focus-outline relative size-8"]}
-                title={t.nav.search}
-                aria-label={t.nav.search}
-              >
-                <IconSearch class="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2" />
-                <span class="sr-only">{t.nav.search}</span>
-                {isActive("/search") && (
-                  <IconUnderline
-                    aria-hidden="true"
-                    class="absolute bottom-0 w-6 scale-125 max-sm:inset-s-2"
-                  />
-                )}
-              </LinkButton>
-            </li>
-          )
-        }
-        {
-          features.lightAndDarkMode && (
-            <li class="col-span-1 flex items-center justify-center">
-              <button
-                id="theme-btn"
-                class="focus-outline hover:[&>svg]:stroke-accent relative size-12 p-4 active:scale-95 motion-reduce:active:scale-100 sm:size-8"
-                title={t.a11y.toggleTheme}
-                aria-label="auto"
-                aria-live="polite"
-              >
-                <IconMoon class="absolute top-[50%] left-[50%] translate-[-50%] scale-100 rotate-0 transition-transform duration-200 motion-reduce:transition-none dark:scale-0 dark:-rotate-90" />
-                <IconSunHigh class="absolute top-[50%] left-[50%] translate-[-50%] scale-0 rotate-90 transition-transform duration-200 motion-reduce:transition-none dark:scale-100 dark:rotate-0" />
-              </button>
-            </li>
-          )
-        }
+        {features.showArchives && (
+          <li class="col-span-2">
+            <LinkButton
+              href={getRelativeLocaleUrl(locale, "archives")}
+              class:list={[
+                "focus-outline flex size-full justify-center p-3 sm:relative sm:size-8 sm:p-0",
+                { "active-nav": isActive("/archives") },
+              ]}
+              title={t.nav.archives}
+              aria-label={t.nav.archives}
+            >
+              <IconArchive class="hidden sm:absolute sm:top-1/2 sm:left-1/2 sm:block sm:size-6 sm:-translate-x-1/2 sm:-translate-y-1/2" />
+              <span class="sm:sr-only">{t.nav.archives}</span>
+              {isActive("/archives") && (
+                <IconUnderline
+                  aria-hidden="true"
+                  class="scale-125 max-sm:hidden sm:absolute sm:bottom-0 sm:w-6"
+                />
+              )}
+            </LinkButton>
+          </li>
+        )}
+        {features.search !== false && (
+          <li class="col-span-1 flex items-center justify-center">
+            <LinkButton
+              href={getRelativeLocaleUrl(locale, "search")}
+              class:list={["focus-outline relative size-8"]}
+              title={t.nav.search}
+              aria-label={t.nav.search}
+            >
+              <IconSearch class="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2" />
+              <span class="sr-only">{t.nav.search}</span>
+              {isActive("/search") && (
+                <IconUnderline
+                  aria-hidden="true"
+                  class="absolute bottom-0 w-6 scale-125 max-sm:inset-s-2"
+                />
+              )}
+            </LinkButton>
+          </li>
+        )}
+        {features.lightAndDarkMode && (
+          <li class="col-span-1 flex items-center justify-center">
+            <button
+              id="theme-btn"
+              class="focus-outline hover:[&>svg]:stroke-accent relative size-12 p-4 active:scale-95 motion-reduce:active:scale-100 sm:size-8"
+              title={t.a11y.toggleTheme}
+              aria-label="auto"
+              aria-live="polite"
+            >
+              <IconMoon class="absolute top-[50%] left-[50%] translate-[-50%] scale-100 rotate-0 transition-transform duration-200 motion-reduce:transition-none dark:scale-0 dark:-rotate-90" />
+              <IconSunHigh class="absolute top-[50%] left-[50%] translate-[-50%] scale-0 rotate-90 transition-transform duration-200 motion-reduce:transition-none dark:scale-100 dark:rotate-0" />
+            </button>
+          </li>
+        )}
         <li class="col-span-2 flex items-center justify-center sm:col-span-1">
           <div class="lang-switcher relative">
             <button
@@ -191,45 +176,43 @@ const getLanguageHref = (targetLocale: Locale) =>
               inert
               class="lang-menu border-border bg-background absolute z-50 min-w-36 rounded-lg border p-1.5 text-sm shadow-lg"
             >
-              {
-                LOCALES.map((loc, idx) => {
-                  const isCurrent = loc === locale;
-                  const { code, nativeName } = LOCALE_LABELS[loc];
-                  return (
-                    <li
-                      role="none"
-                      class="lang-menu-item"
-                      style={`--lang-i:${idx}`}
+              {LOCALES.map((loc, idx) => {
+                const isCurrent = loc === locale;
+                const { code, nativeName } = LOCALE_LABELS[loc];
+                return (
+                  <li
+                    role="none"
+                    class="lang-menu-item"
+                    style={`--lang-i:${idx}`}
+                  >
+                    <a
+                      role="menuitem"
+                      href={getLanguageHref(loc)}
+                      hreflang={loc}
+                      aria-current={isCurrent ? "true" : undefined}
+                      class:list={[
+                        "lang-menu-link focus-outline flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5 whitespace-nowrap",
+                        isCurrent
+                          ? "text-accent bg-muted/50 font-semibold"
+                          : "text-foreground/85 hover:bg-muted/50 hover:text-accent",
+                      ]}
                     >
-                      <a
-                        role="menuitem"
-                        href={getLanguageHref(loc)}
-                        hreflang={loc}
-                        aria-current={isCurrent ? "true" : undefined}
-                        class:list={[
-                          "lang-menu-link focus-outline flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5 whitespace-nowrap",
-                          isCurrent
-                            ? "text-accent bg-muted/50 font-semibold"
-                            : "text-foreground/85 hover:bg-muted/50 hover:text-accent",
-                        ]}
-                      >
-                        <span class="flex items-center gap-2">
-                          <span class="text-xs font-bold tracking-wide opacity-75">
-                            {code}
-                          </span>
-                          <span>{nativeName}</span>
+                      <span class="flex items-center gap-2">
+                        <span class="text-xs font-bold tracking-wide opacity-75">
+                          {code}
                         </span>
-                        {isCurrent && (
-                          <span
-                            aria-hidden="true"
-                            class="bg-accent size-1.5 rounded-full"
-                          />
-                        )}
-                      </a>
-                    </li>
-                  );
-                })
-              }
+                        <span>{nativeName}</span>
+                      </span>
+                      {isCurrent && (
+                        <span
+                          aria-hidden="true"
+                          class="bg-accent size-1.5 rounded-full"
+                        />
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </li>

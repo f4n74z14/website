@@ -44,14 +44,8 @@ test("splitLocaleFromId and getContentLocale resolve folder and frontmatter loca
     locale: "en",
     slug: "_gaming/post",
   });
-  assert.equal(
-    getContentLocale({ id: "en/about", data: {} }),
-    "en"
-  );
-  assert.equal(
-    getContentLocale({ id: "about", data: { lang: "en" } }),
-    "en"
-  );
+  assert.equal(getContentLocale({ id: "en/about", data: {} }), "en");
+  assert.equal(getContentLocale({ id: "about", data: { lang: "en" } }), "en");
 });
 
 test("all locale translation dictionaries define identical non-empty keys", () => {

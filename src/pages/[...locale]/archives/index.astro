@@ -3,20 +3,14 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import { getCollection, type CollectionEntry } from "astro:content";
 import PageLayout from "@/layouts/PageLayout.astro";
 import Card from "@/components/Card.astro";
-import { postFilter } from "@/utils/postFilter";
+import { getLocalePosts } from "@/utils/getSortedPosts";
 import { toZonedDayjs } from "@/utils/date";
-import { getPostsByGroupCondition } from "./_utils/getPostsByGroupCondition";
-import {
-  getContentLocale,
-  getI18n,
-  getStaticLocalePaths,
-  resolveLocale,
-} from "@/i18n";
+import { getI18n, getStaticLocalePaths } from "@/i18n";
 import config from "@/config";
 
 export const getStaticPaths = () => getStaticLocalePaths();
 
-const locale = resolveLocale(Astro.currentLocale ?? config.site.lang);
+const { locale, t } = getI18n(Astro.currentLocale, config.site.lang);
 
 // Redirect to 404 page if `showArchives` config is false
 const notFoundUrl = getRelativeLocaleUrl(locale, "404");
@@ -24,7 +18,6 @@ if (!config.features.showArchives && notFoundUrl) {
   return Astro.rewrite(notFoundUrl);
 }
 
-const { t } = getI18n(locale);
 const monthFormatter = new Intl.DateTimeFormat(locale, { month: "long" });
 
 // Group by the calendar day the post's byline shows (see Datetime.astro),
@@ -32,30 +25,32 @@ const monthFormatter = new Intl.DateTimeFormat(locale, { month: "long" });
 const toLocalDate = (post: CollectionEntry<"posts">) =>
   toZonedDayjs(post.data.pubDatetime, post.data.timezone, config.site.timezone);
 
-const sortByNewest = (
-  a: CollectionEntry<"posts">,
-  b: CollectionEntry<"posts">
-) =>
-  new Date(b.data.pubDatetime).getTime() -
-  new Date(a.data.pubDatetime).getTime();
+function groupBy<T, K>(items: T[], keyOf: (item: T) => K): Map<K, T[]> {
+  const map = new Map<K, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const list = map.get(key);
+    if (list) list.push(item);
+    else map.set(key, [item]);
+  }
+  return map;
+}
 
-const posts = (await getCollection("posts")).filter(
-  post => postFilter(post) && getContentLocale(post) === locale
-);
+const posts = getLocalePosts(await getCollection("posts"), locale);
 
-const groupedPosts = Object.entries(
-  getPostsByGroupCondition(posts, post => toLocalDate(post).year())
-)
-  .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
+const groupedPosts = [...groupBy(posts, post => toLocalDate(post).year())]
+  .sort(([yearA], [yearB]) => yearB - yearA)
   .map(([year, yearGroup]) => {
-    const months = Object.entries(
-      getPostsByGroupCondition(yearGroup, post => toLocalDate(post).month() + 1)
-    )
-      .sort(([monthA], [monthB]) => Number(monthB) - Number(monthA))
+    const months = [
+      ...groupBy(yearGroup, post => toLocalDate(post).month() + 1),
+    ]
+      .sort(([monthA], [monthB]) => monthB - monthA)
       .map(([month, monthGroup]) => ({
-        month: Number(month),
-        label: monthFormatter.format(new Date(2000, Number(month) - 1, 1)),
-        posts: [...monthGroup].sort(sortByNewest),
+        month,
+        label: monthFormatter.format(new Date(2000, month - 1, 1)),
+        posts: [...monthGroup].sort(
+          (a, b) => b.data.pubDatetime.getTime() - a.data.pubDatetime.getTime()
+        ),
       }));
 
     return {
@@ -79,9 +74,7 @@ const groupedPosts = Object.entries(
         <div class="flex flex-col sm:flex-row" data-month={month}>
           <div class="mt-6 min-w-36 text-lg sm:my-6">
             <span class="font-bold">{label}</span>{" "}
-            <sup class="text-muted-foreground text-xs">
-              {monthPosts.length}
-            </sup>
+            <sup class="text-muted-foreground text-xs">{monthPosts.length}</sup>
           </div>
           <ul>
             {monthPosts.map(data => (

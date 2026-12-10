@@ -4,28 +4,19 @@ import type { GetStaticPathsOptions } from "astro";
 import PageLayout from "@/layouts/PageLayout.astro";
 import Card from "@/components/Card.astro";
 import { getUniqueTags } from "@/utils/getUniqueTags";
-import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getLocalePosts } from "@/utils/getSortedPosts";
 import { buildLocaleAlternates } from "@/utils/localeUrl";
 import { slugifyAll } from "@/utils/slugify";
-import {
-  LOCALES,
-  getContentLocale,
-  getI18n,
-  getLocaleParam,
-  type Locale,
-} from "@/i18n";
+import { LOCALES, getI18n, getLocaleParam, type Locale } from "@/i18n";
 import config from "@/config";
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   const posts = await getCollection("posts");
-  const tagsByLocale = new Map<
-    Locale,
-    ReturnType<typeof getUniqueTags>
-  >();
+  const tagsByLocale = new Map<Locale, ReturnType<typeof getUniqueTags>>();
   const postsByLocale = new Map<Locale, typeof posts>();
 
   for (const locale of LOCALES) {
-    const localePosts = posts.filter(post => getContentLocale(post) === locale);
+    const localePosts = getLocalePosts(posts, locale);
     postsByLocale.set(locale, localePosts);
     tagsByLocale.set(locale, getUniqueTags(localePosts));
   }
@@ -35,8 +26,8 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
     const tags = tagsByLocale.get(locale) ?? [];
 
     return tags.flatMap(({ tag, tagName }) => {
-      const tagPosts = getSortedPosts(
-        localePosts.filter(({ data }) => slugifyAll(data.tags).includes(tag))
+      const tagPosts = localePosts.filter(({ data }) =>
+        slugifyAll(data.tags).includes(tag)
       );
       const localeAlternates = buildLocaleAlternates(
         loc => Boolean(tagsByLocale.get(loc)?.some(item => item.tag === tag)),

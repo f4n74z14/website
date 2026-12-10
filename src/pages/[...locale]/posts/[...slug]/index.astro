@@ -1,19 +1,12 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
-import {
-  LOCALES,
-  getContentLocale,
-  getI18n,
-  getLocaleParam,
-  tplStr,
-  type Locale,
-} from "@/i18n";
+import { LOCALES, getI18n, getLocaleParam, tplStr, type Locale } from "@/i18n";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Datetime from "@/components/Datetime.astro";
 import MdxContent from "@/components/MdxContent.astro";
 import Tag from "@/components/Tag.astro";
 import { getPostSlug, getPostSlugPath, getPostUrl } from "@/utils/getPostPaths";
-import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getLocalePosts } from "@/utils/getSortedPosts";
 import { buildLocaleAlternates } from "@/utils/localeUrl";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
 import { slugifyStr } from "@/utils/slugify";
@@ -30,9 +23,7 @@ export async function getStaticPaths() {
   const slugsByLocale = new Map<Locale, Set<string>>();
 
   for (const locale of LOCALES) {
-    const localePosts = getSortedPosts(
-      posts.filter(post => getContentLocale(post) === locale)
-    );
+    const localePosts = getLocalePosts(posts, locale);
     sortedByLocale.set(locale, localePosts);
     slugsByLocale.set(
       locale,
@@ -133,7 +124,7 @@ if (!ogImageUrl && config.features.dynamicOgImage) {
 }
 
 const ogImage = ogImageUrl
-  ? new URL(ogImageUrl, Astro.url.origin).href
+  ? new URL(ogImageUrl, Astro.site ?? Astro.url).href
   : undefined;
 
 const clientStrings = {

@@ -3,29 +3,46 @@ import type { GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 import PageLayout from "@/layouts/PageLayout.astro";
 import Card from "@/components/Card.astro";
-import { getSortedPosts } from "@/utils/getSortedPosts";
-import {
-  LOCALES,
-  getContentLocale,
-  getI18n,
-  getLocaleParam,
-} from "@/i18n";
+import { getLocalePosts } from "@/utils/getSortedPosts";
+import { buildLocaleAlternates } from "@/utils/localeUrl";
+import { LOCALES, getI18n, getLocaleParam, type Locale } from "@/i18n";
 import config from "@/config";
 
 export const getStaticPaths = (async ({ paginate }) => {
   const posts = await getCollection("posts");
-  return LOCALES.flatMap(locale => {
-    const localePosts = getSortedPosts(
-      posts.filter(post => getContentLocale(post) === locale)
+  const postsByLocale = new Map<Locale, typeof posts>();
+  const lastPageByLocale = new Map<Locale, number>();
+
+  for (const locale of LOCALES) {
+    const localePosts = getLocalePosts(posts, locale);
+    postsByLocale.set(locale, localePosts);
+    lastPageByLocale.set(
+      locale,
+      Math.max(1, Math.ceil(localePosts.length / config.posts.perPage))
     );
+  }
+
+  return LOCALES.flatMap(locale => {
+    const localePosts = postsByLocale.get(locale) ?? [];
     return paginate(localePosts, {
       params: { locale: getLocaleParam(locale) },
       pageSize: config.posts.perPage,
+    }).map(route => {
+      const currentPage = route.props.page.currentPage;
+      const localeAlternates = buildLocaleAlternates(
+        loc => currentPage <= (lastPageByLocale.get(loc) ?? 1),
+        () => (currentPage === 1 ? "posts" : `posts/${currentPage}`),
+        "posts"
+      );
+      return {
+        ...route,
+        props: { ...route.props, localeAlternates },
+      };
     });
   });
 }) satisfies GetStaticPaths;
 
-const { page } = Astro.props;
+const { page, localeAlternates } = Astro.props;
 
 const { t } = getI18n(Astro.currentLocale);
 ---
@@ -34,6 +51,7 @@ const { t } = getI18n(Astro.currentLocale);
   title={`${t.pages.postsTitle} | ${t.site.title}`}
   pageTitle={t.pages.postsTitle}
   pageDesc={t.pages.postsDesc}
+  {localeAlternates}
   {page}
 >
   <ul>

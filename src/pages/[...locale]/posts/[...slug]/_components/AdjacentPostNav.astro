@@ -20,32 +20,28 @@ const { locale, t } = getI18n(Astro.currentLocale);
 ---
 
 <div data-pagefind-ignore class="my-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
-  {
-    prevPost && (
-      <a
-        href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
-        class="group flex w-full gap-1 hover:opacity-80"
-      >
-        <IconArrowLeft class="arrow-icon flex-none group-hover:-translate-x-0.5 rtl:rotate-180" />
-        <div>
-          <span>{t.post.previousPost}</span>
-          <div class="text-accent text-sm">{prevPost.title}</div>
-        </div>
-      </a>
-    )
-  }
-  {
-    nextPost && (
-      <a
-        href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
-        class="group flex w-full justify-end gap-1 text-end hover:opacity-80 sm:col-start-2"
-      >
-        <div>
-          <span>{t.post.nextPost}</span>
-          <div class="text-accent text-sm">{nextPost.title}</div>
-        </div>
-        <IconArrowRight class="arrow-icon flex-none group-hover:translate-x-0.5 rtl:rotate-180" />
-      </a>
-    )
-  }
+  {prevPost && (
+    <a
+      href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
+      class="group flex w-full gap-1 hover:opacity-80"
+    >
+      <IconArrowLeft class="arrow-icon flex-none group-hover:-translate-x-0.5 rtl:rotate-180" />
+      <div>
+        <span>{t.post.previousPost}</span>
+        <div class="text-accent text-sm">{prevPost.title}</div>
+      </div>
+    </a>
+  )}
+  {nextPost && (
+    <a
+      href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
+      class="group flex w-full justify-end gap-1 text-end hover:opacity-80 sm:col-start-2"
+    >
+      <div>
+        <span>{t.post.nextPost}</span>
+        <div class="text-accent text-sm">{nextPost.title}</div>
+      </div>
+      <IconArrowRight class="arrow-icon flex-none group-hover:translate-x-0.5 rtl:rotate-180" />
+    </a>
+  )}
 </div>

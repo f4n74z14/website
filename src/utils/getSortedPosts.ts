@@ -1,4 +1,5 @@
 import type { CollectionEntry } from "astro:content";
+import { getContentLocale, type Locale } from "@/i18n/locales";
 import { postFilter } from "./postFilter";
 
 /**
@@ -19,4 +20,16 @@ export function getSortedPosts(posts: CollectionEntry<"posts">[]) {
           new Date(a.data.modDatetime ?? a.data.pubDatetime).getTime() / 1000
         )
     );
+}
+
+/**
+ * Filters posts to `locale` and returns eligible entries sorted newest-first.
+ */
+export function getLocalePosts(
+  posts: CollectionEntry<"posts">[],
+  locale: Locale
+) {
+  return getSortedPosts(
+    posts.filter(post => getContentLocale(post) === locale)
+  );
 }

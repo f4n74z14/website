@@ -5,7 +5,13 @@ import { buildTocTree, hasToc } from "./buildTocTree";
 test("hasToc requires at least 2 headings within depth range", () => {
   assert.equal(hasToc([]), false);
   assert.equal(hasToc([{ depth: 2, slug: "one", text: "One" }]), false);
-  assert.equal(hasToc([{ depth: 1, slug: "h1", text: "H1" }, { depth: 4, slug: "h4", text: "H4" }]), false);
+  assert.equal(
+    hasToc([
+      { depth: 1, slug: "h1", text: "H1" },
+      { depth: 4, slug: "h4", text: "H4" },
+    ]),
+    false
+  );
   assert.equal(
     hasToc([
       { depth: 2, slug: "a", text: "A" },

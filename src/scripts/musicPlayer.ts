@@ -126,11 +126,7 @@ function createMusicPlayer(
     }
   };
 
-  const setTimeText = (
-    el: HTMLElement,
-    text: string,
-    isDuration: boolean
-  ) => {
+  const setTimeText = (el: HTMLElement, text: string, isDuration: boolean) => {
     if (isDuration) {
       if (text !== lastDurationText) {
         lastDurationText = text;
@@ -194,7 +190,11 @@ function createMusicPlayer(
     updatePlayerUI();
   };
 
-  const syncSeekUI = (percentage: number, timeSeconds: number, syncValue = true) => {
+  const syncSeekUI = (
+    percentage: number,
+    timeSeconds: number,
+    syncValue = true
+  ) => {
     if (syncValue) progress.value = String(percentage);
     progress.style.setProperty("--progress", `${percentage}%`);
     setTimeText(currentLabel, formatTime(timeSeconds), false);
@@ -244,7 +244,7 @@ function createMusicPlayer(
   ): void {
     const startTime = performance.now();
     const step = (now: number) => {
-      const ratio = clamp((now - startTime) / duration);
+      const ratio = duration > 0 ? clamp((now - startTime) / duration) : 1;
       if (onFrame(ratio) === false) {
         fadeRaf = 0;
         return;
@@ -461,11 +461,7 @@ function createMusicPlayer(
     }
   }
 
-  function startStreamOnServer(
-    trackId: string,
-    server: string,
-    reqId: number
-  ) {
+  function startStreamOnServer(trackId: string, server: string, reqId: number) {
     if (reqId !== requestId) return;
 
     clearWatchdog();
@@ -756,7 +752,10 @@ function initMusicPlayer(): void {
   const player = document.getElementById("music-player");
   const audio = document.getElementById("music-audio");
 
-  if (!(player instanceof HTMLElement) || !(audio instanceof HTMLAudioElement)) {
+  if (
+    !(player instanceof HTMLElement) ||
+    !(audio instanceof HTMLAudioElement)
+  ) {
     activePlayer = null;
     return;
   }

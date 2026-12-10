@@ -1,14 +1,10 @@
-import {
-  defineConfig,
-  envField,
-  svgoOptimizer,
-} from "astro/config";
+import { defineConfig, envField, svgoOptimizer } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import { rehypeHeadingIds, unified } from "@astrojs/markdown-remark";
 import rehypeCallouts from "rehype-callouts";
-import rehypeExternalLinks from 'rehype-external-links';
+import rehypeExternalLinks from "rehype-external-links";
 import {
   transformerNotationDiff,
   transformerNotationHighlight,
@@ -37,7 +33,8 @@ export default defineConfig({
     sitemap({
       filter: page =>
         !/\/404\/?$/.test(page) &&
-        (config.features?.showArchives !== false || !/\/archives\/?$/.test(page)),
+        (config.features?.showArchives !== false ||
+          !/\/archives\/?$/.test(page)),
     }),
   ],
   i18n: {

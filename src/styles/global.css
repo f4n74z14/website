@@ -157,7 +157,7 @@ abbr.custom-tooltip::after {
   background: var(--background);
   color: var(--foreground);
 
-  font-size: 0.90rem;
+  font-size: 0.9rem;
   line-height: 1.2;
   text-align: center;
   white-space: normal;
@@ -167,10 +167,7 @@ abbr.custom-tooltip::after {
   z-index: 100;
 
   position-try-fallbacks:
-    --tooltip-left,
-    --tooltip-right,
-    --tooltip-bottom,
-    --tooltip-bottom-left,
+    --tooltip-left, --tooltip-right, --tooltip-bottom, --tooltip-bottom-left,
     --tooltip-bottom-right;
 
   opacity: 0;

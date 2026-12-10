@@ -28,7 +28,7 @@
     }
 
     :where(code):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
-        font-weight: 400;
+      font-weight: 400;
     }
 
     a:not([data-footnote-ref]):not([data-footnote-backref]) {
@@ -44,7 +44,7 @@
     }
 
     a[data-footnote-backref] {
-      @apply text-foreground no-underline hover:text-accent;
+      @apply text-foreground hover:text-accent no-underline;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -176,13 +176,13 @@
   /* https://shiki.style/packages/transformers */
   .astro-code {
     .line.diff.add {
-      @apply relative inline-block w-full bg-nord-14/[0.08] before:absolute before:-left-3 before:text-nord-14 before:content-['+'];
+      @apply bg-nord-14/[0.08] before:text-nord-14 relative inline-block w-full before:absolute before:-left-3 before:content-['+'];
     }
     .line.diff.remove {
-      @apply relative inline-block w-full bg-nord-11/[0.08] before:absolute before:-left-3 before:text-nord-11 before:content-['-'];
+      @apply bg-nord-11/[0.08] before:text-nord-11 relative inline-block w-full before:absolute before:-left-3 before:content-['-'];
     }
     .line.highlighted {
-      @apply inline-block w-full bg-nord-3/30;
+      @apply bg-nord-3/30 inline-block w-full;
     }
     .highlighted-word {
       @apply border-border rounded-sm border px-0.5 py-px;

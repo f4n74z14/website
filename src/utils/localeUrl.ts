@@ -17,7 +17,10 @@ export function switchLocalePath(
   currentLocale: Locale,
   targetLocale: Locale
 ): string {
-  const clean = getLocaleLogicalPath(pathname, currentLocale).replace(/^\/+/, "");
+  const clean = getLocaleLogicalPath(pathname, currentLocale).replace(
+    /^\/+/,
+    ""
+  );
   return getRelativeLocaleUrl(targetLocale, clean);
 }
 

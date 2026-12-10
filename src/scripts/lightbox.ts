@@ -78,8 +78,7 @@ export function initLightbox(
 
   function open(src: string, alt: string, trigger: HTMLElement | null) {
     if (overlay) return;
-    lastFocused =
-      trigger ?? (document.activeElement as HTMLElement | null);
+    lastFocused = trigger ?? (document.activeElement as HTMLElement | null);
 
     const dialog = document.createElement("div");
     overlay = dialog;

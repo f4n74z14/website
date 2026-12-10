@@ -17,8 +17,7 @@ export interface UIStrings {
     updatedAt: string;
     tagLabel: string;
     backToTop: string;
-    /** Optional until v8, so older locale files still type-check. */
-    tableOfContents?: string;
+    tableOfContents: string;
     footnoteLabel: string;
     goBack: string;
     editPage: string;
@@ -81,8 +80,7 @@ export interface UIStrings {
   };
   a11y: {
     skipToContent: string;
-    /** Optional until v8, so older locale files still type-check. */
-    skipTableOfContents?: string;
+    skipTableOfContents: string;
     breadcrumb: string;
     pagination: string;
     switchLanguage: string;

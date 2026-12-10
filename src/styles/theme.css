@@ -61,21 +61,13 @@
   --background: var(--nord-6);
   --foreground: var(--nord-0);
 
-  --accent: color-mix(
-    in srgb,
-    var(--nord-10) 65%,
-    var(--nord-0) 35%
-  );
+  --accent: color-mix(in srgb, var(--nord-10) 65%, var(--nord-0) 35%);
   --accent-foreground: var(--nord-6);
 
   --muted: var(--nord-5);
   --muted-foreground: var(--nord-3);
 
-  --border: color-mix(
-    in srgb,
-    var(--nord-4) 65%,
-    var(--nord-3) 35%
-  );
+  --border: color-mix(in srgb, var(--nord-4) 65%, var(--nord-3) 35%);
 }
 
 /* Dark theme values */
@@ -89,94 +81,81 @@
   --muted: var(--nord-2);
   --muted-foreground: var(--nord-4);
 
-  --border: color-mix(
-    in srgb,
-    var(--nord-3) 70%,
-    var(--nord-4) 30%
-  );
+  --border: color-mix(in srgb, var(--nord-3) 70%, var(--nord-4) 30%);
 }
-
 
 /* ==========================================
     NORD CALLOUTS — rehype-callouts 2.2.0
     ========================================== */
 
 :root {
-    --callout-note-color-light: var(--nord-10);
-    --callout-abstract-color-light: var(--nord-15);
-    --callout-info-color-light: var(--nord-8);
-    --callout-todo-color-light: var(--nord-9);
+  --callout-note-color-light: var(--nord-10);
+  --callout-abstract-color-light: var(--nord-15);
+  --callout-info-color-light: var(--nord-8);
+  --callout-todo-color-light: var(--nord-9);
 
-    --callout-tip-color-light: var(--nord-14);
-    --callout-success-color-light: var(--nord-14);
-    --callout-question-color-light: var(--nord-7);
+  --callout-tip-color-light: var(--nord-14);
+  --callout-success-color-light: var(--nord-14);
+  --callout-question-color-light: var(--nord-7);
 
-    --callout-warning-color-light: var(--nord-13);
-    --callout-failure-color-light: var(--nord-11);
-    --callout-danger-color-light: var(--nord-11);
-    --callout-bug-color-light: var(--nord-11);
-    --callout-caution-color-light: var(--callout-warning-color-light);
-    --callout-important-color-light: var(--callout-failure-color-light);
+  --callout-warning-color-light: var(--nord-13);
+  --callout-failure-color-light: var(--nord-11);
+  --callout-danger-color-light: var(--nord-11);
+  --callout-bug-color-light: var(--nord-11);
+  --callout-caution-color-light: var(--callout-warning-color-light);
+  --callout-important-color-light: var(--callout-failure-color-light);
 
-    --callout-example-color-light: var(--nord-15);
-    --callout-quote-color-light: var(--nord-3);
+  --callout-example-color-light: var(--nord-15);
+  --callout-quote-color-light: var(--nord-3);
 }
 
 .dark {
-    --callout-note-color-dark: var(--nord-9);
-    --callout-abstract-color-dark: var(--nord-15);
-    --callout-info-color-dark: var(--nord-8);
-    --callout-todo-color-dark: var(--nord-9);
+  --callout-note-color-dark: var(--nord-9);
+  --callout-abstract-color-dark: var(--nord-15);
+  --callout-info-color-dark: var(--nord-8);
+  --callout-todo-color-dark: var(--nord-9);
 
-    --callout-tip-color-dark: var(--nord-14);
-    --callout-success-color-dark: var(--nord-14);
-    --callout-question-color-dark: var(--nord-7);
+  --callout-tip-color-dark: var(--nord-14);
+  --callout-success-color-dark: var(--nord-14);
+  --callout-question-color-dark: var(--nord-7);
 
-    --callout-warning-color-dark: var(--nord-13);
-    --callout-failure-color-dark: var(--nord-11);
-    --callout-danger-color-dark: var(--nord-11);
-    --callout-bug-color-dark: var(--nord-11);
-    --callout-caution-color-dark: var(--callout-warning-color-dark);
-    --callout-important-color-dark: var(--callout-failure-color-dark);
+  --callout-warning-color-dark: var(--nord-13);
+  --callout-failure-color-dark: var(--nord-11);
+  --callout-danger-color-dark: var(--nord-11);
+  --callout-bug-color-dark: var(--nord-11);
+  --callout-caution-color-dark: var(--callout-warning-color-dark);
+  --callout-important-color-dark: var(--callout-failure-color-dark);
 
-    --callout-example-color-dark: var(--nord-15);
-    --callout-quote-color-dark: var(--nord-4);
+  --callout-example-color-dark: var(--nord-15);
+  --callout-quote-color-dark: var(--nord-4);
 }
 
 .callout {
-    font-size: inherit !important;
+  font-size: inherit !important;
 }
 
 /* Titles use the main theme foreground. */
 .callout-title,
 .callout-title-text {
-    color: var(--foreground);
+  color: var(--foreground);
 }
 
 /* Light theme: darker semantic icons. */
 .callout-title-icon,
 .callout-fold-icon {
-    color: color-mix(
-        in srgb,
-        var(--rc-color-light) 50%,
-        var(--nord-0)
-    );
+  color: color-mix(in srgb, var(--rc-color-light) 50%, var(--nord-0));
 }
 
 /* Dark theme: lighter semantic icons. */
 .dark .callout-title-icon,
 .dark .callout-fold-icon {
-    color: color-mix(
-        in srgb,
-        var(--rc-color-dark) 55%,
-        var(--nord-6) 45%
-    );
+  color: color-mix(in srgb, var(--rc-color-dark) 55%, var(--nord-6) 45%);
 }
 
 .callout-title-icon svg,
 .callout-fold-icon svg {
-    color: inherit;
-    stroke: currentColor;
+  color: inherit;
+  stroke: currentColor;
 }
 
 [data-callout="danger"] {
@@ -199,6 +178,6 @@
     ========================================== */
 
 [data-callout="custom"] {
-    --rc-color-light: var(--nord-15);
-    --rc-color-dark: var(--nord-15);
+  --rc-color-light: var(--nord-15);
+  --rc-color-dark: var(--nord-15);
 }

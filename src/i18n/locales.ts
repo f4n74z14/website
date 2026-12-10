@@ -11,7 +11,9 @@ export const LOCALE_LABELS: Record<
 };
 
 export function isLocale(value: string | undefined | null): value is Locale {
-  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+  return (
+    typeof value === "string" && (LOCALES as readonly string[]).includes(value)
+  );
 }
 
 export function resolveLocale(locale: string | undefined | null): Locale {
