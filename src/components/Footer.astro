@@ -21,7 +21,7 @@ const currentYear = new Date().getFullYear();
   <div class="border-outline-variant/60 flex flex-col items-center justify-between gap-3 border-t py-6 sm:flex-row-reverse sm:py-5">
     <LinkButton
       href={getRelativeLocaleUrl(locale, "thanks")}
-      class="bg-surface-container text-foreground hover:bg-primary-container hover:text-on-primary-container rounded-full px-4 py-2 text-sm font-medium transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+      class="m3-pill bg-surface-container text-foreground hover:bg-primary-container hover:text-on-primary-container min-h-11 px-4 py-2 text-sm font-medium sm:min-h-0"
     >
       {t.nav.thanks}
     </LinkButton>

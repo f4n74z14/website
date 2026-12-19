@@ -8,15 +8,6 @@ import IconX from "@/assets/icons/IconX.svg";
 import { getI18n } from "@/i18n";
 
 const { t } = getI18n(Astro.currentLocale);
-
-// Seamless 20px-period sine wave (40 cycles = 800px, wider than dock max-width).
-const WAVE_PERIOD = 20;
-const WAVE_CYCLES = 30;
-const wavePath = `M 0 6 ${Array.from(
-  { length: WAVE_CYCLES },
-  (_, i) =>
-    `Q ${i * WAVE_PERIOD + 5} 1.5 ${i * WAVE_PERIOD + 10} 6 T ${(i + 1) * WAVE_PERIOD} 6`
-).join(" ")}`;
 ---
 
 <div
@@ -125,16 +116,16 @@ const wavePath = `M 0 6 ${Array.from(
               <span class="music-seek-wave">
                 <svg
                   class="music-wave-svg"
-                  width={WAVE_PERIOD * WAVE_CYCLES}
                   height="12"
-                  viewBox={`0 0 ${WAVE_PERIOD * WAVE_CYCLES} 12`}
                   fill="none"
+                  aria-hidden="true"
                 >
                   <path
-                    d={wavePath}
+                    id="music-wave-path"
                     stroke="currentColor"
-                    stroke-width="2.2"
+                    stroke-width="4"
                     stroke-linecap="round"
+                    stroke-linejoin="round"
                   />
                 </svg>
               </span>
@@ -202,9 +193,9 @@ const wavePath = `M 0 6 ${Array.from(
     opacity: 0;
     visibility: hidden;
     transition:
-      transform 260ms var(--ease-drawer),
-      opacity 180ms var(--ease-out-expo),
-      visibility 0s linear 260ms;
+      transform 240ms var(--ease-emphasized-accel),
+      opacity var(--duration-effects-fast) var(--ease-emphasized-accel),
+      visibility 0s linear 240ms;
   }
 
   .music-shell[data-open="true"] {
@@ -213,8 +204,8 @@ const wavePath = `M 0 6 ${Array.from(
     opacity: 1;
     visibility: visible;
     transition:
-      transform 320ms var(--ease-out-expo),
-      opacity 200ms var(--ease-out-expo),
+      transform var(--duration-spatial-default) var(--spring-spatial-default),
+      opacity var(--duration-effects-default) var(--spring-effects-default),
       visibility 0s;
   }
 
@@ -274,11 +265,11 @@ const wavePath = `M 0 6 ${Array.from(
     color: var(--color-accent-foreground);
     overflow: hidden;
     transition:
-      border-radius 260ms var(--ease-out-expo),
-      transform 240ms var(--ease-expressive),
-      background-color 180ms var(--ease-out-expo),
-      color 180ms var(--ease-out-expo),
-      opacity 180ms var(--ease-out-expo);
+      border-radius var(--duration-shape) var(--ease-emphasized),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      opacity var(--duration-effects-fast) var(--spring-effects-fast);
   }
 
   .music-shell[data-state="playing"] .music-play-button {
@@ -296,13 +287,13 @@ const wavePath = `M 0 6 ${Array.from(
   }
 
   .music-play-button:active:not(:disabled) {
-    transform: scale(0.9);
+    transform: scale(0.92);
     transition:
-      border-radius 260ms var(--ease-out-expo),
-      transform 110ms var(--ease-out-expo),
-      background-color 180ms var(--ease-out-expo),
-      color 180ms var(--ease-out-expo),
-      opacity 180ms var(--ease-out-expo);
+      border-radius var(--duration-shape) var(--ease-emphasized),
+      transform 100ms var(--ease-out-expo),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      opacity var(--duration-effects-fast) var(--spring-effects-fast);
   }
 
   .music-play-button:focus-visible {
@@ -327,8 +318,8 @@ const wavePath = `M 0 6 ${Array.from(
     transform: scale(0.6);
     pointer-events: none;
     transition:
-      opacity 150ms var(--ease-out-expo),
-      transform 260ms var(--ease-expressive);
+      opacity var(--duration-effects-fast) var(--spring-effects-fast),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
   }
 
   .music-play-glyph :global(svg) {
@@ -379,9 +370,10 @@ const wavePath = `M 0 6 ${Array.from(
     color: var(--color-muted-foreground);
     border-radius: 14px;
     transition:
-      color 150ms var(--ease-out-expo),
-      background-color 150ms var(--ease-out-expo),
-      transform 220ms var(--ease-expressive);
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      border-radius var(--duration-shape) var(--ease-emphasized),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
   }
 
   .music-icon-button:hover:not(:disabled) {
@@ -390,9 +382,13 @@ const wavePath = `M 0 6 ${Array.from(
   }
 
   .music-icon-button:active:not(:disabled) {
-    transform: scale(0.9);
-    transition-duration: 110ms;
-    transition-timing-function: var(--ease-out-expo);
+    border-radius: 9px;
+    transform: scale(0.92);
+    transition:
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      border-radius 140ms var(--ease-emphasized),
+      transform 100ms var(--ease-out-expo);
   }
 
   .music-icon-button:focus-visible {
@@ -425,6 +421,8 @@ const wavePath = `M 0 6 ${Array.from(
     min-width: 44px;
     flex: 1 1 auto;
     --progress: 0%;
+    --active-width: 0px;
+    --inactive-left: 8.5px;
   }
 
   .music-seek-visual {
@@ -437,7 +435,7 @@ const wavePath = `M 0 6 ${Array.from(
 
   .music-seek-inactive {
     position: absolute;
-    left: var(--progress);
+    left: var(--inactive-left);
     right: 0;
     height: 4px;
     border-radius: 9999px;
@@ -448,8 +446,7 @@ const wavePath = `M 0 6 ${Array.from(
     position: absolute;
     inset-block: 0;
     left: 0;
-    width: var(--progress);
-    overflow: hidden;
+    width: var(--active-width);
     display: flex;
     align-items: center;
   }
@@ -459,8 +456,6 @@ const wavePath = `M 0 6 ${Array.from(
     height: 4px;
     border-radius: 9999px;
     background: var(--color-accent);
-    opacity: 1;
-    transition: opacity 200ms var(--ease-out-expo);
   }
 
   .music-seek-wave {
@@ -468,43 +463,25 @@ const wavePath = `M 0 6 ${Array.from(
     inset-block: 0;
     left: 0;
     right: 0;
-    display: flex;
+    display: none;
     align-items: center;
-    overflow: hidden;
     color: var(--color-accent);
-    opacity: 0;
-    transform: scaleY(0.2);
-    transition:
-      opacity 200ms var(--ease-out-expo),
-      transform 280ms var(--ease-out-expo);
   }
 
   .music-wave-svg {
-    flex: 0 0 auto;
-    will-change: transform;
-  }
-
-  @keyframes music-wave-scroll {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(-20px, 0, 0);
-    }
+    display: block;
+    width: 100%;
+    height: 12px;
+    overflow: visible;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .music-shell[data-state="playing"] .music-seek-flat {
-      opacity: 0;
+    .music-shell[data-wave-ready="true"] .music-seek-flat {
+      display: none;
     }
 
-    .music-shell[data-state="playing"] .music-seek-wave {
-      opacity: 1;
-      transform: scaleY(1);
-    }
-
-    .music-shell[data-state="playing"] .music-wave-svg {
-      animation: music-wave-scroll 1.1s linear infinite;
+    .music-shell[data-wave-ready="true"] .music-seek-wave {
+      display: flex;
     }
   }
 
@@ -581,7 +558,7 @@ const wavePath = `M 0 6 ${Array.from(
     background: var(--color-accent);
   }
 
-  /* Box-shadow cutout keeps the thumb's own box 4x14 in both Chrome & Firefox */
+  /* Clean pill thumb separated by true transparent active/inactive track gaps */
   .music-range::-webkit-slider-thumb {
     appearance: none;
     -webkit-appearance: none;
@@ -592,8 +569,8 @@ const wavePath = `M 0 6 ${Array.from(
     border: none;
     border-radius: 9999px;
     background: var(--color-accent);
-    box-shadow: 0 0 0 2.5px var(--player-surface);
-    transition: transform 200ms var(--ease-out-expo);
+    transition: transform var(--duration-spatial-fast)
+      var(--spring-spatial-fast);
   }
   .music-range:hover:not(:disabled)::-webkit-slider-thumb {
     transform: scaleY(1.15);
@@ -609,8 +586,8 @@ const wavePath = `M 0 6 ${Array.from(
     border: none;
     border-radius: 9999px;
     background: var(--color-accent);
-    box-shadow: 0 0 0 2.5px var(--player-surface);
-    transition: transform 200ms var(--ease-out-expo);
+    transition: transform var(--duration-spatial-fast)
+      var(--spring-spatial-fast);
   }
   .music-range:hover:not(:disabled)::-moz-range-thumb {
     transform: scaleY(1.15);
@@ -641,6 +618,18 @@ const wavePath = `M 0 6 ${Array.from(
   @media (max-width: 639px) {
     .music-volume-wrap {
       display: none;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .music-icon-button {
+      width: 36px;
+      height: 36px;
+      flex-basis: 36px;
+      border-radius: 18px;
+    }
+    .music-icon-button:active:not(:disabled) {
+      border-radius: 11px;
     }
   }
 
@@ -697,6 +686,9 @@ const wavePath = `M 0 6 ${Array.from(
     .music-range:hover:not(:disabled)::-moz-range-thumb,
     .music-range:active:not(:disabled)::-moz-range-thumb {
       transform: none;
+    }
+    .music-icon-button:active:not(:disabled) {
+      border-radius: 14px;
     }
   }
 </style>

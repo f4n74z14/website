@@ -20,23 +20,112 @@ const { title, description, ...props } = data;
 >
   <a
     href={getPostUrl(id, filePath, Astro.currentLocale)}
-    class:list={[
-      "group bg-surface-container-low hover:bg-surface-container block rounded-3xl p-5 sm:p-6",
-      "transition-[background-color,transform] duration-200 ease-[var(--ease-out-expo)]",
-      "active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100",
-      "focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2",
-    ]}
+    class="post-card group bg-surface-container-low focus-visible:outline-accent block rounded-3xl p-5 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-6"
   >
     <div class="flex items-start justify-between gap-4">
-      <Heading class="text-foreground group-hover:text-accent w-fit max-w-full text-xl font-bold tracking-tight transition-colors duration-200 motion-reduce:transition-none">
+      <Heading class="post-card-title text-foreground min-w-0 max-w-full text-xl font-bold tracking-tight wrap-break-word">
         {title}
       </Heading>
-      <IconArrowRight
+      <span
         aria-hidden="true"
-        class="text-muted-foreground/70 group-hover:text-accent mt-1 size-4 shrink-0 transition-[color,transform] duration-200 ease-[var(--ease-out-expo)] group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:-rotate-180"
-      />
+        class="post-card-arrow-wrap bg-surface-container text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[16px]"
+      >
+        <IconArrowRight class="post-card-arrow size-4 rtl:-rotate-180" />
+      </span>
     </div>
-    <Datetime {...props} class="mt-2" />
+    <Datetime {...props} class="mt-1.5" />
     <p class="text-muted-foreground mt-2.5 leading-relaxed">{description}</p>
   </a>
 </li>
+
+<style is:global>
+  .post-card {
+    border-radius: 24px;
+    transition:
+      background-color var(--duration-effects-default)
+        var(--spring-effects-default),
+      box-shadow var(--duration-effects-default) var(--spring-effects-default),
+      border-radius var(--duration-shape) var(--ease-emphasized),
+      transform var(--duration-spatial-default) var(--spring-spatial-default);
+  }
+  .post-card-title {
+    transition: color var(--duration-effects-default)
+      var(--spring-effects-default);
+  }
+  .post-card-arrow-wrap {
+    transition:
+      background-color var(--duration-effects-default)
+        var(--spring-effects-default),
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      border-radius var(--duration-shape) var(--ease-emphasized),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
+  }
+  .post-card-arrow {
+    transition: transform var(--duration-spatial-fast)
+      var(--spring-spatial-fast);
+  }
+
+  @media (hover: hover) {
+    .post-card:hover {
+      background-color: var(--surface-container);
+      box-shadow: var(--elevation-1);
+      border-radius: 20px;
+      transform: translateY(-2px);
+    }
+    .post-card:hover .post-card-title {
+      color: var(--accent);
+    }
+    .post-card:hover .post-card-arrow-wrap {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: 10px;
+      transform: scale(1.06);
+    }
+    .post-card:hover .post-card-arrow {
+      transform: translateX(2px);
+    }
+    [dir="rtl"] .post-card:hover .post-card-arrow {
+      transform: translateX(-2px) rotate(-180deg);
+    }
+  }
+
+  .post-card:focus-visible {
+    background-color: var(--surface-container);
+    box-shadow: var(--elevation-1);
+  }
+  .post-card:focus-visible .post-card-title {
+    color: var(--accent);
+  }
+  .post-card:focus-visible .post-card-arrow-wrap {
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+    border-radius: 10px;
+  }
+
+  .post-card:active {
+    border-radius: 16px;
+    transform: scale(0.982);
+    transition:
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      box-shadow var(--duration-effects-fast) var(--spring-effects-fast),
+      border-radius 140ms var(--ease-emphasized),
+      transform 100ms var(--ease-out-expo);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .post-card,
+    .post-card-title,
+    .post-card-arrow-wrap,
+    .post-card-arrow {
+      transition: none !important;
+      transform: none !important;
+    }
+    .post-card:hover,
+    .post-card:active {
+      border-radius: 24px !important;
+    }
+    .post-card:hover .post-card-arrow-wrap {
+      border-radius: 16px !important;
+    }
+  }
+</style>

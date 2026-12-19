@@ -2,6 +2,7 @@ import { safeStorageGet, safeStorageSet } from "@/utils/client";
 import { isSafeInternalPath } from "@/utils/withBase";
 
 const BACK_URL_KEY = "backUrl";
+const mobileMenuMedia = window.matchMedia("(max-width: 639px)");
 
 function getBackUrlKey(): string {
   const lang = document.documentElement.lang.trim();
@@ -40,6 +41,51 @@ function setLangMenuOpen(open: boolean): void {
   menu.inert = !open;
 }
 
+function setMobileMenuOpen(open: boolean): void {
+  const btn = document.getElementById("menu-btn");
+  const menu = document.getElementById("menu-items");
+  if (!btn || !menu) return;
+
+  const isMobile = mobileMenuMedia.matches;
+  const openLabel = btn.dataset.labelOpen ?? "Open menu";
+  const closeLabel = btn.dataset.labelClose ?? "Close menu";
+
+  btn.setAttribute("aria-expanded", String(open));
+  btn.setAttribute("aria-label", open ? closeLabel : openLabel);
+  menu.dataset.open = String(open);
+
+  // Never mark the desktop inline navigation bar inert/hidden.
+  if (isMobile) {
+    menu.setAttribute("aria-hidden", String(!open));
+    menu.inert = !open;
+  } else {
+    menu.removeAttribute("aria-hidden");
+    menu.inert = false;
+  }
+
+  if (!open) {
+    setLangMenuOpen(false);
+  }
+}
+
+function syncMobileMenuA11y(): void {
+  const btn = document.getElementById("menu-btn");
+  const menu = document.getElementById("menu-items");
+  if (!btn || !menu) return;
+
+  const isOpen = btn.getAttribute("aria-expanded") === "true";
+  if (mobileMenuMedia.matches) {
+    menu.setAttribute("aria-hidden", String(!isOpen));
+    menu.inert = !isOpen;
+  } else {
+    setMobileMenuOpen(false);
+    menu.removeAttribute("aria-hidden");
+    menu.inert = false;
+  }
+}
+
+mobileMenuMedia.addEventListener("change", syncMobileMenuA11y);
+
 // Single capture-phase listener handles mobile menu toggle, language dropdown, and skip-to-content before ClientRouter.
 document.addEventListener(
   "click",
@@ -62,22 +108,17 @@ document.addEventListener(
 
     const menuBtn = event.target.closest<HTMLButtonElement>("#menu-btn");
     if (menuBtn) {
-      const menuItems = document.getElementById("menu-items");
-      const menuIcon = document.getElementById("menu-icon");
-      const closeIcon = document.getElementById("close-icon");
-      if (!menuItems || !menuIcon || !closeIcon) return;
-
       const isOpen = menuBtn.getAttribute("aria-expanded") === "true";
-      const openLabel = menuBtn.dataset.labelOpen ?? "Open menu";
-      const closeLabel = menuBtn.dataset.labelClose ?? "Close menu";
-
-      menuBtn.setAttribute("aria-expanded", String(!isOpen));
-      menuBtn.setAttribute("aria-label", isOpen ? openLabel : closeLabel);
-      menuItems.classList.toggle("hidden");
-      menuItems.classList.toggle("grid");
-      menuIcon.classList.toggle("hidden");
-      closeIcon.classList.toggle("hidden");
+      setMobileMenuOpen(!isOpen);
       return;
+    }
+
+    if (
+      mobileMenuMedia.matches &&
+      (event.target.closest("#menu-items a") ||
+        !event.target.closest("#nav-menu"))
+    ) {
+      setMobileMenuOpen(false);
     }
 
     const skipLink =
@@ -109,31 +150,64 @@ document.addEventListener(
 );
 
 document.addEventListener("keydown", event => {
-  const menu = document.getElementById("lang-menu");
-  const btn = document.getElementById("lang-btn");
-  if (!menu || !btn) return;
+  const langMenu = document.getElementById("lang-menu");
+  const langBtn = document.getElementById("lang-btn");
+  const menuBtn = document.getElementById("menu-btn");
 
-  const isOpen = menu.dataset.open === "true";
+  const isLangOpen = langMenu?.dataset.open === "true";
+  const isMobileOpen =
+    mobileMenuMedia.matches &&
+    menuBtn?.getAttribute("aria-expanded") === "true";
+
+  if (event.key === "Escape") {
+    if (isLangOpen && langBtn) {
+      setLangMenuOpen(false);
+      langBtn.focus();
+      return;
+    }
+    if (isMobileOpen && menuBtn) {
+      setMobileMenuOpen(false);
+      menuBtn.focus();
+      return;
+    }
+  }
+
+  if (!langMenu || !langBtn) return;
+
   const inSwitcher =
     event.target instanceof Element &&
     Boolean(event.target.closest(".lang-switcher"));
 
-  if (event.key === "Escape" && isOpen) {
-    setLangMenuOpen(false);
-    btn.focus();
-    return;
-  }
-
   if (!inSwitcher) return;
 
   const items = Array.from(
-    menu.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]')
+    langMenu.querySelectorAll<HTMLAnchorElement>('[role^="menuitem"]')
   );
   if (items.length === 0) return;
 
+  const isTrigger = document.activeElement === langBtn;
+  if (isTrigger && (event.key === "Enter" || event.key === " ")) {
+    if (!isLangOpen) {
+      event.preventDefault();
+      setLangMenuOpen(true);
+      const checked = items.find(
+        el => el.getAttribute("aria-checked") === "true"
+      );
+      (checked ?? items[0])?.focus();
+    }
+    return;
+  }
+
+  if (event.key === "Home" || event.key === "End") {
+    if (!isLangOpen) return;
+    event.preventDefault();
+    items[event.key === "Home" ? 0 : items.length - 1]?.focus();
+    return;
+  }
+
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     event.preventDefault();
-    if (!isOpen) {
+    if (!isLangOpen) {
       setLangMenuOpen(true);
       items[event.key === "ArrowDown" ? 0 : items.length - 1]?.focus();
       return;
@@ -147,6 +221,23 @@ document.addEventListener("keydown", event => {
           : items.length - 1
         : (idx + delta + items.length) % items.length;
     items[nextIdx]?.focus();
+  }
+});
+
+document.addEventListener("focusout", event => {
+  const next = event.relatedTarget;
+  if (!(next instanceof Node)) return;
+
+  const switcher = document.querySelector(".lang-switcher");
+  if (switcher && !switcher.contains(next)) {
+    setLangMenuOpen(false);
+  }
+
+  if (mobileMenuMedia.matches) {
+    const nav = document.getElementById("nav-menu");
+    if (nav && !nav.contains(next)) {
+      setMobileMenuOpen(false);
+    }
   }
 });
 
@@ -176,6 +267,7 @@ function syncHeaderTransitionPin(newDocument?: Document): void {
 }
 
 syncBackNavigation();
+syncMobileMenuA11y();
 document.addEventListener("astro:before-preparation", event => {
   const prepEvent = event as Event & {
     sourceElement?: Element;
@@ -194,6 +286,7 @@ document.addEventListener("astro:before-preparation", event => {
 });
 document.addEventListener("astro:before-swap", event => {
   setLangMenuOpen(false);
+  setMobileMenuOpen(false);
   document.documentElement.dataset.navigated = "true";
   const swapEvent = event as Event & { newDocument?: Document };
   if (swapEvent.newDocument) {
@@ -204,5 +297,9 @@ document.addEventListener("astro:before-swap", event => {
 document.addEventListener("astro:after-swap", () => {
   document.documentElement.dataset.navigated = "true";
   syncBackNavigation();
+  syncMobileMenuA11y();
 });
-document.addEventListener("astro:page-load", clearHeaderTransitionPin);
+document.addEventListener("astro:page-load", () => {
+  clearHeaderTransitionPin();
+  syncMobileMenuA11y();
+});

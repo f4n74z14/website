@@ -18,22 +18,23 @@ const { t } = getI18n(Astro.currentLocale);
 {page.lastPage > 1 && (
   <nav
     class="mt-10 mb-8 flex items-center justify-center gap-4"
-    role="navigation"
     aria-label={t.a11y.pagination}
   >
     <LinkButton
       disabled={!page.url.prev}
       href={page.url.prev as string}
       class:list={[
-        "rounded-full px-5 py-2.5 text-sm font-medium select-none",
-        "transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] motion-reduce:transition-none",
+        "m3-pill min-h-11 px-5 py-2.5 text-sm font-medium select-none",
         page.url.prev
-          ? "bg-surface-container text-foreground hover:bg-primary-container hover:text-on-primary-container active:scale-[0.96] motion-reduce:active:scale-100"
+          ? "bg-surface-container text-foreground hover:bg-primary-container hover:text-on-primary-container"
           : "bg-surface-container-low text-muted-foreground opacity-45",
       ]}
       aria-label={t.a11y.goToPreviousPage}
     >
-      <IconArrowLeft class="arrow-icon size-4 group-hover:-translate-x-0.5 rtl:rotate-180" />
+      <IconArrowLeft
+        aria-hidden="true"
+        class="arrow-icon size-4 group-hover:-translate-x-1 rtl:rotate-180"
+      />
       {t.pagination.prev}
     </LinkButton>
     <span class="text-muted-foreground min-w-14 text-center text-sm font-medium tabular-nums">
@@ -43,16 +44,18 @@ const { t } = getI18n(Astro.currentLocale);
       disabled={!page.url.next}
       href={page.url.next as string}
       class:list={[
-        "rounded-full px-5 py-2.5 text-sm font-medium select-none",
-        "transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] motion-reduce:transition-none",
+        "m3-pill min-h-11 px-5 py-2.5 text-sm font-medium select-none",
         page.url.next
-          ? "bg-surface-container text-foreground hover:bg-primary-container hover:text-on-primary-container active:scale-[0.96] motion-reduce:active:scale-100"
+          ? "bg-surface-container text-foreground hover:bg-primary-container hover:text-on-primary-container"
           : "bg-surface-container-low text-muted-foreground opacity-45",
       ]}
       aria-label={t.a11y.goToNextPage}
     >
       {t.pagination.next}
-      <IconArrowRight class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:rotate-180" />
+      <IconArrowRight
+        aria-hidden="true"
+        class="arrow-icon size-4 group-hover:translate-x-1 rtl:rotate-180"
+      />
     </LinkButton>
   </nav>
 )}

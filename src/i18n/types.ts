@@ -84,10 +84,13 @@ export interface UIStrings {
     skipTableOfContents: string;
     breadcrumb: string;
     pagination: string;
+    mainNav: string;
     switchLanguage: string;
     openMenu: string;
     closeMenu: string;
     toggleTheme: string;
+    switchToDark: string;
+    switchToLight: string;
     searchPlaceholder: string;
     noResults: string;
     goToPreviousPage: string;

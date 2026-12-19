@@ -62,3 +62,29 @@ test("rehypeFootnoteLabel rewrites footnote-label heading text for file locale",
   const heading = tree.children[0].children[0];
   assert.deepEqual(heading.children, [{ type: "text", value: "Сноски" }]);
 });
+
+test("rehypeFootnoteLabel localizes data-footnote-backref label and swaps glyph for SVG icon", () => {
+  const link: {
+    type: string;
+    tagName: string;
+    properties: Record<string, unknown>;
+    children: Array<{ type: string; tagName?: string; value?: string }>;
+  } = {
+    type: "element",
+    tagName: "a",
+    properties: {
+      href: "#user-content-fnref-2",
+      dataFootnoteBackref: "",
+      ariaLabel: "Back to reference 2",
+    },
+    children: [{ type: "text", value: "↩" }],
+  };
+  const tree = { type: "root", children: [link] };
+
+  rehypeFootnoteLabel(LABELS)(tree, {
+    path: "/app/src/content/posts/_prog/rustpocalypse.mdx",
+  });
+
+  assert.equal(link.properties.ariaLabel, "Вернуться к сноске 2");
+  assert.equal(link.children[0].tagName, "svg");
+});

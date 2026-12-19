@@ -50,11 +50,11 @@ if (breadcrumbList[0] === "tags" && Number.isInteger(tagPage) && tagPage >= 1) {
 ---
 
 <nav class="app-layout mt-7 mb-2" aria-label={t.a11y.breadcrumb}>
-  <ul class="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-sm">
-    <li class="flex items-center gap-x-1.5">
+  <ol class="text-muted-foreground flex flex-wrap items-center gap-x-1 text-sm">
+    <li class="flex items-center gap-x-1">
       <a
         href={getRelativeLocaleUrl(locale, "")}
-        class="hover:text-accent transition-colors duration-150 motion-reduce:transition-none"
+        class="hover:text-accent hover:bg-surface-container-low inline-flex min-h-8 items-center rounded-full px-2 transition-[color,background-color] duration-150 motion-reduce:transition-none"
       >
         {t.nav.home}
       </a>
@@ -67,7 +67,7 @@ if (breadcrumbList[0] === "tags" && Number.isInteger(tagPage) && tagPage >= 1) {
         <li>
           <span
             class:list={[
-              "text-foreground font-medium capitalize",
+              "text-foreground inline-flex min-h-8 items-center px-2 font-medium capitalize",
               { lowercase: index > 0 },
             ]}
             aria-current="page"
@@ -77,10 +77,10 @@ if (breadcrumbList[0] === "tags" && Number.isInteger(tagPage) && tagPage >= 1) {
           </span>
         </li>
       ) : (
-        <li class="flex items-center gap-x-1.5">
+        <li class="flex items-center gap-x-1">
           <a
             href={getRelativeLocaleUrl(locale, breadcrumb)}
-            class="hover:text-accent capitalize transition-colors duration-150 motion-reduce:transition-none"
+            class="hover:text-accent hover:bg-surface-container-low inline-flex min-h-8 items-center rounded-full px-2 capitalize transition-[color,background-color] duration-150 motion-reduce:transition-none"
           >
             {navLabels[breadcrumb] ?? decodeSegment(breadcrumb)}
           </a>
@@ -90,5 +90,5 @@ if (breadcrumbList[0] === "tags" && Number.isInteger(tagPage) && tagPage >= 1) {
         </li>
       )
     )}
-  </ul>
+  </ol>
 </nav>

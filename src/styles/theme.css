@@ -90,7 +90,7 @@
   --on-secondary-container: var(--nord-0);
 
   --outline-variant: color-mix(in srgb, var(--nord-4) 70%, var(--nord-3) 30%);
-  --error: color-mix(in srgb, var(--nord-11) 82%, var(--nord-0) 18%);
+  --error: color-mix(in srgb, var(--nord-11) 76%, var(--nord-0) 24%);
   --on-error: var(--nord-6);
 
   --background: var(--surface);
@@ -127,8 +127,8 @@
   --on-secondary-container: var(--nord-6);
 
   --outline-variant: color-mix(in srgb, var(--nord-3) 75%, transparent);
-  --error: var(--nord-11);
-  --on-error: var(--nord-6);
+  --error: color-mix(in srgb, var(--nord-11) 62%, var(--nord-6) 38%);
+  --on-error: var(--nord-0);
 
   --background: var(--surface);
   --foreground: var(--nord-6);

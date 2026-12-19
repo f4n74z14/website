@@ -1,0 +1,66 @@
+---
+import {
+  getDialogBubbleRadiusClass,
+  getSpeakerInitial,
+  resolveDialogTone,
+  type DialogSide,
+  type DialogTone,
+} from "@/utils/dialog";
+
+type Props = {
+  speaker: string;
+  side?: DialogSide;
+  tone?: DialogTone;
+  grouped?: boolean;
+};
+
+const { speaker, side = "start", tone, grouped = false } = Astro.props;
+
+const resolvedTone = resolveDialogTone(side, tone);
+const initial = getSpeakerInitial(speaker);
+const radiusClass = getDialogBubbleRadiusClass(side, grouped);
+const isEnd = side === "end";
+---
+
+<li
+  data-side={side}
+  data-tone={resolvedTone}
+  class:list={[
+    "m3-dialog-row flex items-end gap-2 sm:gap-2.5",
+    isEnd ? "flex-row-reverse" : "flex-row",
+    grouped && "-mt-1.5",
+  ]}
+>
+  <span
+    aria-hidden="true"
+    class:list={[
+      "m3-dialog-avatar mb-0.5 flex size-6.5 shrink-0 items-center justify-center rounded-full text-[11px] leading-none font-bold select-none sm:size-7 sm:text-xs",
+      grouped && "invisible",
+    ]}
+  >
+    {initial}
+  </span>
+
+  <div
+    class:list={[
+      "flex max-w-[calc(100%-2.125rem)] min-w-0 flex-col sm:max-w-[78%]",
+      isEnd ? "items-end" : "items-start",
+    ]}
+  >
+    {grouped ? (
+      <span class="sr-only">{speaker}</span>
+    ) : (
+      <span class="m3-dialog-speaker mb-1 px-2 text-xs leading-none font-semibold">
+        {speaker}
+      </span>
+    )}
+    <div
+      class:list={[
+        "m3-dialog-bubble px-3.5 py-2 text-start text-sm leading-[1.48] wrap-break-word sm:px-4 sm:py-2.5 sm:text-[15px] sm:leading-relaxed",
+        radiusClass,
+      ]}
+    >
+      <slot />
+    </div>
+  </div>
+</li>

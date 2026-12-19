@@ -42,9 +42,19 @@ function persist(): void {
 
 function reflect(): void {
   const root = document.firstElementChild;
+  const isDark = themeValue === DARK;
   root?.setAttribute("data-theme", themeValue);
-  root?.classList.toggle("dark", themeValue === DARK);
-  document.querySelector("#theme-btn")?.setAttribute("aria-label", themeValue);
+  root?.classList.toggle("dark", isDark);
+
+  const btn = document.querySelector<HTMLButtonElement>("#theme-btn");
+  if (btn) {
+    const label = isDark ? btn.dataset.labelToLight : btn.dataset.labelToDark;
+    if (label) {
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("title", label);
+    }
+    btn.setAttribute("aria-pressed", String(isDark));
+  }
 
   const bg = window.getComputedStyle(document.body).backgroundColor;
   document

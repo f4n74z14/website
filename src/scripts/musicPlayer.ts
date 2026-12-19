@@ -12,10 +12,18 @@ import {
   resolveTrackIdWithFailover,
 } from "@/utils/audius";
 import {
+  prefersReducedMotion,
   readDatasetJson,
   safeStorageGet,
   safeStorageSet,
 } from "@/utils/client";
+import {
+  buildWavePath,
+  getThumbGapMetrics,
+  getWaveStrokeWidth,
+  stepWaveMorph,
+  WAVE_AMPLITUDE,
+} from "@/utils/musicWave";
 
 const VOLUME_KEY = "fantazia:music-volume";
 const DEFAULT_VOLUME = 0.7;
@@ -87,6 +95,7 @@ function createMusicPlayer(
   const playButton = $<HTMLButtonElement>("music-play");
   const progress = $<HTMLInputElement>("music-progress");
   const seekContainer = player.querySelector<HTMLElement>(".music-seek");
+  const wavePathEl = player.querySelector<SVGPathElement>("#music-wave-path");
   const trackLabel = player.querySelector<HTMLElement>("#music-track");
   const volume = $<HTMLInputElement>("music-volume");
   const currentLabel = $("music-current");
@@ -118,6 +127,10 @@ function createMusicPlayer(
 
   let lastCurrentText = "0:00";
   let lastDurationText = "0:00";
+  let currentPercentage = 0;
+  let waveState = { morph: 0, velocity: 0, phase: 0 };
+  let waveRaf = 0;
+  let lastWaveTs = 0;
   let lastProgressDisabled: boolean | null = null;
   let lastState = "";
 
@@ -205,6 +218,7 @@ function createMusicPlayer(
     );
     playButton.title = hasError ? strings.serverUnavailable : "";
     playButton.setAttribute("aria-busy", String(isLoading));
+    syncWavePlayback();
   };
 
   const setBuffering = (value: boolean) => {
@@ -224,17 +238,100 @@ function createMusicPlayer(
     return Number.isFinite(duration) && duration > 0 ? duration : null;
   };
 
+  const renderSeekGeometry = () => {
+    const trackWidth = seekContainer?.clientWidth ?? 0;
+    const { activeWidth, inactiveLeft } = getThumbGapMetrics(
+      trackWidth,
+      currentPercentage
+    );
+    seekContainer?.style.setProperty("--active-width", `${activeWidth}px`);
+    seekContainer?.style.setProperty("--inactive-left", `${inactiveLeft}px`);
+    if (wavePathEl) {
+      const strokeWidth = getWaveStrokeWidth(waveState.morph);
+      const amplitude = WAVE_AMPLITUDE * waveState.morph;
+      wavePathEl.setAttribute("stroke-width", strokeWidth.toFixed(2));
+      wavePathEl.setAttribute(
+        "d",
+        buildWavePath({
+          width: activeWidth,
+          phase: waveState.phase,
+          amplitude,
+          strokeWidth,
+        })
+      );
+    }
+  };
+
+  const stopWaveAnimation = () => {
+    if (waveRaf) {
+      cancelAnimationFrame(waveRaf);
+      waveRaf = 0;
+    }
+    lastWaveTs = 0;
+  };
+
+  const getWaveTarget = (): 0 | 1 => (lastState === "playing" ? 1 : 0);
+
+  const stepWave = (ts: number) => {
+    waveRaf = 0;
+    if (prefersReducedMotion() || document.hidden) {
+      waveState = { morph: 0, velocity: 0, phase: waveState.phase };
+      renderSeekGeometry();
+      return;
+    }
+    const target = getWaveTarget();
+    const dt = lastWaveTs ? Math.min(0.1, (ts - lastWaveTs) / 1000) : 0;
+    lastWaveTs = ts;
+
+    const next = stepWaveMorph(waveState, target, dt);
+    waveState = next.state;
+    renderSeekGeometry();
+
+    if (!next.settled) {
+      waveRaf = requestAnimationFrame(stepWave);
+    } else {
+      lastWaveTs = 0;
+    }
+  };
+
+  const syncWavePlayback = () => {
+    if (prefersReducedMotion() || document.hidden) {
+      stopWaveAnimation();
+      waveState = { morph: 0, velocity: 0, phase: waveState.phase };
+      renderSeekGeometry();
+      return;
+    }
+
+    renderSeekGeometry();
+    const target = getWaveTarget();
+    if (target === 1 || waveState.morph > 0) {
+      if (!waveRaf) {
+        lastWaveTs = 0;
+        waveRaf = requestAnimationFrame(stepWave);
+      }
+    } else {
+      stopWaveAnimation();
+    }
+  };
+
   const syncSeekUI = (
     percentage: number,
     timeSeconds: number,
     syncValue = true
   ) => {
+    currentPercentage = percentage;
     if (syncValue) progress.value = String(percentage);
     const pct = `${percentage}%`;
     progress.style.setProperty("--progress", pct);
     seekContainer?.style.setProperty("--progress", pct);
+    renderSeekGeometry();
     setTimeText(currentLabel, formatTime(timeSeconds), false);
   };
+
+  if (seekContainer && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(renderSeekGeometry).observe(seekContainer);
+  }
+  document.addEventListener("visibilitychange", syncWavePlayback);
 
   const resetProgressUI = () => {
     isScrubbing = false;
@@ -771,6 +868,7 @@ function createMusicPlayer(
     }
   }
 
+  player.dataset.waveReady = "true";
   setProgressDisabled(true);
   applyStaticLabels();
   updatePlayerUI();

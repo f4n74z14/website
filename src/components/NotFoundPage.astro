@@ -45,9 +45,10 @@ const baseRoot = getAssetPath("");
         .then(html => {
           const doc = new DOMParser().parseFromString(html, "text/html");
           const apply = () => {
-            const themeLabel = document
-              .querySelector("#theme-btn")
-              ?.getAttribute("aria-label");
+            const prevThemeBtn = document.querySelector("#theme-btn");
+            const themePressed = prevThemeBtn?.getAttribute("aria-pressed");
+            const isDark =
+              document.documentElement.getAttribute("data-theme") === "dark";
             document.documentElement.lang = doc.documentElement.lang || seg;
             document.title = doc.title;
             for (const sel of [
@@ -60,10 +61,18 @@ const baseRoot = getAssetPath("");
               const next = doc.querySelector(sel);
               if (cur && next) cur.replaceWith(next);
             }
-            if (themeLabel) {
-              document
-                .querySelector("#theme-btn")
-                ?.setAttribute("aria-label", themeLabel);
+            const nextThemeBtn = document.querySelector("#theme-btn");
+            if (nextThemeBtn) {
+              const nextLabel = isDark
+                ? nextThemeBtn.getAttribute("data-label-to-light")
+                : nextThemeBtn.getAttribute("data-label-to-dark");
+              if (nextLabel) {
+                nextThemeBtn.setAttribute("aria-label", nextLabel);
+                nextThemeBtn.setAttribute("title", nextLabel);
+              }
+              if (themePressed) {
+                nextThemeBtn.setAttribute("aria-pressed", themePressed);
+              }
             }
             document.documentElement.style.visibility = "";
           };
@@ -103,7 +112,7 @@ const baseRoot = getAssetPath("");
       />
       <LinkButton
         href={getRelativeLocaleUrl(locale, "")}
-        class="bg-accent text-accent-foreground mt-8 rounded-full px-6 py-3 text-sm font-semibold no-underline transition-[filter,transform] duration-200 ease-[var(--ease-out-expo)] hover:brightness-105 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+        class="m3-pill bg-accent text-accent-foreground mt-8 px-6 py-3 text-sm font-semibold no-underline hover:brightness-105"
       >
         {t.notFound.goHome}
       </LinkButton>

@@ -44,12 +44,27 @@ On top of that, the cost of migrating, learning a new ecosystem, and debugging b
 AI assistants smooth over some of the friction around Rust's borrow checker and boilerplate, yet they don't erase the real cost of a rewrite.
 
 ### A Staged Argument
-**Ivan** — "We decided to rewrite the project in Rust, look at these projected gains. Granted, it'll cost X."  
-**Pyotr Semyonovich** — "Why did you choose a rewrite over optimizing what we have? All our engineers know Java."  
-**Ivan** — "Java is slow—just look at these pause-time charts[^1]!"  
-**Pyotr Semyonovich** — "I see long pauses. How does eliminating them solve our bottleneck, and why would another language be required?"  
-**Sashok** — "Actually, those pauses are a deliberate trade-off to drain queues faster. We can swap to a different garbage collector that avoids pauses like that."  
-**Pyotr Semyonovich** — "Settled—rewrite rejected. New task: optimize the existing application."
+
+<Dialog>
+  <DialogMessage speaker="Ivan" side="start" tone="frost">
+    We decided to rewrite the project in Rust, look at these projected gains. Granted, it'll cost X.
+  </DialogMessage>
+  <DialogMessage speaker="Pyotr Semyonovich" side="end" tone="neutral">
+    Why did you choose a rewrite over optimizing what we have? All our engineers know Java.
+  </DialogMessage>
+  <DialogMessage speaker="Ivan" side="start" tone="frost">
+    Java is slow—just look at these pause-time charts[^1]!
+  </DialogMessage>
+  <DialogMessage speaker="Pyotr Semyonovich" side="end" tone="neutral">
+    I see long pauses. How does eliminating them solve our bottleneck, and why would another language be required?
+  </DialogMessage>
+  <DialogMessage speaker="Sashok" side="start" tone="sage">
+    Actually, those pauses are a deliberate trade-off to drain queues faster. We can swap to a different garbage collector that avoids pauses like that.
+  </DialogMessage>
+  <DialogMessage speaker="Pyotr Semyonovich" side="end" tone="neutral">
+    Settled—rewrite rejected. New task: optimize the existing application.
+  </DialogMessage>
+</Dialog>
 
 What happened here? 
 Why did Sashok ruin the fun? 

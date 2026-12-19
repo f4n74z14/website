@@ -6,6 +6,7 @@ import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
 import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconLanguage from "@/assets/icons/IconLanguage.svg";
+import IconCheck from "@/assets/icons/IconCheck.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import LinkButton from "./LinkButton.astro";
 import { LOCALES, LOCALE_LABELS, getI18n, type Locale } from "@/i18n";
@@ -37,47 +38,59 @@ const getLanguageHref = (targetLocale: Locale) =>
 <a
   id="skip-to-content"
   href="#main-content"
-  class="bg-primary-container text-on-primary-container absolute inset-s-6 -top-full z-50 rounded-full px-4 py-2 text-sm font-semibold shadow-[var(--elevation-2)] transition-all focus:top-4 motion-reduce:transition-none"
+  class="bg-primary-container text-on-primary-container fixed inset-s-6 -top-full z-[70] rounded-full px-4 py-2 text-sm font-semibold shadow-[var(--elevation-2)] transition-all focus:top-4 motion-reduce:transition-none"
 >
   {t.a11y.skipToContent}
 </a>
 
 <header
   data-site-header
-  class="app-layout flex flex-col items-center justify-between sm:flex-row"
+  class="app-layout relative z-30 flex items-center justify-between"
 >
-  <div class="border-outline-variant/60 relative flex w-full items-baseline justify-between border-b py-3.5 sm:items-center sm:py-4">
+  <div class="border-outline-variant/60 relative flex w-full items-center justify-between gap-4 border-b py-3 sm:py-4">
     <a
       href={getRelativeLocaleUrl(locale, "")}
-      class="text-foreground hover:text-accent absolute rounded-full py-1 text-xl leading-8 font-extrabold tracking-tight whitespace-nowrap transition-[color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 sm:static sm:my-auto sm:px-2 sm:text-2xl sm:leading-none"
+      class="text-foreground hover:text-accent shrink-0 rounded-full py-1 text-xl leading-none font-extrabold tracking-tight whitespace-nowrap transition-[color,transform] duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] active:scale-[0.97] active:duration-100 active:ease-[var(--ease-out-expo)] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-2 sm:text-2xl"
     >
       {t.site.title}
     </a>
     <nav
       id="nav-menu"
-      class="flex w-full flex-col items-end sm:ms-2 sm:flex-row sm:items-center sm:justify-end sm:py-0"
+      aria-label={t.a11y.mainNav}
+      class="flex items-center justify-end sm:relative sm:ms-2 sm:flex-1"
     >
       <button
         id="menu-btn"
-        class="focus-outline hover:bg-surface-container flex size-10 items-center justify-center rounded-[20px] transition-[background-color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 sm:hidden"
+        type="button"
+        class="menu-btn m3-morph-icon focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex size-11 shrink-0 items-center justify-center rounded-[22px] sm:hidden"
         aria-label={t.a11y.openMenu}
         aria-expanded="false"
         aria-controls="menu-items"
         data-label-open={t.a11y.openMenu}
         data-label-close={t.a11y.closeMenu}
       >
-        <IconX id="close-icon" class="hidden size-5" />
-        <IconMenuDeep id="menu-icon" class="size-5" />
+        <IconMenuDeep
+          id="menu-icon"
+          class="menu-toggle-icon menu-icon-open size-5"
+          aria-hidden="true"
+        />
+        <IconX
+          id="close-icon"
+          class="menu-toggle-icon menu-icon-close size-5"
+          aria-hidden="true"
+        />
       </button>
       <ul
         id="menu-items"
-        class="bg-surface-container-high border-outline-variant/60 mt-3 hidden w-60 grid-cols-6 place-content-center gap-1.5 rounded-3xl border p-3 shadow-[var(--elevation-2)] sm:mt-0 sm:flex sm:w-auto sm:items-center sm:gap-1 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
+        data-open="false"
+        class="mobile-menu-sheet bg-surface-container-low border-outline-variant/50 grid w-64 grid-cols-6 gap-1 rounded-[28px] border p-2.5 shadow-[var(--elevation-2)] sm:flex sm:w-auto sm:items-center sm:gap-1 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
       >
         <li class="col-span-6">
           <a
             href={getRelativeLocaleUrl(locale, "posts")}
+            aria-current={isActive("/posts") ? "page" : undefined}
             class:list={[
-              "nav-pill-link block rounded-full px-4 py-2.5 text-center text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3.5 sm:py-2",
+              "nav-pill-link m3-pill flex min-h-11 items-center justify-center px-4 text-center text-sm font-medium whitespace-nowrap sm:min-h-0 sm:px-3.5 sm:py-2",
               isActive("/posts")
                 ? "active-nav"
                 : "text-foreground/85 hover:bg-surface-container hover:text-foreground",
@@ -89,8 +102,9 @@ const getLanguageHref = (targetLocale: Locale) =>
         <li class="col-span-6">
           <a
             href={getRelativeLocaleUrl(locale, "tags")}
+            aria-current={isActive("/tags") ? "page" : undefined}
             class:list={[
-              "nav-pill-link block rounded-full px-4 py-2.5 text-center text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3.5 sm:py-2",
+              "nav-pill-link m3-pill flex min-h-11 items-center justify-center px-4 text-center text-sm font-medium whitespace-nowrap sm:min-h-0 sm:px-3.5 sm:py-2",
               isActive("/tags")
                 ? "active-nav"
                 : "text-foreground/85 hover:bg-surface-container hover:text-foreground",
@@ -102,8 +116,9 @@ const getLanguageHref = (targetLocale: Locale) =>
         <li class="col-span-6">
           <a
             href={getRelativeLocaleUrl(locale, "about")}
+            aria-current={isActive("/about") ? "page" : undefined}
             class:list={[
-              "nav-pill-link block rounded-full px-4 py-2.5 text-center text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3.5 sm:py-2",
+              "nav-pill-link m3-pill flex min-h-11 items-center justify-center px-4 text-center text-sm font-medium whitespace-nowrap sm:min-h-0 sm:px-3.5 sm:py-2",
               isActive("/about")
                 ? "active-nav"
                 : "text-foreground/85 hover:bg-surface-container hover:text-foreground",
@@ -116,8 +131,9 @@ const getLanguageHref = (targetLocale: Locale) =>
           <li class="col-span-6 sm:ms-1">
             <LinkButton
               href={getRelativeLocaleUrl(locale, "archives")}
+              aria-current={isActive("/archives") ? "page" : undefined}
               class:list={[
-                "focus-outline flex w-full items-center justify-center rounded-[20px] px-4 py-2.5 text-sm font-medium transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 sm:size-9 sm:rounded-[18px] sm:p-0",
+                "m3-morph-icon focus-outline flex min-h-11 w-full items-center justify-center rounded-[22px] px-4 text-sm font-medium whitespace-nowrap sm:size-9 sm:min-h-0 sm:rounded-[18px] sm:p-0",
                 isActive("/archives")
                   ? "active-nav"
                   : "text-foreground/85 hover:bg-surface-container hover:text-foreground",
@@ -125,17 +141,22 @@ const getLanguageHref = (targetLocale: Locale) =>
               title={t.nav.archives}
               aria-label={t.nav.archives}
             >
-              <IconArchive class="hidden size-5 sm:block" />
+              <IconArchive class="hidden size-5 sm:block" aria-hidden="true" />
               <span class="sm:sr-only">{t.nav.archives}</span>
             </LinkButton>
           </li>
         )}
+        <li
+          aria-hidden="true"
+          class="border-outline-variant/50 col-span-6 my-1 border-t sm:hidden"
+        />
         {features.search !== false && (
           <li class="col-span-2 flex items-center justify-center sm:col-span-1">
             <LinkButton
               href={getRelativeLocaleUrl(locale, "search")}
+              aria-current={isActive("/search") ? "page" : undefined}
               class:list={[
-                "focus-outline flex size-10 items-center justify-center rounded-[20px] transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 sm:size-9 sm:rounded-[18px]",
+                "m3-morph-icon focus-outline flex size-11 items-center justify-center rounded-[22px] sm:size-9 sm:rounded-[18px]",
                 isActive("/search")
                   ? "active-nav"
                   : "text-foreground/85 hover:bg-surface-container hover:text-foreground",
@@ -143,7 +164,7 @@ const getLanguageHref = (targetLocale: Locale) =>
               title={t.nav.search}
               aria-label={t.nav.search}
             >
-              <IconSearch class="size-5" />
+              <IconSearch class="size-5" aria-hidden="true" />
               <span class="sr-only">{t.nav.search}</span>
             </LinkButton>
           </li>
@@ -152,22 +173,31 @@ const getLanguageHref = (targetLocale: Locale) =>
           <li class="col-span-2 flex items-center justify-center sm:col-span-1">
             <button
               id="theme-btn"
-              class="focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex size-10 items-center justify-center rounded-[20px] transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 sm:size-9 sm:rounded-[18px]"
+              type="button"
+              class="m3-morph-icon focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex size-11 items-center justify-center rounded-[22px] sm:size-9 sm:rounded-[18px]"
               title={t.a11y.toggleTheme}
-              aria-label="auto"
-              aria-live="polite"
+              aria-label={t.a11y.toggleTheme}
+              aria-pressed="false"
+              data-label-to-dark={t.a11y.switchToDark}
+              data-label-to-light={t.a11y.switchToLight}
             >
-              <IconMoon class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-100 rotate-0 transition-transform duration-200 ease-[var(--ease-out-expo)] motion-reduce:transition-none dark:scale-0 dark:-rotate-90" />
-              <IconSunHigh class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-0 rotate-90 transition-transform duration-200 ease-[var(--ease-out-expo)] motion-reduce:transition-none dark:scale-100 dark:rotate-0" />
+              <IconMoon
+                aria-hidden="true"
+                class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-100 rotate-0 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] motion-reduce:transition-none dark:scale-0 dark:-rotate-90"
+              />
+              <IconSunHigh
+                aria-hidden="true"
+                class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-0 rotate-90 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] motion-reduce:transition-none dark:scale-100 dark:rotate-0"
+              />
             </button>
           </li>
         )}
         <li class="col-span-2 flex items-center justify-center sm:col-span-1">
-          <div class="lang-switcher relative">
+          <div class="lang-switcher static sm:relative">
             <button
               id="lang-btn"
               type="button"
-              class="lang-btn focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex size-10 items-center justify-center rounded-[20px] transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 sm:size-9 sm:rounded-[18px]"
+              class="lang-btn m3-morph-icon focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex h-11 min-w-11 items-center justify-center gap-1 rounded-[22px] px-2.5 text-xs font-bold tracking-wide sm:h-9 sm:min-w-0 sm:gap-1.5 sm:rounded-[18px] sm:px-3"
               aria-haspopup="menu"
               aria-expanded="false"
               aria-controls="lang-menu"
@@ -175,9 +205,12 @@ const getLanguageHref = (targetLocale: Locale) =>
               title={`${t.a11y.switchLanguage} (${LOCALE_LABELS[locale].code})`}
             >
               <IconLanguage
-                class="lang-icon size-5 transition-transform duration-200 motion-reduce:transition-none"
+                class="lang-icon size-4.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none sm:size-4"
                 aria-hidden="true"
               />
+              <span class="lang-code leading-none">
+                {LOCALE_LABELS[locale].code}
+              </span>
             </button>
             <ul
               id="lang-menu"
@@ -186,7 +219,7 @@ const getLanguageHref = (targetLocale: Locale) =>
               data-open="false"
               aria-hidden="true"
               inert
-              class="lang-menu border-outline-variant/60 bg-surface-container-high absolute z-50 min-w-40 rounded-3xl border p-2 text-sm shadow-[var(--elevation-2)]"
+              class="lang-menu border-outline-variant/60 bg-surface-container-low absolute z-50 min-w-48 rounded-3xl border p-2 text-sm shadow-[var(--elevation-2)]"
             >
               {LOCALES.map((loc, idx) => {
                 const isCurrent = loc === locale;
@@ -198,23 +231,34 @@ const getLanguageHref = (targetLocale: Locale) =>
                     style={`--lang-i:${idx}`}
                   >
                     <a
-                      role="menuitem"
+                      role="menuitemradio"
+                      aria-checked={isCurrent ? "true" : "false"}
                       href={getLanguageHref(loc)}
                       hreflang={loc}
-                      aria-current={isCurrent ? "true" : undefined}
+                      lang={loc}
                       class:list={[
-                        "lang-menu-link focus-outline flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2 whitespace-nowrap",
+                        "lang-menu-link focus-outline flex min-h-11 items-center justify-between gap-3 rounded-2xl px-3.5 py-2 whitespace-nowrap sm:min-h-10",
                         isCurrent
                           ? "bg-primary-container text-on-primary-container font-semibold"
-                          : "text-foreground/85 hover:bg-surface-container hover:text-foreground",
+                          : "text-foreground/90 hover:bg-surface-container hover:text-foreground",
                       ]}
                     >
                       <span class="flex items-center gap-2.5">
-                        <span class="text-xs font-bold tracking-wide opacity-75">
+                        <span
+                          class:list={[
+                            "inline-flex w-7 items-center justify-center rounded-md py-0.5 text-[11px] font-bold tracking-wide",
+                            isCurrent
+                              ? "bg-surface/55 text-on-primary-container"
+                              : "bg-surface-container text-muted-foreground",
+                          ]}
+                        >
                           {code}
                         </span>
                         <span>{nativeName}</span>
                       </span>
+                      {isCurrent && (
+                        <IconCheck class="size-4 shrink-0" aria-hidden="true" />
+                      )}
                     </a>
                   </li>
                 );
@@ -228,6 +272,70 @@ const getLanguageHref = (targetLocale: Locale) =>
 </header>
 
 <style is:global>
+  .menu-btn[aria-expanded="true"] {
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+    border-radius: 13px;
+  }
+  .menu-toggle-icon {
+    position: absolute;
+    transition:
+      opacity var(--duration-effects-fast) var(--spring-effects-fast),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
+  }
+  .menu-icon-open {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+  .menu-icon-close {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.75);
+  }
+  .menu-btn[aria-expanded="true"] .menu-icon-open {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.75);
+  }
+  .menu-btn[aria-expanded="true"] .menu-icon-close {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  /* Float mobile menu below the toggle so opening never stretches the navbar or shifts content. */
+  @media (max-width: 639px) {
+    .mobile-menu-sheet {
+      position: absolute;
+      inset-block-start: calc(100% + 0.5rem);
+      inset-inline-end: 0;
+      z-index: 50;
+      background-color: var(--surface-container-low);
+      transform-origin: top right;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-8px) scale(0.95);
+      transition:
+        opacity var(--duration-effects-fast) var(--ease-emphasized-accel),
+        transform 220ms var(--ease-emphasized-accel),
+        visibility 0s linear 220ms;
+    }
+    html[data-theme="dark"] .mobile-menu-sheet {
+      background-color: var(--surface-container);
+    }
+    .mobile-menu-sheet[data-open="true"] {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      transition:
+        opacity var(--duration-effects-default) var(--spring-effects-default),
+        transform var(--duration-spatial-default) var(--spring-spatial-default),
+        visibility 0s;
+    }
+    [dir="rtl"] .mobile-menu-sheet {
+      transform-origin: top left;
+    }
+  }
+
   .lang-icon .lang-glyph-top,
   .lang-icon .lang-glyph-bottom {
     transition: transform 200ms var(--ease-out-expo);
@@ -243,6 +351,12 @@ const getLanguageHref = (targetLocale: Locale) =>
   .lang-btn[aria-expanded="true"] {
     background-color: var(--primary-container);
     color: var(--on-primary-container);
+    border-radius: 12px;
+  }
+  @media (min-width: 640px) {
+    .lang-btn[aria-expanded="true"] {
+      border-radius: 11px;
+    }
   }
   .lang-btn[aria-expanded="true"] .lang-icon {
     stroke: var(--on-primary-container);
@@ -258,15 +372,33 @@ const getLanguageHref = (targetLocale: Locale) =>
   .lang-menu {
     inset-block-start: calc(100% + 0.5rem);
     inset-inline-end: 0;
+    background-color: var(--surface-container-low);
     transform-origin: top right;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transform: translateY(-6px) scale(0.96);
     transition:
-      opacity 180ms var(--ease-out-expo),
-      transform 200ms var(--ease-out-expo),
-      visibility 0s linear 200ms;
+      opacity var(--duration-effects-fast) var(--ease-emphasized-accel),
+      transform 190ms var(--ease-emphasized-accel),
+      visibility 0s linear 190ms;
+  }
+  html[data-theme="dark"] .lang-menu {
+    background-color: var(--surface-container);
+  }
+  [dir="rtl"] .lang-menu {
+    transform-origin: top left;
+  }
+  @media (max-width: 639px) {
+    .lang-menu {
+      inset-inline: 0;
+      min-width: 0;
+      background-color: var(--surface-container-high);
+      transform-origin: top center;
+    }
+    html[data-theme="dark"] .lang-menu {
+      background-color: var(--surface-container-high);
+    }
   }
   .lang-menu[data-open="true"] {
     opacity: 1;
@@ -274,17 +406,17 @@ const getLanguageHref = (targetLocale: Locale) =>
     pointer-events: auto;
     transform: translateY(0) scale(1);
     transition:
-      opacity 180ms var(--ease-out-expo),
-      transform 200ms var(--ease-out-expo),
+      opacity var(--duration-effects-default) var(--spring-effects-default),
+      transform var(--duration-spatial-default) var(--spring-spatial-default),
       visibility 0s;
   }
 
   .lang-menu-item {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-6px);
     transition:
-      opacity 160ms var(--ease-out-expo),
-      transform 180ms var(--ease-out-expo);
+      opacity var(--duration-effects-fast) var(--spring-effects-fast),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
   }
   .lang-menu[data-open="true"] .lang-menu-item {
     opacity: 1;
@@ -292,35 +424,37 @@ const getLanguageHref = (targetLocale: Locale) =>
     transition-delay: calc(var(--lang-i, 0) * 35ms + 30ms);
   }
   .lang-menu-link {
+    border-radius: 16px;
     transition:
-      color 150ms var(--ease-out-expo),
-      background-color 150ms var(--ease-out-expo),
-      transform 150ms var(--ease-out-expo);
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      border-radius var(--duration-shape) var(--ease-emphasized),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
+  }
+  .lang-menu-link:focus-visible {
+    outline-offset: -2px;
+  }
+  .lang-menu-link:active {
+    border-radius: 11px;
+    transform: scale(0.97);
+    transition:
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      border-radius 140ms var(--ease-emphasized),
+      transform 100ms var(--ease-out-expo);
   }
   @media (hover: hover) {
     .lang-menu-link:hover {
       transform: translateX(2px);
     }
-  }
-
-  @media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
-    #menu-items.grid {
-      opacity: 1;
-      transform: translateY(0);
-      transition:
-        opacity 180ms var(--ease-out-expo),
-        transform 220ms var(--ease-out-expo);
-    }
-    @starting-style {
-      #menu-items.grid {
-        opacity: 0;
-        transform: translateY(-6px);
-      }
+    [dir="rtl"] .lang-menu-link:hover {
+      transform: translateX(-2px);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    #menu-items,
+    .menu-toggle-icon,
+    .mobile-menu-sheet,
     .lang-icon,
     .lang-icon .lang-glyph-top,
     .lang-icon .lang-glyph-bottom,
@@ -330,7 +464,17 @@ const getLanguageHref = (targetLocale: Locale) =>
       transition: none !important;
       transition-delay: 0ms !important;
     }
-    #menu-items,
+    .menu-btn[aria-expanded="true"],
+    .lang-btn[aria-expanded="true"] {
+      border-radius: 22px !important;
+    }
+    @media (min-width: 640px) {
+      .lang-btn[aria-expanded="true"] {
+        border-radius: 18px !important;
+      }
+    }
+    .menu-toggle-icon,
+    .mobile-menu-sheet,
     .lang-btn:hover .lang-glyph-top,
     .lang-btn:hover .lang-glyph-bottom,
     .lang-btn[aria-expanded="true"] .lang-icon,
@@ -338,8 +482,12 @@ const getLanguageHref = (targetLocale: Locale) =>
     .lang-btn[aria-expanded="true"] .lang-glyph-bottom,
     .lang-menu,
     .lang-menu-item,
-    .lang-menu-link:hover {
+    .lang-menu-link:hover,
+    .lang-menu-link:active {
       transform: none !important;
+    }
+    .lang-menu-link:active {
+      border-radius: 16px !important;
     }
   }
 </style>

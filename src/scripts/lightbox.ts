@@ -96,7 +96,7 @@ export function initLightbox(
     closeButton.type = "button";
     closeButton.setAttribute("aria-label", strings.closeImagePreview);
     closeButton.className =
-      "absolute end-4 top-4 z-1 flex size-11 items-center justify-center rounded bg-black/50 text-3xl leading-none text-white transition-[background-color,transform] duration-150 ease-(--ease-out-expo) hover:bg-black/70 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100";
+      "m3-morph-icon absolute end-4 top-4 z-1 flex size-11 items-center justify-center rounded-[22px] bg-black/50 text-3xl leading-none text-white hover:bg-black/70";
     closeButton.textContent = "✕";
     closeButton.addEventListener("click", () => close());
 
