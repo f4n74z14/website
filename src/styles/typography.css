@@ -1,20 +1,24 @@
 @plugin "@tailwindcss/typography";
 
 @layer base {
-  /* ===== Override default Tailwind Typography styles ===== */
+  /* ===== Material 3 Expressive Typography Overrides ===== */
   .app-prose {
-    @apply prose;
+    @apply prose leading-relaxed;
 
     h1,
     h2,
     h3,
     h4,
     th {
-      @apply text-foreground mb-3;
+      @apply text-foreground mb-3 font-bold tracking-tight;
+    }
+
+    h2 {
+      @apply mt-10 text-2xl;
     }
 
     h3 {
-      @apply italic;
+      @apply mt-7 text-xl;
     }
 
     p,
@@ -32,30 +36,41 @@
     }
 
     a:not([data-footnote-ref]):not([data-footnote-backref]) {
-      @apply text-accent hover:text-accent/80 wrap-break-word decoration-dashed underline-offset-4 focus-visible:no-underline;
-      transition: color var(--duration-ui) var(--ease-out-expo);
+      @apply text-accent hover:text-accent/80 wrap-break-word underline decoration-2 underline-offset-4 focus-visible:no-underline;
+      text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+      transition:
+        color var(--duration-ui) var(--ease-out-expo),
+        text-decoration-color var(--duration-ui) var(--ease-out-expo);
+    }
+
+    a:not([data-footnote-ref]):not([data-footnote-backref]):hover {
+      text-decoration-color: var(--accent);
+    }
+
+    .footnote-ref-group {
+      white-space: nowrap;
     }
 
     a[data-footnote-ref] {
-      @apply text-foreground;
-      display: inline;
-      padding: 4px 2px;
-      margin-inline: -2px;
+      @apply text-on-primary-container bg-primary-container rounded-md px-1.5 py-0.5 text-xs font-semibold no-underline;
+      display: inline-block;
+      line-height: 1.1;
+      margin-inline: 1px;
     }
 
     a[data-footnote-backref] {
-      @apply text-foreground hover:text-accent no-underline;
+      @apply text-foreground hover:bg-surface-container hover:text-accent rounded-full no-underline;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 32px;
-      min-height: 32px;
+      min-width: 30px;
+      min-height: 30px;
       margin-inline: 2px;
     }
 
     a[data-footnote-ref]:focus-visible,
     a[data-footnote-backref]:focus-visible {
-      @apply outline-accent outline-2 outline-offset-2 outline-dashed;
+      @apply outline-accent outline-2 outline-offset-2 outline-solid;
     }
 
     ul {
@@ -67,33 +82,37 @@
     }
 
     hr {
-      @apply border-border;
+      @apply border-outline-variant;
     }
 
     img {
-      @apply border-border mx-auto border;
+      @apply border-outline-variant mx-auto rounded-2xl border;
     }
 
     img[role="button"] {
-      @apply cursor-zoom-in;
+      @apply cursor-zoom-in transition-transform duration-200 motion-reduce:transition-none;
+
+      &:hover {
+        @apply scale-[1.005] motion-reduce:scale-100;
+      }
 
       &:focus-visible {
-        @apply outline-2 outline-offset-2 outline-dashed;
+        @apply outline-accent outline-2 outline-offset-2 outline-solid;
       }
     }
 
     figcaption {
-      @apply opacity-75;
+      @apply text-muted-foreground text-center text-sm;
     }
 
     table {
       th,
       td {
-        @apply border-border border p-2;
+        @apply border-outline-variant border p-2.5;
       }
 
       th {
-        @apply py-1.5;
+        @apply bg-surface-container py-2 font-semibold;
       }
 
       th[align="center"],
@@ -113,35 +132,41 @@
     }
 
     .table-wrapper {
-      @apply outline-accent my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed;
+      @apply border-outline-variant focus-visible:outline-accent my-7 overflow-x-auto rounded-2xl border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid;
 
       table {
-        @apply my-0;
+        @apply my-0 border-0;
       }
     }
 
     code {
-      @apply bg-muted/75 text-foreground rounded p-1 wrap-break-word before:content-none after:content-none;
+      @apply bg-surface-container text-foreground rounded-lg px-1.5 py-0.5 text-[0.9em] wrap-break-word before:content-none after:content-none;
     }
 
     .astro-code code {
-      @apply flex-[1_0_100%] bg-inherit p-0;
+      @apply rounded-none border-0 bg-transparent p-0 text-sm break-normal;
+      overflow-wrap: normal;
     }
 
     blockquote {
-      @apply border-s-accent/80 wrap-break-word opacity-80;
+      @apply bg-surface-container-low text-foreground my-6 rounded-2xl border-none px-5 py-4 font-normal wrap-break-word not-italic;
+    }
+
+    blockquote p:first-of-type::before,
+    blockquote p:last-of-type::after {
+      content: none;
     }
 
     details:not(.callout) {
-      @apply text-foreground inline-block cursor-pointer select-none [&_p]:hidden [&_ul]:my-0!;
+      @apply bg-surface-container-low text-foreground inline-block cursor-pointer rounded-2xl px-4 py-2 select-none [&_p]:hidden [&_ul]:my-0!;
     }
 
     summary {
-      @apply focus-visible:outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dashed;
+      @apply focus-visible:outline-accent font-medium focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
     }
 
     pre {
-      @apply focus-visible:outline-accent focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-dashed;
+      @apply focus-visible:outline-accent rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
     }
   }
 
@@ -159,33 +184,200 @@
   }
 
   .astro-code {
-    @apply outline-border flex border text-(--shiki-light) [&_span]:text-(--shiki-light);
-    background-color: color-mix(in srgb, var(--nord-0) 76%, black 24%);
+    --code-bg: var(--nord-0);
+    --code-header-bg: #262c36;
+    --code-border: rgb(46 52 64 / 0.12);
+    --code-divider: rgb(216 222 233 / 0.08);
+    --code-label: #98a6bf;
+    --code-diff-add-bg: rgb(163 190 140 / 0.13);
+    --code-diff-add-bar: #a3be8c;
+    --code-diff-remove-bg: rgb(191 97 106 / 0.14);
+    --code-diff-remove-bar: #bf616a;
+    --code-highlight-bg: rgb(136 192 208 / 0.11);
+    --code-highlight-bar: #88c0d0;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin-block: 1.5rem;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 1.5rem;
+    border: 1px solid var(--code-border);
+    background-color: var(--code-bg);
+    box-shadow: var(--elevation-1);
+    color: var(--shiki-light);
+    tab-size: 2;
+
+    code span {
+      color: var(--shiki-light);
+    }
 
     span[style*="#616E88"] {
-      --shiki-light: #909eb8 !important;
-      --shiki-dark: #909eb8 !important;
+      --shiki-light: #95a3bc !important;
+      --shiki-dark: #95a3bc !important;
     }
   }
 
   html[data-theme="dark"] .astro-code {
-    @apply text-(--shiki-dark) [&_span]:text-(--shiki-dark);
+    --code-bg: #252a34;
+    --code-header-bg: #1f242d;
+    --code-border: var(--outline-variant);
+    color: var(--shiki-dark);
+
+    code span {
+      color: var(--shiki-dark);
+    }
   }
 
-  /* Styles for Shiki transformers */
-  /* https://shiki.style/packages/transformers */
-  .astro-code {
-    .line.diff.add {
-      @apply bg-nord-14/[0.08] before:text-nord-14 relative inline-block w-full before:absolute before:-left-3 before:content-['+'];
+  .astro-code::before {
+    content: attr(data-language);
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    flex: none;
+    padding-inline: 1.25rem 5.5rem;
+    background-color: var(--code-header-bg);
+    border-bottom: 1px solid var(--code-divider);
+    color: var(--code-label);
+    font-family: var(--font-app);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .astro-code:not([data-language])::before,
+  .astro-code[data-language="plaintext"]::before,
+  .astro-code[data-language="text"]::before,
+  .astro-code[data-file]::before {
+    content: "";
+  }
+
+  .astro-code code {
+    display: grid;
+    grid-template-columns: minmax(max-content, 100%);
+    flex: none;
+    width: 100%;
+    overflow-x: auto;
+    padding-block: 0.875rem;
+    padding-inline: 0;
+    background-color: transparent;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(144 158 184 / 0.35) transparent;
+  }
+
+  .astro-code code:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .astro-code .line {
+    position: relative;
+    display: block;
+    min-height: 1.65em;
+    padding-inline: 1.25rem;
+  }
+
+  /* Reserve a dedicated aligned gutter whenever a block contains diffs */
+  .astro-code:has(.diff) .line {
+    padding-inline: 2.25rem 1.25rem;
+  }
+
+  .astro-code .line.diff::before {
+    position: absolute;
+    inset-inline-start: 0.9rem;
+    font-weight: 600;
+    user-select: none;
+  }
+
+  .astro-code .line.diff.add {
+    background-color: var(--code-diff-add-bg);
+    box-shadow: inset 3px 0 0 var(--code-diff-add-bar);
+  }
+
+  .astro-code .line.diff.add::before {
+    content: "+";
+    color: var(--code-diff-add-bar);
+  }
+
+  .astro-code .line.diff.remove {
+    background-color: var(--code-diff-remove-bg);
+    box-shadow: inset 3px 0 0 var(--code-diff-remove-bar);
+  }
+
+  .astro-code .line.diff.remove::before {
+    content: "−";
+    color: var(--code-diff-remove-bar);
+  }
+
+  .astro-code .line.highlighted {
+    background-color: var(--code-highlight-bg);
+    box-shadow: inset 3px 0 0 var(--code-highlight-bar);
+  }
+
+  .astro-code .highlighted-word {
+    border: 1px solid rgb(136 192 208 / 0.35);
+    border-radius: 0.375rem;
+    background-color: rgb(136 192 208 / 0.12);
+    padding: 1px 4px;
+  }
+
+  /* Header copy button pinned outside the scrolling code element */
+  .code-copy-btn {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 10px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 12px;
+    border-radius: 14px;
+    border: 1px solid rgb(216 222 233 / 0.14);
+    background-color: rgb(216 222 233 / 0.08);
+    color: #d8dee9;
+    font-family: var(--font-app);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--ease-out-expo),
+      border-color 150ms var(--ease-out-expo),
+      color 150ms var(--ease-out-expo),
+      transform 150ms var(--ease-out-expo);
+  }
+
+  .code-copy-btn:hover {
+    background-color: rgb(216 222 233 / 0.15);
+    border-color: rgb(216 222 233 / 0.24);
+  }
+
+  .code-copy-btn:active {
+    transform: scale(0.95);
+  }
+
+  .code-copy-btn:focus-visible {
+    outline: 2px solid #88c0d0;
+    outline-offset: 2px;
+  }
+
+  .code-copy-btn[data-copied] {
+    background-color: rgb(136 192 208 / 0.2);
+    border-color: rgb(136 192 208 / 0.4);
+    color: #88c0d0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .code-copy-btn {
+      transition: none !important;
     }
-    .line.diff.remove {
-      @apply bg-nord-11/[0.08] before:text-nord-11 relative inline-block w-full before:absolute before:-left-3 before:content-['-'];
-    }
-    .line.highlighted {
-      @apply bg-nord-3/30 inline-block w-full;
-    }
-    .highlighted-word {
-      @apply border-border rounded-sm border px-0.5 py-px;
+    .code-copy-btn:active {
+      transform: none !important;
     }
   }
 }

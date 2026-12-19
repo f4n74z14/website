@@ -16,20 +16,18 @@ export function initLightbox(
   let lastFocused: HTMLElement | null = null;
   let removeDragListeners: (() => void) | null = null;
 
-  const rafId = requestAnimationFrame(() => {
-    for (const image of article.querySelectorAll("img")) {
-      if (image.closest("a")) continue;
-      image.setAttribute("role", "button");
-      image.setAttribute("tabindex", "0");
-      image.setAttribute("aria-haspopup", "dialog");
-      image.setAttribute(
-        "aria-label",
-        image.alt
-          ? strings.zoomImage.replace("{{alt}}", () => image.alt)
-          : strings.zoomImageGeneral
-      );
-    }
-  });
+  for (const image of article.querySelectorAll("img")) {
+    if (image.closest("a")) continue;
+    image.setAttribute("role", "button");
+    image.setAttribute("tabindex", "0");
+    image.setAttribute("aria-haspopup", "dialog");
+    image.setAttribute(
+      "aria-label",
+      image.alt
+        ? strings.zoomImage.replace("{{alt}}", () => image.alt)
+        : strings.zoomImageGeneral
+    );
+  }
 
   function trapFocus(e: KeyboardEvent) {
     if (!overlay) return;
@@ -53,7 +51,7 @@ export function initLightbox(
     else if (e.key === "Tab") trapFocus(e);
   }
 
-  function close() {
+  function close(immediate = false) {
     if (!overlay) return;
     const el = overlay;
     overlay = null;
@@ -63,10 +61,11 @@ export function initLightbox(
     removeDragListeners?.();
     removeDragListeners = null;
     document.documentElement.style.overflow = "";
-    lastFocused?.focus();
+    const previousFocus = lastFocused;
     lastFocused = null;
+    if (!immediate) previousFocus?.focus();
 
-    if (prefersReducedMotion()) {
+    if (immediate || prefersReducedMotion()) {
       el.remove();
       return;
     }
@@ -97,9 +96,12 @@ export function initLightbox(
     closeButton.type = "button";
     closeButton.setAttribute("aria-label", strings.closeImagePreview);
     closeButton.className =
-      "absolute end-4 top-4 z-1 flex size-11 items-center justify-center rounded bg-black/50 text-3xl leading-none text-white";
+      "absolute end-4 top-4 z-1 flex size-11 items-center justify-center rounded bg-black/50 text-3xl leading-none text-white transition-[background-color,transform] duration-150 ease-(--ease-out-expo) hover:bg-black/70 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100";
     closeButton.textContent = "✕";
-    closeButton.addEventListener("click", close);
+    closeButton.addEventListener("click", () => close());
+
+    const frame = document.createElement("div");
+    frame.className = "lightbox-frame flex items-center justify-center";
 
     const image = document.createElement("img");
     image.src = src;
@@ -107,7 +109,8 @@ export function initLightbox(
     image.className =
       "max-h-[90dvh] max-w-[90dvw] cursor-default object-contain transition-transform duration-100 ease-out motion-reduce:transition-none data-[zoom=drag]:cursor-grabbing data-[zoom=drag]:transition-none data-[zoom=in]:cursor-grab";
 
-    dialog.append(closeButton, image);
+    frame.appendChild(image);
+    dialog.append(closeButton, frame);
 
     let currentScale = 1;
     let translateX = 0;
@@ -121,7 +124,9 @@ export function initLightbox(
     let lastTapTime = 0;
 
     dialog.addEventListener("click", e => {
-      if (e.target === dialog && currentScale <= 1) close();
+      if ((e.target === dialog || e.target === frame) && currentScale <= 1) {
+        close();
+      }
     });
 
     function applyTransform() {
@@ -205,6 +210,7 @@ export function initLightbox(
       e => {
         const t = e.touches;
         if (t.length === 2) {
+          if (initialDist <= 0) return;
           e.preventDefault();
           const dist = Math.hypot(
             t[1].clientX - t[0].clientX,
@@ -220,17 +226,15 @@ export function initLightbox(
             (t[0].clientY + t[1].clientY) / 2,
             oldScale
           );
-        } else if (t.length === 1) {
+        } else if (t.length === 1 && currentScale > 1) {
           e.preventDefault();
-          if (currentScale > 1) {
-            image.setAttribute("data-zoom", "drag");
-            translateX =
-              panStartTranslateX + (t[0].clientX - panStartX) / currentScale;
-            translateY =
-              panStartTranslateY + (t[0].clientY - panStartY) / currentScale;
-            clampTranslate();
-            applyTransform();
-          }
+          image.setAttribute("data-zoom", "drag");
+          translateX =
+            panStartTranslateX + (t[0].clientX - panStartX) / currentScale;
+          translateY =
+            panStartTranslateY + (t[0].clientY - panStartY) / currentScale;
+          clampTranslate();
+          applyTransform();
         }
       },
       { passive: false }
@@ -319,27 +323,25 @@ export function initLightbox(
     return image;
   }
 
-  const onClick = (e: MouseEvent) => {
+  function openFromEvent(e: Event) {
     const image = triggerFromEvent(e);
     if (!image) return;
     e.preventDefault();
     open(image.currentSrc || image.src, image.alt, image);
-  };
+  }
+
+  const onClick = (e: MouseEvent) => openFromEvent(e);
 
   const onKeydownArticle = (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
-    const image = triggerFromEvent(e);
-    if (!image) return;
-    e.preventDefault();
-    open(image.currentSrc || image.src, image.alt, image);
+    openFromEvent(e);
   };
 
   article.addEventListener("click", onClick);
   article.addEventListener("keydown", onKeydownArticle);
 
   return () => {
-    cancelAnimationFrame(rafId);
-    close();
+    close(true);
     article.removeEventListener("click", onClick);
     article.removeEventListener("keydown", onKeydownArticle);
   };

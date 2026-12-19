@@ -13,9 +13,9 @@ const { locale, t } = getI18n(Astro.currentLocale);
     <LinkButton
       id="back-button"
       href={getRelativeLocaleUrl(locale, "")}
-      class="focus-outline hover:text-foreground/75 -ms-2 mt-8 mb-2"
+      class="focus-outline bg-surface-container-low text-foreground hover:bg-surface-container mt-7 mb-4 rounded-full px-4 py-2 text-sm font-medium transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
     >
-      <IconChevronLeft class="arrow-icon size-6 group-hover:-translate-x-0.5 rtl:rotate-180" />
+      <IconChevronLeft class="arrow-icon size-4 group-hover:-translate-x-0.5 rtl:rotate-180" />
       <span>{t.post.goBack}</span>
     </LinkButton>
   </div>

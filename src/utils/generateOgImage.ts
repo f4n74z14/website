@@ -28,9 +28,14 @@ function getFonts() {
     throw new Error("Font files are missing in public/fonts/");
   }
 
+  const readFontBuffer = (fontPath: string): ArrayBuffer => {
+    const buf = fs.readFileSync(fontPath);
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  };
+
   cachedFonts = {
-    regular: fs.readFileSync(regularFontPath).buffer,
-    bold: fs.readFileSync(boldFontPath).buffer,
+    regular: readFontBuffer(regularFontPath),
+    bold: readFontBuffer(boldFontPath),
   };
   return cachedFonts;
 }

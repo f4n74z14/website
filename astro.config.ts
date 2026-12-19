@@ -14,6 +14,7 @@ import { transformerFileName } from "./src/utils/transformers/fileName";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
 import { rehypeInlineToc } from "./src/utils/rehypeInlineToc";
 import { rehypeFootnoteLabel } from "./src/utils/rehypeFootnoteLabel";
+import { rehypeFootnoteKeepTogether } from "./src/utils/rehypeFootnoteKeepTogether";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
 import ruStrings from "./src/i18n/lang/ru";
 import enStrings from "./src/i18n/lang/en";
@@ -54,6 +55,7 @@ export default defineConfig({
             en: enStrings.post.footnoteLabel,
           },
         ],
+        rehypeFootnoteKeepTogether,
         rehypeHeadingIds,
         rehypeInlineToc,
         rehypeCallouts,

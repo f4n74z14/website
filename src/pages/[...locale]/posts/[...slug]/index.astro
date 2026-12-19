@@ -10,7 +10,6 @@ import { getLocalePosts } from "@/utils/getSortedPosts";
 import { buildLocaleAlternates } from "@/utils/localeUrl";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
 import { slugifyStr } from "@/utils/slugify";
-import { toTransitionName } from "@/utils/toTransitionName";
 import EditPost from "./_components/EditPost.astro";
 import BackToTopButton from "./_components/BackToTopButton.astro";
 import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
@@ -153,23 +152,20 @@ const clientStrings = {
     class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
     data-pagefind-body
   >
-    <h1
-      style={{ viewTransitionName: toTransitionName(post.id) }}
-      class="text-accent inline-block text-2xl font-bold sm:text-3xl"
-    >
+    <h1 class="text-foreground inline-block text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
       {title}
     </h1>
 
-    <div class="my-2 flex items-center gap-2">
+    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
       <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
       <span
         aria-hidden="true"
         class:list={[
-          "text-muted-foreground max-sm:hidden",
+          "text-muted-foreground/60 max-sm:hidden",
           { hidden: !config.features.editPost?.enabled || hideEditPost },
         ]}
       >
-        |
+        ·
       </span>
       <EditPost {hideEditPost} {post} class="max-sm:hidden" />
     </div>
@@ -179,23 +175,19 @@ const clientStrings = {
       <article
         id="article"
         data-i18n={JSON.stringify(clientStrings)}
-        class:list={[
-          "w-full",
-          "app-prose max-w-app",
-          "prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)",
-        ]}
+        class:list={["w-full", "app-prose max-w-app"]}
       >
         <MdxContent {Content} />
       </article>
     </div>
 
-    <hr class="my-8 border-dashed" />
+    <hr class="border-outline-variant/60 my-10 border-t" />
 
     <BackToTopButton items={tocItems} />
 
     <div class="sm:my-8 sm:flex sm:items-start sm:justify-between sm:gap-8">
-      <div class="mt-4 mb-8 flex items-start justify-between gap-4 sm:my-0">
-        <ul class="flex flex-wrap gap-4">
+      <div class="mt-4 mb-8 flex flex-wrap items-center justify-between gap-4 sm:my-0">
+        <ul class="flex flex-wrap gap-2.5">
           {tags.map(tag => (
             <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />
           ))}
@@ -204,7 +196,7 @@ const clientStrings = {
       </div>
     </div>
 
-    <hr class="my-8 border-dashed" />
+    <hr class="border-outline-variant/60 my-10 border-t" />
 
     <AdjacentPostNav {prevPost} {nextPost} />
   </main>

@@ -55,8 +55,8 @@ const { t } = getI18n(Astro.currentLocale);
   {page}
 >
   <ul>
-    {page.data.map(data => (
-      <Card {...data} />
+    {page.data.map((data, index) => (
+      <Card {index} {...data} />
     ))}
   </ul>
 </PageLayout>

@@ -85,9 +85,9 @@ function createMusicPlayer(
   };
 
   const playButton = $<HTMLButtonElement>("music-play");
-  const playIcon = $("music-play-icon");
-  const pauseIcon = $("music-pause-icon");
   const progress = $<HTMLInputElement>("music-progress");
+  const seekContainer = player.querySelector<HTMLElement>(".music-seek");
+  const trackLabel = player.querySelector<HTMLElement>("#music-track");
   const volume = $<HTMLInputElement>("music-volume");
   const currentLabel = $("music-current");
   const durationLabel = $("music-duration");
@@ -118,6 +118,8 @@ function createMusicPlayer(
 
   let lastCurrentText = "0:00";
   let lastDurationText = "0:00";
+  let lastProgressDisabled: boolean | null = null;
+  let lastState = "";
 
   const clearWatchdog = () => {
     if (streamWatchdog !== null) {
@@ -135,6 +137,21 @@ function createMusicPlayer(
     } else if (text !== lastCurrentText) {
       lastCurrentText = text;
       el.textContent = text;
+    }
+  };
+
+  const setTrackLabel = (artist?: string, title?: string) => {
+    const cleanArtist = artist?.trim() ?? "";
+    const cleanTitle = title?.trim() ?? "";
+    const label =
+      cleanArtist && cleanTitle
+        ? `${cleanArtist} – ${cleanTitle}`
+        : cleanTitle || cleanArtist;
+
+    player.dataset.hasTrack = label ? "true" : "false";
+    if (trackLabel) {
+      trackLabel.textContent = label;
+      trackLabel.title = label;
     }
   };
 
@@ -165,29 +182,46 @@ function createMusicPlayer(
   const updatePlayerUI = () => {
     const isPlaying = !audio.paused && !audio.ended && !isFadingOut;
     const isLoading = isResolvingTrack || isBuffering;
+    const hasSrc = audio.hasAttribute("src");
+    const state = hasError
+      ? "error"
+      : isLoading
+        ? "loading"
+        : isPlaying
+          ? "playing"
+          : hasSrc
+            ? "paused"
+            : "idle";
 
-    playIcon.classList.toggle("hidden", isPlaying);
-    pauseIcon.classList.toggle("hidden", !isPlaying);
-    player.toggleAttribute("data-error", hasError);
+    if (state !== lastState) {
+      lastState = state;
+      player.dataset.state = state;
+    }
 
-    playButton.disabled =
-      isResolvingTrack || (!hasError && !audio.hasAttribute("src"));
+    playButton.disabled = isResolvingTrack || (!hasError && !hasSrc);
     playButton.setAttribute(
       "aria-label",
       hasError ? strings.retry : isPlaying ? strings.pause : strings.play
     );
     playButton.title = hasError ? strings.serverUnavailable : "";
     playButton.setAttribute("aria-busy", String(isLoading));
-
-    if (loadingIndicator) {
-      loadingIndicator.classList.toggle("hidden", !isLoading);
-      loadingIndicator.classList.toggle("flex", isLoading);
-    }
   };
 
   const setBuffering = (value: boolean) => {
+    if (isBuffering === value) return;
     isBuffering = value;
     updatePlayerUI();
+  };
+
+  const setProgressDisabled = (disabled: boolean) => {
+    if (lastProgressDisabled === disabled) return;
+    lastProgressDisabled = disabled;
+    progress.disabled = disabled;
+  };
+
+  const getValidDuration = (): number | null => {
+    const duration = audio.duration;
+    return Number.isFinite(duration) && duration > 0 ? duration : null;
   };
 
   const syncSeekUI = (
@@ -196,13 +230,15 @@ function createMusicPlayer(
     syncValue = true
   ) => {
     if (syncValue) progress.value = String(percentage);
-    progress.style.setProperty("--progress", `${percentage}%`);
+    const pct = `${percentage}%`;
+    progress.style.setProperty("--progress", pct);
+    seekContainer?.style.setProperty("--progress", pct);
     setTimeText(currentLabel, formatTime(timeSeconds), false);
   };
 
   const resetProgressUI = () => {
     isScrubbing = false;
-    progress.disabled = true;
+    setProgressDisabled(true);
     syncSeekUI(0, 0);
     setTimeText(durationLabel, "0:00", true);
   };
@@ -267,6 +303,7 @@ function createMusicPlayer(
       return;
     }
 
+    clearFadeTimers();
     animateFade(
       duration,
       ratio => {
@@ -342,25 +379,24 @@ function createMusicPlayer(
   });
 
   function updateProgress() {
-    const duration = audio.duration;
-    const hasDuration = Number.isFinite(duration) && duration > 0;
-
-    progress.disabled = !hasDuration;
-    if (hasDuration) {
+    const duration = getValidDuration();
+    setProgressDisabled(duration === null);
+    if (duration !== null) {
       setTimeText(durationLabel, formatTime(duration), true);
     }
 
     if (isScrubbing || audio.seeking) return;
 
-    const percentage = hasDuration
-      ? computeProgressPercent(audio.currentTime, duration)
-      : 0;
+    const percentage =
+      duration !== null
+        ? computeProgressPercent(audio.currentTime, duration)
+        : 0;
     syncSeekUI(percentage, audio.currentTime);
   }
 
   function previewSeek(): number | null {
-    const duration = audio.duration;
-    if (!Number.isFinite(duration) || duration <= 0) return null;
+    const duration = getValidDuration();
+    if (duration === null) return null;
     const percentage = clamp(Number(progress.value), 0, 100);
     const time = computeSeekTime(percentage, duration);
     syncSeekUI(percentage, time, false);
@@ -372,6 +408,12 @@ function createMusicPlayer(
     if (time !== null) {
       audio.currentTime = time;
     }
+  }
+
+  function cancelScrub(): void {
+    if (!isScrubbing) return;
+    isScrubbing = false;
+    updateProgress();
   }
 
   progress.addEventListener("pointerdown", () => {
@@ -392,29 +434,16 @@ function createMusicPlayer(
     commitSeek();
   });
 
-  progress.addEventListener("pointercancel", () => {
-    if (!isScrubbing) return;
-    isScrubbing = false;
-    updateProgress();
-  });
+  progress.addEventListener("pointercancel", cancelScrub);
+  progress.addEventListener("blur", cancelScrub);
 
   progress.addEventListener("pointerup", () => {
-    requestAnimationFrame(() => {
-      if (!isScrubbing) return;
-      isScrubbing = false;
-      updateProgress();
-    });
-  });
-
-  progress.addEventListener("blur", () => {
-    if (!isScrubbing) return;
-    isScrubbing = false;
-    updateProgress();
+    requestAnimationFrame(cancelScrub);
   });
 
   progress.addEventListener("keydown", event => {
-    const duration = audio.duration;
-    if (progress.disabled || !Number.isFinite(duration) || duration <= 0) {
+    const duration = getValidDuration();
+    if (progress.disabled || duration === null) {
       return;
     }
 
@@ -677,6 +706,7 @@ function createMusicPlayer(
     }
 
     showPlayer();
+    setTrackLabel(link.dataset.artist, link.dataset.title);
     audiusLink.href = trackUrl;
 
     if (audio.dataset.track === trackUrl && !hasError) {
@@ -714,6 +744,7 @@ function createMusicPlayer(
 
     resetAudioElement();
     resetProgressUI();
+    setTrackLabel();
     updatePlayerUI();
   });
 
@@ -728,6 +759,7 @@ function createMusicPlayer(
     }
 
     resetProgressUI();
+    setTrackLabel();
     updatePlayerUI();
 
     if (!audio.paused) {
@@ -739,7 +771,7 @@ function createMusicPlayer(
     }
   }
 
-  progress.disabled = true;
+  setProgressDisabled(true);
   applyStaticLabels();
   updatePlayerUI();
 

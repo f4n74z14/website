@@ -7,20 +7,31 @@
 
 :root {
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Use only on transform/opacity; never on border-radius (prevents <0px square clamp). */
+  --ease-expressive: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
   --duration-ui: 160ms;
-  --duration-enter: 240ms;
+  --duration-enter: 260ms;
+  --duration-transition: 320ms;
 }
 
 @layer base {
+  html {
+    background-color: var(--background);
+    scrollbar-gutter: stable;
+  }
   * {
-    @apply border-border outline-accent/75;
-    scrollbar-width: auto;
-    scrollbar-color: var(--color-muted) transparent;
+    @apply border-border outline-accent;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-surface-container-highest) transparent;
   }
   a,
   button,
   #main-content {
-    @apply outline-accent outline-offset-1 focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-dashed;
+    @apply focus-visible:outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
   }
   a,
   button {
@@ -29,6 +40,7 @@
       opacity var(--duration-ui) var(--ease-out-expo),
       border-color var(--duration-ui) var(--ease-out-expo),
       background-color var(--duration-ui) var(--ease-out-expo),
+      border-radius var(--duration-ui) var(--ease-out-expo),
       transform var(--duration-ui) var(--ease-out-expo);
   }
   button:not(:disabled),
@@ -40,7 +52,7 @@
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -48,35 +60,129 @@
   }
 }
 
-@keyframes fade-in {
+@keyframes m3-page-out {
   from {
-    opacity: 0;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
   to {
-    opacity: 1;
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
   }
 }
 
-@keyframes fade-out {
+@keyframes m3-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes m3-page-back-out {
   from {
     opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
   to {
     opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@keyframes m3-page-back-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #main-content {
-    animation: fade-in var(--duration-enter) var(--ease-out-expo) both;
+  .stagger-item {
+    animation: page-enter 300ms var(--ease-emphasized-decel) both;
+    animation-delay: calc(min(var(--i, 0), 6) * 28ms);
+  }
+
+  /* Keep cards static during and after ClientRouter swaps so they never flash/jump when data-astro-transition clears. */
+  html[data-astro-transition] .stagger-item,
+  html[data-navigated] .stagger-item {
+    animation: none !important;
+    animation-delay: 0ms !important;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: 295ms;
+    animation-timing-function: var(--ease-emphasized);
+  }
+
+  ::view-transition-image-pair(root) {
+    isolation: isolate;
   }
 
   ::view-transition-old(root) {
-    animation: 150ms ease-in both fade-out;
+    animation: 95ms var(--ease-emphasized-accel) both m3-page-out;
   }
+
   ::view-transition-new(root) {
-    animation: 220ms var(--ease-out-expo) both fade-in;
+    animation: 220ms var(--ease-emphasized-decel) 75ms both m3-page-in;
   }
+
+  html[data-astro-transition="back"]::view-transition-old(root) {
+    animation-name: m3-page-back-out;
+  }
+
+  html[data-astro-transition="back"]::view-transition-new(root) {
+    animation-name: m3-page-back-in;
+  }
+
+  /* Keep header pinned cleanly without sliding; crossfade only the active state change. */
+  ::view-transition-group(site-header) {
+    z-index: 50;
+    animation-duration: 180ms;
+    animation-timing-function: var(--ease-emphasized);
+  }
+
+  ::view-transition-old(site-header),
+  ::view-transition-new(site-header) {
+    animation-duration: 180ms;
+    animation-timing-function: var(--ease-emphasized);
+  }
+
+  ::view-transition-group(music-player) {
+    z-index: 60;
+    animation-duration: 0ms;
+  }
+
+  ::view-transition-old(music-player) {
+    display: none;
+  }
+
+  ::view-transition-new(music-player) {
+    animation: none;
+  }
+}
+
+.lightbox-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 200ms var(--ease-out-expo),
+    transform 240ms var(--ease-out-expo);
+}
+
+[role="dialog"].opacity-100 .lightbox-frame {
+  opacity: 1;
+  transform: scale(1);
 }
 
 @utility max-w-app {
@@ -84,11 +190,11 @@
 }
 
 @utility app-layout {
-  @apply max-w-app mx-auto w-full px-4;
+  @apply max-w-app mx-auto w-full px-4 sm:px-6;
 }
 
 @utility active-nav {
-  @apply underline decoration-wavy decoration-2 underline-offset-8;
+  @apply bg-primary-container text-on-primary-container font-semibold;
 }
 
 @utility arrow-icon {
@@ -96,10 +202,10 @@
 }
 
 :target {
-  scroll-margin-block: 1rem;
+  scroll-margin-block: 5.5rem;
 }
 
-/* Tooltip */
+/* M3 Expressive Tooltip */
 abbr.custom-tooltip {
   anchor-name: --tooltip-anchor;
   anchor-scope: --tooltip-anchor;
@@ -108,7 +214,8 @@ abbr.custom-tooltip {
   display: inline-block;
   cursor: help;
 
-  text-decoration: underline dashed;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, var(--accent) 70%, transparent);
   text-underline-offset: 4px;
 }
 
@@ -145,25 +252,25 @@ abbr.custom-tooltip::after {
   position-area: top;
 
   justify-self: anchor-center;
-  margin: 0 12px 6px;
+  margin: 0 12px 8px;
 
   width: max-content;
-  max-width: min(250px, calc(100vw - 24px));
+  max-width: min(260px, calc(100vw - 24px));
   box-sizing: border-box;
 
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.3rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.75rem;
 
-  background: var(--background);
+  background: var(--surface-container-highest);
   color: var(--foreground);
 
-  font-size: 0.9rem;
-  line-height: 1.2;
+  font-size: 0.85rem;
+  line-height: 1.3;
   text-align: center;
   white-space: normal;
   overflow-wrap: break-word;
 
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--elevation-2);
   z-index: 100;
 
   position-try-fallbacks:
@@ -172,7 +279,7 @@ abbr.custom-tooltip::after {
 
   opacity: 0;
   visibility: hidden;
-  transform: translateY(4px) scale(0.97);
+  transform: translateY(4px) scale(0.96);
   pointer-events: none;
 
   transition:
@@ -192,17 +299,26 @@ abbr.custom-tooltip:focus-visible::after {
   html {
     scroll-behavior: auto !important;
   }
+  #main-content,
+  .stagger-item {
+    animation: none !important;
+    animation-delay: 0ms !important;
+  }
   a,
   button,
+  .lightbox-frame,
   abbr.custom-tooltip::after {
     transition: none !important;
   }
+  .lightbox-frame,
   abbr.custom-tooltip::after {
-    transform: none;
+    transform: none !important;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0ms !important;
   }
 }

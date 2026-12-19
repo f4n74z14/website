@@ -16,11 +16,6 @@ export const transformerFileName = ({
   hideDot = false,
 } = {}) => ({
   pre(node) {
-    // Add CSS custom property to the node
-    const fileNameOffset = style === "v1" ? "0.75rem" : "-0.75rem";
-    node.properties.style =
-      (node.properties.style || "") + `--file-name-offset: ${fileNameOffset};`;
-
     const raw = this.options.meta?.__raw?.split(" ");
 
     if (!raw) return;
@@ -37,26 +32,19 @@ export const transformerFileName = ({
 
     if (!file) return;
 
-    // Add additional margin and top padding to code block
-    this.addClassToHast(
-      node,
-      `mt-8 pt-4.5 ${style === "v1" ? "rounded-tl-none" : ""}`
-    );
+    node.properties["data-file"] = file;
 
-    // Add file name to code block
+    // Place filename inside the integrated 40px code block header bar
     node.children.push({
       type: "element",
       tagName: "span",
       properties: {
         class: [
-          "absolute py-1 text-foreground text-xs font-medium leading-4",
+          "code-file-badge absolute left-0 top-0 inline-flex h-10 items-center gap-2 px-5 text-xs font-semibold text-[#d8dee9] font-app select-none",
           hideDot
-            ? "px-2"
-            : "pl-4 pr-2 before:inline-block before:size-1 before:bg-nord-14 before:rounded-full before:absolute before:top-[45%] before:left-2",
-          style === "v1"
-            ? "left-0 -top-6 rounded-t-md border border-b-0 bg-muted/50"
-            : "left-2 top-(--file-name-offset) border rounded-md bg-background",
-        ],
+            ? ""
+            : "before:inline-block before:size-2 before:rounded-full before:bg-nord-14",
+        ].filter(Boolean),
       },
       children: [
         {

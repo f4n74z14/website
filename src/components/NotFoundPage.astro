@@ -85,21 +85,25 @@ const baseRoot = getAssetPath("");
   </script>}
   <main
     id="main-content"
-    class="app-layout my-1 flex flex-1 items-center justify-center"
+    class="app-layout my-6 flex flex-1 items-center justify-center"
   >
-    <div class="mb-14 flex flex-col items-center justify-center">
-      <h1 class="text-accent text-9xl font-bold">404</h1>
-      <p class="mt-4 text-2xl sm:text-3xl">{t.notFound.message}</p>
-      <br />
+    <div class="bg-surface-container-low flex w-full max-w-lg flex-col items-center justify-center rounded-[32px] p-8 text-center sm:p-10">
+      <h1 class="text-accent text-8xl font-extrabold tracking-tight tabular-nums sm:text-9xl">
+        404
+      </h1>
+      <p class="text-foreground mt-3 text-xl font-semibold sm:text-2xl">
+        {t.notFound.message}
+      </p>
       <Image
         src={pingu}
         alt={t.notFound.imageAlt}
         loading="eager"
         fetchpriority="high"
+        class="mt-6 rounded-3xl shadow-[var(--elevation-1)]"
       />
       <LinkButton
         href={getRelativeLocaleUrl(locale, "")}
-        class="my-6 text-lg underline decoration-dashed underline-offset-8"
+        class="bg-accent text-accent-foreground mt-8 rounded-full px-6 py-3 text-sm font-semibold no-underline transition-[filter,transform] duration-200 ease-[var(--ease-out-expo)] hover:brightness-105 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
         {t.notFound.goHome}
       </LinkButton>

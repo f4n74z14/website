@@ -1,0 +1,397 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import IconExternalLink from "@/assets/icons/IconExternalLink.svg";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import LinkButton from "@/components/LinkButton.astro";
+import {
+  NORD_SWATCHES,
+  THANKS_CONTENT,
+  type ThanksCreditItem,
+} from "@/data/thanks";
+import { getI18n, getStaticLocalePaths } from "@/i18n";
+import Layout from "@/layouts/Layout.astro";
+import { buildLocaleAlternates } from "@/utils/localeUrl";
+
+export const getStaticPaths = () => getStaticLocalePaths();
+
+const { locale, t } = getI18n(Astro.currentLocale);
+const content = THANKS_CONTENT[locale];
+const localeAlternates = buildLocaleAlternates(
+  () => true,
+  () => "thanks"
+);
+
+const cardInteractiveClass =
+  "group bg-surface-container-low hover:bg-surface-container flex h-full flex-col rounded-3xl p-6 transition-[background-color,transform] duration-200 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2";
+
+const cardStaticClass =
+  "bg-surface-container-low flex h-full flex-col rounded-3xl p-6 sm:p-7";
+
+const getMarkSvg = (id: ThanksCreditItem["id"]) => {
+  switch (id) {
+    case "astro":
+      return `<path d="M12 3L4.5 20h4.2l1.4-3.5h3.8L15.3 20h4.2L12 3zm0 5.6l1.3 4.9h-2.6L12 8.6z" fill="currentColor" opacity="0.9"/>`;
+    case "cloudflare":
+      return `<path d="M7.5 17h9.2a3.3 3.3 0 0 0 .4-6.57A5 5 0 0 0 7.4 9.1 3.9 3.9 0 0 0 7.5 17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    case "github":
+      return `<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 19v-2.2c0-.6.3-1.1.7-1.4-2.1-.3-3.7-1.2-3.7-3.6 0-.9.3-1.7.9-2.3-.1-.3-.4-1.2.1-2.3 0 0 .8-.2 2.4.9a8 8 0 0 1 5.2 0c1.6-1.1 2.4-.9 2.4-.9.5 1.1.2 2 .1 2.3.6.6.9 1.4.9 2.3 0 2.4-1.6 3.3-3.7 3.6.4.3.7.8.7 1.5V19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    case "nord":
+      return `<path d="M4 17l5-9 3.6 5.4L15 10l5 7H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    case "m3":
+      return `<rect x="4.5" y="4.5" width="15" height="15" rx="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>`;
+    case "audius":
+      return `<path d="M5 10v4M8.5 7v10M12 4.5v15M15.5 8v8M19 10.5v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>`;
+    case "zed":
+      return `<path d="M6 6h12L7 18h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
+    case "ai":
+      return `<path d="M12 4l1.9 5.3L19 11l-5.1 1.7L12 18l-1.9-5.3L5 11l5.1-1.7L12 4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>`;
+    case "microsoft":
+      return `<rect x="4.5" y="4.5" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="4.5" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4.5" y="13" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/>`;
+    default:
+      return `<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/>`;
+  }
+};
+---
+
+<Layout
+  title={`${content.metaTitle} | ${t.site.title}`}
+  description={content.metaDescription}
+  {localeAlternates}
+>
+  <Breadcrumb />
+
+  <main id="main-content" class="app-layout pt-2 pb-14">
+    <!-- Hero Banner -->
+    <section class="bg-surface-container-low relative overflow-hidden rounded-[32px] p-6 sm:p-10">
+      <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-2xl">
+          <p class="text-muted-foreground text-sm font-medium">
+            {content.eyebrow}
+          </p>
+          <h1 class="text-foreground mt-3 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">
+            {content.title}
+          </h1>
+          <p class="text-muted-foreground mt-4 max-w-prose text-base leading-relaxed sm:text-lg">
+            {content.intro}
+          </p>
+        </div>
+
+        <!-- Compact Nord Polar-to-Frost tonal preview -->
+        <div
+          aria-hidden="true"
+          class="flex shrink-0 items-center gap-1.5 self-start lg:self-end"
+        >
+          {[
+            "var(--nord-0)",
+            "var(--nord-3)",
+            "var(--nord-10)",
+            "var(--nord-8)",
+          ].map(color => (
+            <span
+              class="h-8 w-3.5 rounded-full sm:h-10 sm:w-4"
+              style={`background-color: ${color};`}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Chapters -->
+    <div class="mt-12 space-y-14">
+      {content.sections.map((section, sectionIdx) => (
+        <section aria-labelledby={`thanks-section-${section.number}`}>
+          <div class="mb-5 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+            <h2
+              id={`thanks-section-${section.number}`}
+              class="text-foreground text-xl font-bold tracking-tight sm:text-2xl"
+            >
+              <span class="text-accent mr-2 font-mono text-base font-normal tabular-nums">
+                {section.number}.
+              </span>
+              {section.title}
+            </h2>
+            <p class="text-muted-foreground text-sm">{section.description}</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {section.items.map((item, itemIdx) => {
+              const staggerIndex = sectionIdx * 3 + itemIdx;
+
+              if (item.id === "astro" && item.subCredit) {
+                const sub = item.subCredit;
+                return (
+                  <article
+                    class:list={[cardStaticClass, "stagger-item md:col-span-2"]}
+                    style={`--i:${staggerIndex}`}
+                  >
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                      <div class="flex items-start gap-4">
+                        <div
+                          class="bg-primary-container text-on-primary-container flex size-12 shrink-0 items-center justify-center rounded-2xl"
+                          aria-hidden="true"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            class="size-6"
+                            set:html={getMarkSvg("astro")}
+                          />
+                        </div>
+                        <div>
+                          <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                            <h3 class="text-foreground text-2xl font-bold tracking-tight">
+                              {item.name}
+                            </h3>
+                            <span class="text-muted-foreground text-sm">
+                              {item.role}
+                            </span>
+                          </div>
+                          <p class="text-muted-foreground mt-2 max-w-prose text-base leading-relaxed">
+                            {item.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex shrink-0 items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+                      >
+                        <span class="font-mono text-xs font-normal">
+                          {item.domain}
+                        </span>
+                        <IconExternalLink class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+                      </a>
+                    </div>
+
+                    {/* Connected starter theme sub-row (hairline divider, no nested card box) */}
+                    <div class="border-outline-variant/60 mt-6 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div class="max-w-prose">
+                        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <h4 class="text-foreground text-base font-bold">
+                            {sub.name}
+                          </h4>
+                          <span class="text-muted-foreground text-xs">
+                            · {sub.role}
+                          </span>
+                        </div>
+                        <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
+                          {sub.description}
+                        </p>
+                      </div>
+
+                      <a
+                        href={sub.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="group text-accent hover:text-accent/80 inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold whitespace-nowrap underline decoration-2 underline-offset-4 sm:self-center"
+                      >
+                        <span>{sub.domain}</span>
+                        <IconExternalLink class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+                      </a>
+                    </div>
+                  </article>
+                );
+              }
+
+              if (item.id === "nord") {
+                return (
+                  <article
+                    class:list={[cardStaticClass, "stagger-item md:col-span-2"]}
+                    style={`--i:${staggerIndex}`}
+                  >
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                      <div class="flex items-start gap-4">
+                        <div
+                          class="bg-primary-container text-on-primary-container flex size-12 shrink-0 items-center justify-center rounded-2xl"
+                          aria-hidden="true"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            class="size-6"
+                            set:html={getMarkSvg("nord")}
+                          />
+                        </div>
+                        <div>
+                          <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                            <h3 class="text-foreground text-2xl font-bold tracking-tight">
+                              {item.name}
+                            </h3>
+                            <span class="text-muted-foreground text-sm">
+                              {item.role}
+                            </span>
+                          </div>
+                          <p class="text-muted-foreground mt-2 max-w-prose text-base leading-relaxed">
+                            {item.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex shrink-0 items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+                      >
+                        <span class="font-mono text-xs font-normal">
+                          {item.domain}
+                        </span>
+                        <IconExternalLink class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+                      </a>
+                    </div>
+
+                    {/* Interactive Nord swatch palette */}
+                    <div class="mt-6">
+                      <div class="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12">
+                        {NORD_SWATCHES.map(swatch => (
+                          <button
+                            type="button"
+                            data-nord-hex={swatch.hex}
+                            aria-label={content.copyHexAria(
+                              swatch.name,
+                              swatch.hex
+                            )}
+                            title={`${swatch.name} · ${swatch.hex}`}
+                            class="nord-swatch group relative flex h-12 flex-col justify-end rounded-xl p-1.5 ring-1 ring-black/10 transition-transform duration-150 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 active:scale-95 data-[copied=true]:scale-95 data-[copied=true]:ring-2 data-[copied=true]:ring-accent data-[copied=true]:ring-offset-2 data-[copied=true]:ring-offset-surface-container-low focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 motion-reduce:data-[copied=true]:scale-100 dark:ring-white/15"
+                            style={`background-color: ${swatch.hex};`}
+                          />
+                        ))}
+                      </div>
+                      <p
+                        id="nord-swatch-status"
+                        data-default-hint={content.copyHexHint}
+                        data-copied-label={content.copiedLabel}
+                        aria-live="polite"
+                        class="text-muted-foreground mt-3 font-mono text-xs transition-colors duration-150 data-[state=copied]:font-semibold data-[state=copied]:text-accent"
+                      >
+                        {content.copyHexHint}
+                      </p>
+                    </div>
+                  </article>
+                );
+              }
+
+              if (item.links && item.links.length > 0) {
+                return (
+                  <article
+                    class:list={[cardStaticClass, "stagger-item"]}
+                    style={`--i:${staggerIndex}`}
+                  >
+                    <div class="flex items-start gap-3.5">
+                      <div
+                        class="bg-secondary-container text-on-secondary-container flex size-11 shrink-0 items-center justify-center rounded-2xl"
+                        aria-hidden="true"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          class="size-5"
+                          set:html={getMarkSvg(item.id)}
+                        />
+                      </div>
+                      <div>
+                        <h3 class="text-foreground text-xl font-bold tracking-tight">
+                          {item.name}
+                        </h3>
+                        <p class="text-muted-foreground text-xs">{item.role}</p>
+                      </div>
+                    </div>
+
+                    <p class="text-muted-foreground mt-4 flex-1 text-sm leading-relaxed sm:text-[15px]">
+                      {item.description}
+                    </p>
+
+                    <div class="mt-5 flex flex-wrap gap-2.5">
+                      {item.links.map(link => (
+                        <a
+                          href={link.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+                        >
+                          <span>{link.label}</span>
+                          <IconExternalLink class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+                        </a>
+                      ))}
+                    </div>
+                  </article>
+                );
+              }
+
+              return (
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class:list={[
+                    cardInteractiveClass,
+                    "stagger-item",
+                    item.featured && "md:col-span-2",
+                  ]}
+                  style={`--i:${staggerIndex}`}
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3.5">
+                      <div
+                        class="bg-secondary-container text-on-secondary-container group-hover:bg-primary-container group-hover:text-on-primary-container flex size-11 shrink-0 items-center justify-center rounded-2xl transition-colors duration-200 motion-reduce:transition-none"
+                        aria-hidden="true"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          class="size-5"
+                          set:html={getMarkSvg(item.id)}
+                        />
+                      </div>
+                      <div>
+                        <h3 class="text-foreground group-hover:text-accent text-xl font-bold tracking-tight transition-colors duration-200 motion-reduce:transition-none">
+                          {item.name}
+                        </h3>
+                        <p class="text-muted-foreground text-xs">{item.role}</p>
+                      </div>
+                    </div>
+
+                    <IconExternalLink class="text-muted-foreground group-hover:text-accent mt-1 size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+                  </div>
+
+                  <p class="text-muted-foreground mt-4 flex-1 text-sm leading-relaxed sm:text-[15px]">
+                    {item.description}
+                  </p>
+
+                  <p class="text-accent mt-5 font-mono text-xs font-normal">
+                    {item.domain}
+                  </p>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <!-- Closing CTA Strip -->
+    <section class="bg-surface-container-low mt-14 flex flex-col items-start justify-between gap-5 rounded-3xl p-6 sm:flex-row sm:items-center sm:p-8">
+      <p class="text-foreground max-w-lg text-base leading-relaxed font-medium text-balance">
+        {content.closingText}
+      </p>
+      <div class="flex flex-wrap items-center gap-3">
+        <LinkButton
+          href={getRelativeLocaleUrl(locale, "about")}
+          class="bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap active:scale-[0.97] motion-reduce:active:scale-100"
+        >
+          {content.closingAbout}
+        </LinkButton>
+        <LinkButton
+          href={getRelativeLocaleUrl(locale, "posts")}
+          class="bg-accent text-accent-foreground rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap transition-[filter,transform] duration-200 ease-[var(--ease-out-expo)] hover:brightness-105 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+        >
+          {content.closingPosts}
+          <IconArrowRight class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180" />
+        </LinkButton>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    import "@/scripts/thanks";
+  </script>
+</Layout>

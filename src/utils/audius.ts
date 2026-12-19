@@ -119,12 +119,16 @@ export function createServerPool(
   initialServers: readonly string[] = DEFAULT_AUDIUS_SERVERS
 ): AudiusServerPool {
   const servers: string[] = [];
-  for (const raw of initialServers) {
-    const valid = isValidAudiusServer(raw);
-    if (valid && !servers.includes(valid)) {
-      servers.push(valid);
+  const addServers = (candidates: readonly unknown[]) => {
+    for (const candidate of candidates) {
+      const valid = isValidAudiusServer(candidate);
+      if (valid && !servers.includes(valid)) {
+        servers.push(valid);
+      }
     }
-  }
+  };
+
+  addServers(initialServers);
   if (servers.length === 0) {
     servers.push(...DEFAULT_AUDIUS_SERVERS);
   }
@@ -146,14 +150,7 @@ export function createServerPool(
         servers.push(server);
       }
     },
-    mergeServers(candidates: unknown[]) {
-      for (const candidate of candidates) {
-        const valid = isValidAudiusServer(candidate);
-        if (valid && !servers.includes(valid)) {
-          servers.push(valid);
-        }
-      }
-    },
+    mergeServers: addServers,
   };
 }
 
@@ -255,7 +252,7 @@ export async function resolveTrackIdWithFailover({
       return { id, server };
     } catch (error) {
       if (parentSignal?.aborted) {
-        throw error instanceof Error && error.name === "AbortError"
+        throw isAbortError(error)
           ? error
           : new DOMException("Aborted", "AbortError");
       }

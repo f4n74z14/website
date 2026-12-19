@@ -19,29 +19,34 @@ const { prevPost, nextPost } = Astro.props;
 const { locale, t } = getI18n(Astro.currentLocale);
 ---
 
-<div data-pagefind-ignore class="my-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+<div data-pagefind-ignore class="my-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
   {prevPost && (
     <a
       href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
-      class="group flex w-full gap-1 hover:opacity-80"
+      data-transition-back
+      class="group bg-surface-container-low hover:bg-surface-container flex w-full flex-col items-start rounded-3xl p-5 transition-[background-color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 sm:p-6"
     >
-      <IconArrowLeft class="arrow-icon flex-none group-hover:-translate-x-0.5 rtl:rotate-180" />
-      <div>
+      <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors">
+        <IconArrowLeft class="size-4 flex-none transition-transform duration-150 ease-out group-hover:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:rotate-180" />
         <span>{t.post.previousPost}</span>
-        <div class="text-accent text-sm">{prevPost.title}</div>
+      </span>
+      <div class="text-foreground group-hover:text-accent mt-2 text-base font-bold tracking-tight transition-colors">
+        {prevPost.title}
       </div>
     </a>
   )}
   {nextPost && (
     <a
       href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
-      class="group flex w-full justify-end gap-1 text-end hover:opacity-80 sm:col-start-2"
+      class="group bg-surface-container-low hover:bg-surface-container flex w-full flex-col items-end rounded-3xl p-5 text-end transition-[background-color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 sm:col-start-2 sm:p-6"
     >
-      <div>
+      <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors">
         <span>{t.post.nextPost}</span>
-        <div class="text-accent text-sm">{nextPost.title}</div>
+        <IconArrowRight class="size-4 flex-none transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:rotate-180" />
+      </span>
+      <div class="text-foreground group-hover:text-accent mt-2 text-base font-bold tracking-tight transition-colors">
+        {nextPost.title}
       </div>
-      <IconArrowRight class="arrow-icon flex-none group-hover:translate-x-0.5 rtl:rotate-180" />
     </a>
   )}
 </div>

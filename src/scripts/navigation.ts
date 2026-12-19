@@ -53,9 +53,10 @@ document.addEventListener(
       return;
     }
 
-    if (event.target.closest("#lang-menu a")) {
-      setLangMenuOpen(false);
-    } else if (!event.target.closest(".lang-switcher")) {
+    if (
+      event.target.closest("#lang-menu a") ||
+      !event.target.closest(".lang-switcher")
+    ) {
       setLangMenuOpen(false);
     }
 
@@ -149,6 +150,59 @@ document.addEventListener("keydown", event => {
   }
 });
 
+function clearHeaderTransitionPin(): void {
+  const header = document.querySelector<HTMLElement>("[data-site-header]");
+  if (header?.style.viewTransitionName) {
+    header.style.viewTransitionName = "";
+  }
+}
+
+function syncHeaderTransitionPin(newDocument?: Document): void {
+  const header = document.querySelector<HTMLElement>("[data-site-header]");
+  if (!header) return;
+
+  const rect = header.getBoundingClientRect();
+  const isMenuOpen =
+    header.querySelector("#menu-btn")?.getAttribute("aria-expanded") === "true";
+  const isPinnedAtTop = !isMenuOpen && rect.top >= -4 && rect.bottom > 0;
+  const name = isPinnedAtTop ? "site-header" : "";
+  header.style.viewTransitionName = name;
+
+  const nextHeader =
+    newDocument?.querySelector<HTMLElement>("[data-site-header]");
+  if (nextHeader) {
+    nextHeader.style.viewTransitionName = name;
+  }
+}
+
 syncBackNavigation();
-document.addEventListener("astro:before-swap", () => setLangMenuOpen(false));
-document.addEventListener("astro:after-swap", syncBackNavigation);
+document.addEventListener("astro:before-preparation", event => {
+  const prepEvent = event as Event & {
+    sourceElement?: Element;
+    direction?: string;
+    signal?: AbortSignal;
+  };
+  if (
+    prepEvent.sourceElement?.closest("#back-button, [data-transition-back]")
+  ) {
+    prepEvent.direction = "back";
+  }
+  syncHeaderTransitionPin();
+  prepEvent.signal?.addEventListener("abort", clearHeaderTransitionPin, {
+    once: true,
+  });
+});
+document.addEventListener("astro:before-swap", event => {
+  setLangMenuOpen(false);
+  document.documentElement.dataset.navigated = "true";
+  const swapEvent = event as Event & { newDocument?: Document };
+  if (swapEvent.newDocument) {
+    swapEvent.newDocument.documentElement.dataset.navigated = "true";
+  }
+  syncHeaderTransitionPin(swapEvent.newDocument);
+});
+document.addEventListener("astro:after-swap", () => {
+  document.documentElement.dataset.navigated = "true";
+  syncBackNavigation();
+});
+document.addEventListener("astro:page-load", clearHeaderTransitionPin);

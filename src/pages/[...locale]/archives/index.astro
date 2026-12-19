@@ -36,21 +36,27 @@ function groupBy<T, K>(items: T[], keyOf: (item: T) => K): Map<K, T[]> {
   return map;
 }
 
-const posts = getLocalePosts(await getCollection("posts"), locale);
+const datedPosts = getLocalePosts(await getCollection("posts"), locale).map(
+  post => {
+    const localDate = toLocalDate(post);
+    return { post, year: localDate.year(), month: localDate.month() + 1 };
+  }
+);
 
-const groupedPosts = [...groupBy(posts, post => toLocalDate(post).year())]
+const groupedPosts = [...groupBy(datedPosts, entry => entry.year)]
   .sort(([yearA], [yearB]) => yearB - yearA)
   .map(([year, yearGroup]) => {
-    const months = [
-      ...groupBy(yearGroup, post => toLocalDate(post).month() + 1),
-    ]
+    const months = [...groupBy(yearGroup, entry => entry.month)]
       .sort(([monthA], [monthB]) => monthB - monthA)
       .map(([month, monthGroup]) => ({
         month,
         label: monthFormatter.format(new Date(2000, month - 1, 1)),
-        posts: [...monthGroup].sort(
-          (a, b) => b.data.pubDatetime.getTime() - a.data.pubDatetime.getTime()
-        ),
+        posts: monthGroup
+          .map(entry => entry.post)
+          .sort(
+            (a, b) =>
+              b.data.pubDatetime.getTime() - a.data.pubDatetime.getTime()
+          ),
       }));
 
     return {
@@ -59,6 +65,8 @@ const groupedPosts = [...groupBy(posts, post => toLocalDate(post).year())]
       months,
     };
   });
+
+let cardIndex = 0;
 ---
 
 <PageLayout
@@ -66,23 +74,36 @@ const groupedPosts = [...groupBy(posts, post => toLocalDate(post).year())]
   pageTitle={t.pages.archivesTitle}
   pageDesc={t.pages.archivesDesc}
 >
-  {groupedPosts.map(({ year, total, months }) => (
-    <div>
-      <span class="text-2xl font-bold">{year}</span>{" "}
-      <sup class="text-muted-foreground text-sm">{total}</sup>
-      {months.map(({ month, label, posts: monthPosts }) => (
-        <div class="flex flex-col sm:flex-row" data-month={month}>
-          <div class="mt-6 min-w-36 text-lg sm:my-6">
-            <span class="font-bold">{label}</span>{" "}
-            <sup class="text-muted-foreground text-xs">{monthPosts.length}</sup>
-          </div>
-          <ul>
-            {monthPosts.map(data => (
-              <Card {...data} />
-            ))}
-          </ul>
+  <div class="space-y-10">
+    {groupedPosts.map(({ year, total, months }) => (
+      <section>
+        <h2 class="text-foreground flex items-baseline gap-2.5 text-3xl font-extrabold tracking-tight tabular-nums">
+          <span>{year}</span>
+          <span class="text-muted-foreground text-base font-medium">
+            · {total}
+          </span>
+        </h2>
+        <div class="mt-4 space-y-6">
+          {months.map(({ month, label, posts: monthPosts }) => (
+            <div
+              class="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-6"
+              data-month={month}
+            >
+              <div class="text-foreground flex min-w-32 items-baseline gap-1.5 pt-2 text-base font-bold capitalize tabular-nums sm:pt-5">
+                <span>{label}</span>
+                <span class="text-muted-foreground text-xs font-medium">
+                  · {monthPosts.length}
+                </span>
+              </div>
+              <ul class="min-w-0 flex-1 space-y-3">
+                {monthPosts.map(data => (
+                  <Card index={cardIndex++} {...data} />
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
-  ))}
+      </section>
+    ))}
+  </div>
 </PageLayout>

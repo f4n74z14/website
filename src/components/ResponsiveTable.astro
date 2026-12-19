@@ -14,14 +14,14 @@ const { class: className, variant } = Astro.props;
 
 const variantClasses = {
   minimal: "[&_td]:border-0 [&_th]:border-0",
-  striped: "[&_tbody_tr]:odd:bg-muted/25",
+  striped: "[&_tbody_tr]:odd:bg-surface-container-low/60",
 };
 ---
 
 <div
   data-table-variant={variant}
   class:list={[
-    "overflow-hidden [&_table]:my-0 [&_table]:min-w-xl",
+    "overflow-hidden rounded-2xl [&_table]:my-0 [&_table]:min-w-xl",
     variant === "minimal" && variantClasses.minimal,
     variant === "striped" && variantClasses.striped,
     variant === "striped-minimal" &&
@@ -31,7 +31,7 @@ const variantClasses = {
 >
   <div
     tabindex="0"
-    class="outline-accent relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed"
+    class="outline-accent relative w-full overflow-x-auto rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2"
   >
     <slot />
   </div>

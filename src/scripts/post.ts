@@ -2,15 +2,11 @@ import { prefersReducedMotion, readDatasetJson } from "@/utils/client";
 import { initLightbox, type LightboxStrings } from "./lightbox";
 
 type PostStrings = LightboxStrings & {
-  copy: string;
-  copied: string;
   zoomImageGeneral: string;
   linkToSection: string;
 };
 
 const DEFAULT_STRINGS: PostStrings = {
-  copy: "Copy",
-  copied: "Copied",
   zoomImage: "Zoom image: {{alt}}",
   zoomImageGeneral: "Zoom image",
   imagePreviewGeneral: "Image preview",
@@ -28,7 +24,7 @@ function addHeadingLinks(article: HTMLElement, linkTemplate: string): void {
 
     const link = document.createElement("a");
     link.className =
-      "heading-link ms-2 no-underline opacity-75 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100";
+      "heading-link ms-2 inline-block no-underline opacity-75 md:opacity-0 md:-translate-x-1 md:group-hover:opacity-100 md:group-hover:translate-x-0 md:focus-visible:opacity-100 md:focus-visible:translate-x-0 transition-[opacity,transform,color] duration-150 ease-(--ease-out-expo) motion-reduce:transition-none motion-reduce:translate-x-0";
     link.href = `#${encodeURIComponent(heading.id)}`;
     link.setAttribute(
       "aria-label",
@@ -40,46 +36,6 @@ function addHeadingLinks(article: HTMLElement, linkTemplate: string): void {
     span.textContent = "#";
     link.appendChild(span);
     heading.appendChild(link);
-  }
-}
-
-function attachCopyButtons(
-  article: HTMLElement,
-  copyLabel: string,
-  copiedLabel: string
-): void {
-  for (const codeBlock of article.querySelectorAll("pre")) {
-    if (codeBlock.querySelector(".copy-code")) continue;
-
-    const wrapper = document.createElement("div");
-    wrapper.style.position = "relative";
-
-    const hasFileNameOffset =
-      codeBlock.style.getPropertyValue("--file-name-offset").trim() !== "";
-    const topClass = hasFileNameOffset ? "top-(--file-name-offset)" : "-top-3";
-
-    const copyButton = document.createElement("button");
-    copyButton.type = "button";
-    copyButton.className = `copy-code absolute end-3 ${topClass} rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium transition-transform duration-150 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100`;
-    copyButton.textContent = copyLabel;
-
-    codeBlock.setAttribute("tabindex", "0");
-    codeBlock.appendChild(copyButton);
-    codeBlock.parentNode?.insertBefore(wrapper, codeBlock);
-    wrapper.appendChild(codeBlock);
-
-    copyButton.addEventListener("click", async () => {
-      const text = codeBlock.querySelector("code")?.innerText ?? "";
-      try {
-        await navigator.clipboard.writeText(text);
-        copyButton.textContent = copiedLabel;
-        setTimeout(() => {
-          copyButton.textContent = copyLabel;
-        }, 700);
-      } catch {
-        // Clipboard access may be blocked in insecure or restricted contexts.
-      }
-    });
   }
 }
 
@@ -113,7 +69,6 @@ function initPostPage(): void {
 
   const strings = readDatasetJson(article, "i18n", DEFAULT_STRINGS);
   addHeadingLinks(article, strings.linkToSection);
-  attachCopyButtons(article, strings.copy, strings.copied);
   const cleanupLightbox = initLightbox(article, strings);
 
   const root = document.documentElement;
@@ -125,11 +80,20 @@ function initPostPage(): void {
   const popover = document.getElementById("toc-popover");
   const sideToc = document.querySelector<HTMLElement>(".toc-side > nav");
 
+  const decodeHash = (hash: string) => {
+    const raw = hash.slice(1);
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  };
+
   const tocEntries = Array.from(
     document.querySelectorAll<HTMLAnchorElement>("[data-toc-nav] a[href^='#']")
   ).map(link => ({
     link,
-    id: decodeURIComponent(link.hash.slice(1)),
+    id: decodeHash(link.hash),
     list: link.closest<HTMLElement>(":is(.toc-side, .toc-popover) nav > ol"),
   }));
 
@@ -142,11 +106,18 @@ function initPostPage(): void {
   let lastVisible: boolean | null = null;
   let activeId: string | null = null;
   let frame = 0;
+  let sideTocHidden = sideToc?.offsetWidth === 0;
+  let fabHidden = fab ? fab.offsetWidth === 0 : false;
 
   const closePopover = () => {
     if (popover?.hidePopover && popover.matches(":popover-open")) {
       popover.hidePopover();
     }
+  };
+
+  const measureVisibility = () => {
+    sideTocHidden = sideToc?.offsetWidth === 0;
+    fabHidden = fab ? fab.offsetWidth === 0 : false;
   };
 
   function updateAll(): void {
@@ -157,8 +128,6 @@ function initPostPage(): void {
     const scrollTotal = scrollHeight - clientHeight;
     const ratio =
       scrollTotal > 0 ? Math.min(1, Math.max(0, scrollTop / scrollTotal)) : 0;
-    const sideTocHidden = sideToc?.offsetWidth === 0;
-    const fabHidden = fab ? fab.offsetWidth === 0 : false;
 
     let nextId: string | null = activeId;
     if (tocEntries.length > 0 && headings.length > 0) {
@@ -233,11 +202,16 @@ function initPostPage(): void {
     );
   };
 
+  const onResize = () => {
+    measureVisibility();
+    schedule();
+  };
+
   fabButton?.addEventListener("click", onFabClick);
   document.addEventListener("click", onDocClick);
   popover?.addEventListener("toggle", onPopoverToggle);
   window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", schedule, { passive: true });
+  window.addEventListener("resize", onResize, { passive: true });
   schedule();
 
   cleanupPost = () => {
@@ -246,7 +220,7 @@ function initPostPage(): void {
     document.removeEventListener("click", onDocClick);
     popover?.removeEventListener("toggle", onPopoverToggle);
     window.removeEventListener("scroll", schedule);
-    window.removeEventListener("resize", schedule);
+    window.removeEventListener("resize", onResize);
     cancelAnimationFrame(frame);
   };
 }

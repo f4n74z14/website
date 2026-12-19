@@ -25,8 +25,9 @@
   --nord-15: #b48ead;
 }
 
-/* Register design tokens for Tailwind v4 */
+/* Register Material 3 Expressive tonal design tokens for Tailwind v4 */
 @theme inline {
+  /* Existing semantic aliases preserved for compatibility */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
@@ -34,7 +35,22 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-app: Helvetica, Arial, sans-serif;
+
+  /* M3 Expressive surface & container hierarchy */
+  --color-surface: var(--surface);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-outline-variant: var(--outline-variant);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+
+  --font-app: "Manrope", Helvetica, Arial, sans-serif;
 
   /* Nord Palette */
   --color-nord-0: var(--nord-0);
@@ -55,33 +71,74 @@
   --color-nord-15: var(--nord-15);
 }
 
-/* Light theme values */
+/* Light theme — Nord Snow Storm mapped to M3 Expressive tonal roles */
 :root,
 [data-theme="light"] {
-  --background: var(--nord-6);
-  --foreground: var(--nord-0);
+  --surface: var(--nord-6);
+  --surface-container-low: #f5f7fa;
+  --surface-container: var(--nord-5);
+  --surface-container-high: var(--nord-4);
+  --surface-container-highest: var(--nord-4);
 
-  --accent: color-mix(in srgb, var(--nord-10) 65%, var(--nord-0) 35%);
+  --accent: color-mix(in srgb, var(--nord-10) 62%, var(--nord-0) 38%);
   --accent-foreground: var(--nord-6);
 
-  --muted: var(--nord-5);
-  --muted-foreground: var(--nord-3);
+  --primary-container: color-mix(in srgb, var(--nord-10) 15%, var(--nord-6));
+  --on-primary-container: var(--nord-0);
 
-  --border: color-mix(in srgb, var(--nord-4) 65%, var(--nord-3) 35%);
+  --secondary-container: var(--surface-container);
+  --on-secondary-container: var(--nord-0);
+
+  --outline-variant: color-mix(in srgb, var(--nord-4) 70%, var(--nord-3) 30%);
+  --error: color-mix(in srgb, var(--nord-11) 82%, var(--nord-0) 18%);
+  --on-error: var(--nord-6);
+
+  --background: var(--surface);
+  --foreground: var(--nord-0);
+  --muted: var(--surface-container);
+  --muted-foreground: var(--nord-3);
+  --border: var(--outline-variant);
+
+  --elevation-1:
+    0 1px 2px rgb(46 52 64 / 0.06), 0 1px 3px 1px rgb(46 52 64 / 0.04);
+  --elevation-2:
+    0 12px 28px -8px rgb(46 52 64 / 0.14), 0 2px 8px -2px rgb(46 52 64 / 0.06);
 }
 
-/* Dark theme values */
+/* Dark theme — Nord Polar Night mapped to M3 Expressive tonal roles */
 [data-theme="dark"] {
-  --background: var(--nord-0);
-  --foreground: var(--nord-6);
+  --surface: var(--nord-0);
+  --surface-container-low: color-mix(
+    in srgb,
+    var(--nord-0) 50%,
+    var(--nord-1) 50%
+  );
+  --surface-container: var(--nord-1);
+  --surface-container-high: var(--nord-2);
+  --surface-container-highest: var(--nord-3);
 
   --accent: var(--nord-8);
   --accent-foreground: var(--nord-0);
 
-  --muted: var(--nord-2);
-  --muted-foreground: var(--nord-4);
+  --primary-container: color-mix(in srgb, var(--nord-8) 20%, var(--nord-1) 80%);
+  --on-primary-container: var(--nord-6);
 
-  --border: color-mix(in srgb, var(--nord-3) 70%, var(--nord-4) 30%);
+  --secondary-container: var(--surface-container);
+  --on-secondary-container: var(--nord-6);
+
+  --outline-variant: color-mix(in srgb, var(--nord-3) 75%, transparent);
+  --error: var(--nord-11);
+  --on-error: var(--nord-6);
+
+  --background: var(--surface);
+  --foreground: var(--nord-6);
+  --muted: var(--surface-container);
+  --muted-foreground: var(--nord-4);
+  --border: var(--outline-variant);
+
+  --elevation-1: 0 1px 3px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
+  --elevation-2:
+    0 16px 36px -8px rgb(0 0 0 / 0.48), 0 4px 12px -4px rgb(0 0 0 / 0.28);
 }
 
 /* ==========================================
@@ -90,48 +147,54 @@
 
 :root {
   --callout-note-color-light: var(--nord-10);
-  --callout-abstract-color-light: var(--nord-15);
-  --callout-info-color-light: var(--nord-8);
-  --callout-todo-color-light: var(--nord-9);
+  --callout-abstract-color-light: var(--nord-10);
+  --callout-info-color-light: var(--nord-10);
+  --callout-todo-color-light: var(--nord-10);
+  --callout-question-color-light: var(--nord-10);
+  --callout-example-color-light: var(--nord-10);
 
   --callout-tip-color-light: var(--nord-14);
   --callout-success-color-light: var(--nord-14);
-  --callout-question-color-light: var(--nord-7);
 
   --callout-warning-color-light: var(--nord-13);
+  --callout-caution-color-light: var(--nord-13);
+
   --callout-failure-color-light: var(--nord-11);
   --callout-danger-color-light: var(--nord-11);
   --callout-bug-color-light: var(--nord-11);
-  --callout-caution-color-light: var(--callout-warning-color-light);
-  --callout-important-color-light: var(--callout-failure-color-light);
+  --callout-important-color-light: var(--nord-11);
 
-  --callout-example-color-light: var(--nord-15);
   --callout-quote-color-light: var(--nord-3);
 }
 
 .dark {
-  --callout-note-color-dark: var(--nord-9);
-  --callout-abstract-color-dark: var(--nord-15);
+  --callout-note-color-dark: var(--nord-8);
+  --callout-abstract-color-dark: var(--nord-8);
   --callout-info-color-dark: var(--nord-8);
-  --callout-todo-color-dark: var(--nord-9);
+  --callout-todo-color-dark: var(--nord-8);
+  --callout-question-color-dark: var(--nord-8);
+  --callout-example-color-dark: var(--nord-8);
 
   --callout-tip-color-dark: var(--nord-14);
   --callout-success-color-dark: var(--nord-14);
-  --callout-question-color-dark: var(--nord-7);
 
   --callout-warning-color-dark: var(--nord-13);
+  --callout-caution-color-dark: var(--nord-13);
+
   --callout-failure-color-dark: var(--nord-11);
   --callout-danger-color-dark: var(--nord-11);
   --callout-bug-color-dark: var(--nord-11);
-  --callout-caution-color-dark: var(--callout-warning-color-dark);
-  --callout-important-color-dark: var(--callout-failure-color-dark);
+  --callout-important-color-dark: var(--nord-11);
 
-  --callout-example-color-dark: var(--nord-15);
   --callout-quote-color-dark: var(--nord-4);
 }
 
 .callout {
   font-size: inherit !important;
+  border-radius: 1.25rem !important;
+  border: 1px solid var(--outline-variant) !important;
+  background-color: var(--surface-container-low) !important;
+  padding: 1rem 1.25rem !important;
 }
 
 /* Titles use the main theme foreground. */
@@ -143,13 +206,13 @@
 /* Light theme: darker semantic icons. */
 .callout-title-icon,
 .callout-fold-icon {
-  color: color-mix(in srgb, var(--rc-color-light) 50%, var(--nord-0));
+  color: color-mix(in srgb, var(--rc-color-light) 60%, var(--nord-0));
 }
 
 /* Dark theme: lighter semantic icons. */
 .dark .callout-title-icon,
 .dark .callout-fold-icon {
-  color: color-mix(in srgb, var(--rc-color-dark) 55%, var(--nord-6) 45%);
+  color: color-mix(in srgb, var(--rc-color-dark) 75%, var(--nord-6) 25%);
 }
 
 .callout-title-icon svg,
@@ -164,7 +227,7 @@
 }
 
 [data-callout="info"] {
-  --rc-color-light: var(--callout-info-color-light, var(--nord-8));
+  --rc-color-light: var(--callout-info-color-light, var(--nord-10));
   --rc-color-dark: var(--callout-info-color-dark, var(--nord-8));
 }
 
@@ -173,11 +236,7 @@
   --rc-color-dark: var(--callout-success-color-dark, var(--nord-14));
 }
 
-/* ==========================================
-    CUSTOM CALLOUT TYPES
-    ========================================== */
-
 [data-callout="custom"] {
-  --rc-color-light: var(--nord-15);
-  --rc-color-dark: var(--nord-15);
+  --rc-color-light: var(--nord-10);
+  --rc-color-dark: var(--nord-8);
 }

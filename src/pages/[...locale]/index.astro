@@ -26,13 +26,16 @@ const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
     id="main-content"
     data-layout="index"
     data-backurl={homePath}
-    class="app-layout my-1"
+    class="app-layout py-6 sm:py-8"
   >
-    <section id="hero" class="border-border border-b pt-8 pb-6">
-      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
+    <section
+      id="hero"
+      class="bg-surface-container-low rounded-[32px] p-6 sm:p-10"
+    >
+      <h1 class="text-foreground text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
         {t.home.heroTitle}
       </h1>
-      <div class="space-y-4">
+      <div class="text-muted-foreground mt-5 max-w-prose space-y-4 text-base leading-relaxed sm:text-lg">
         {t.home.heroParagraphs.map(paragraph => (
           <p>{paragraph}</p>
         ))}
@@ -40,39 +43,38 @@ const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
     </section>
 
     {featuredPosts.length > 0 && (
-      <section
-        id="featured"
-        class:list={[
-          "pt-12 pb-6",
-          { "border-border border-b": recentPosts.length > 0 },
-        ]}
-      >
-        <h2 class="text-2xl font-semibold tracking-wide">{t.home.featured}</h2>
-        <ul>
-          {featuredPosts.map(data => (
-            <Card variant="h3" {...data} />
+      <section id="featured" class="pt-10 pb-2">
+        <h2 class="text-foreground mb-4 text-xl font-bold tracking-tight sm:text-2xl">
+          {t.home.featured}
+        </h2>
+        <ul class="space-y-3.5">
+          {featuredPosts.map((data, index) => (
+            <Card variant="h3" {index} {...data} />
           ))}
         </ul>
       </section>
     )}
 
     {recentPosts.length > 0 && (
-      <section id="recent-posts" class="pt-12 pb-6">
-        <h2 class="text-2xl font-semibold tracking-wide">
+      <section id="recent-posts" class="pt-10 pb-2">
+        <h2 class="text-foreground mb-4 text-xl font-bold tracking-tight sm:text-2xl">
           {t.home.recentPosts}
         </h2>
-        <ul>
-          {recentPosts.slice(0, postsConfig.perIndex).map(data => (
-            <Card variant="h3" {...data} />
+        <ul class="space-y-3.5">
+          {recentPosts.slice(0, postsConfig.perIndex).map((data, index) => (
+            <Card variant="h3" index={featuredPosts.length + index} {...data} />
           ))}
         </ul>
       </section>
     )}
 
-    <div class="my-8 text-center">
-      <LinkButton href={getRelativeLocaleUrl(locale, "posts")}>
+    <div class="mt-10 mb-4 text-center">
+      <LinkButton
+        href={getRelativeLocaleUrl(locale, "posts")}
+        class="bg-accent text-accent-foreground rounded-full px-6 py-3 text-sm font-semibold transition-[filter,transform] duration-200 ease-[var(--ease-out-expo)] hover:brightness-105 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+      >
         {t.home.allPosts}
-        <IconArrowRight class="arrow-icon group-hover:translate-x-0.5 rtl:-rotate-180" />
+        <IconArrowRight class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180" />
       </LinkButton>
     </div>
   </main>
