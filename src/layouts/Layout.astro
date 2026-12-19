@@ -1,6 +1,12 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
+import {
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  buildOgImageAlt,
+  formatOgLocale,
+} from "@/utils/ogHelpers";
 import { getAssetPath } from "@/utils/withBase";
 import { DEFAULT_LOCALE, LOCALES, getI18n, type Locale } from "@/i18n";
 import { switchLocalePath } from "@/utils/localeUrl";
@@ -36,6 +42,12 @@ const {
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
+const isGeneratedOgPng = socialImageURL.pathname.endsWith(".png");
+const ogImageAlt = buildOgImageAlt(title, description);
+const ogLocale = formatOgLocale(locale);
+const alternateOgLocales = LOCALES.filter(loc => loc !== locale).map(
+  formatOgLocale
+);
 const baseSite = Astro.site ?? Astro.url;
 const alternateLinks = LOCALES.map(loc => {
   const path =
@@ -82,15 +94,30 @@ const defaultAlt =
 
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
-    <meta property="og:locale" content={locale} />
+    <meta property="og:locale" content={ogLocale} />
+    {alternateOgLocales.map(altOgLocale => (
+      <meta property="og:locale:alternate" content={altOgLocale} />
+    ))}
     <meta property="og:site_name" content={t.site.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={socialImageURL} />
+    {isGeneratedOgPng && (
+      <>
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content={String(OG_IMAGE_WIDTH)} />
+        <meta property="og:image:height" content={String(OG_IMAGE_HEIGHT)} />
+      </>
+    )}
+    <meta property="og:image:alt" content={ogImageAlt} />
 
     <!-- Twitter / X -->
-    <meta property="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImageURL} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <!-- Filled at runtime by theme.ts to match the current background colour -->
     <meta name="theme-color" content="" />
