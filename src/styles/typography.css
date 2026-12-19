@@ -250,19 +250,36 @@
       @apply border-outline-variant;
     }
 
+    /* drop-shadow follows the alpha contour of transparent images and rounded corners of opaque ones. */
     img {
-      @apply border-outline-variant mx-auto rounded-2xl border;
+      @apply mx-auto rounded-2xl;
+      filter: var(--image-drop-shadow);
     }
 
     img[role="button"] {
-      @apply cursor-zoom-in transition-transform duration-200 motion-reduce:transition-none;
+      @apply cursor-zoom-in;
+      transition:
+        transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+        filter var(--duration-effects-default) var(--spring-effects-default);
 
-      &:hover {
-        @apply scale-[1.005] motion-reduce:scale-100;
+      @media (hover: hover) {
+        &:hover {
+          transform: scale(1.008);
+          filter: var(--image-drop-shadow-hover);
+        }
       }
 
       &:focus-visible {
         @apply outline-accent outline-2 outline-offset-2 outline-solid;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      img[role="button"] {
+        transition: none !important;
+      }
+      img[role="button"]:hover {
+        transform: none !important;
       }
     }
 

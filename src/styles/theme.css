@@ -103,6 +103,10 @@
     0 1px 2px rgb(46 52 64 / 0.06), 0 1px 3px 1px rgb(46 52 64 / 0.04);
   --elevation-2:
     0 12px 28px -8px rgb(46 52 64 / 0.14), 0 2px 8px -2px rgb(46 52 64 / 0.06);
+  --image-drop-shadow: drop-shadow(0 6px 14px rgb(46 52 64 / 0.16))
+    drop-shadow(0 1px 4px rgb(46 52 64 / 0.1));
+  --image-drop-shadow-hover: drop-shadow(0 10px 22px rgb(46 52 64 / 0.2))
+    drop-shadow(0 2px 6px rgb(46 52 64 / 0.12));
 }
 
 /* Dark theme — Nord Polar Night mapped to M3 Expressive tonal roles */
@@ -139,6 +143,10 @@
   --elevation-1: 0 1px 3px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
   --elevation-2:
     0 16px 36px -8px rgb(0 0 0 / 0.48), 0 4px 12px -4px rgb(0 0 0 / 0.28);
+  --image-drop-shadow: drop-shadow(0 8px 20px rgb(0 0 0 / 0.42))
+    drop-shadow(0 2px 6px rgb(0 0 0 / 0.28));
+  --image-drop-shadow-hover: drop-shadow(0 12px 26px rgb(0 0 0 / 0.5))
+    drop-shadow(0 3px 8px rgb(0 0 0 / 0.34));
 }
 
 /* ==========================================

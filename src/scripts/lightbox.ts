@@ -107,7 +107,7 @@ export function initLightbox(
     image.src = src;
     image.alt = "";
     image.className =
-      "max-h-[90dvh] max-w-[90dvw] cursor-default object-contain transition-transform duration-100 ease-out motion-reduce:transition-none data-[zoom=drag]:cursor-grabbing data-[zoom=drag]:transition-none data-[zoom=in]:cursor-grab";
+      "max-h-[90dvh] max-w-[90dvw] cursor-default object-contain drop-shadow-[0_14px_32px_rgb(0_0_0/0.52)] transition-transform duration-100 ease-out motion-reduce:transition-none data-[zoom=drag]:cursor-grabbing data-[zoom=drag]:transition-none data-[zoom=in]:cursor-grab";
 
     frame.appendChild(image);
     dialog.append(closeButton, frame);
