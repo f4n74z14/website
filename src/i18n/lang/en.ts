@@ -40,6 +40,7 @@ export default {
     ],
     featured: "Featured",
     recentPosts: "Recent Posts",
+    readPosts: "Read posts",
     allPosts: "All Posts",
   },
   footer: {

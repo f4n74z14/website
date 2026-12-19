@@ -32,6 +32,7 @@ export interface UIStrings {
   home: {
     heroTitle: string;
     heroParagraphs: string[];
+    readPosts: string;
     featured: string;
     recentPosts: string;
     allPosts: string;

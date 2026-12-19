@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import config from "@/config";
 import { getContentLocale, getLocaleParam, useTranslations } from "@/i18n";
+import { formatLocalizedDate } from "@/utils/date";
 import { getPostSlug } from "@/utils/getPostPaths";
 import { postFilter } from "@/utils/postFilter";
 import { renderOgCard } from "@/utils/generateOgImage";
@@ -33,11 +34,23 @@ export const GET: APIRoute = async ({ props }) => {
   }
 
   const t = useTranslations(props.locale);
+  const { title, description, author, pubDatetime, modDatetime, timezone } =
+    props.post.data;
+  const dateSource =
+    modDatetime && modDatetime > pubDatetime ? modDatetime : pubDatetime;
+  const { formatted } = formatLocalizedDate(
+    dateSource,
+    props.locale,
+    timezone,
+    config.site.timezone
+  );
 
   return renderOgCard({
-    title: props.post.data.title,
-    titleSize: 60,
-    footerLeft: props.post.data.author,
-    footerRight: t.site.title,
+    eyebrow: t.site.title,
+    title,
+    description,
+    titleSize: 58,
+    footerLeft: `${author} · ${formatted}`,
+    footerRight: new URL(config.site.url).hostname,
   });
 };

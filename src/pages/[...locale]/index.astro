@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import IconArrowNarrowUp from "@/assets/icons/IconArrowNarrowUp.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
 import Card from "@/components/Card.astro";
@@ -19,6 +20,8 @@ const sortedPosts = getLocalePosts(await getCollection("posts"), locale);
 const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
 const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
+const firstPostsAnchor =
+  featuredPosts.length > 0 ? "#featured" : "#recent-posts";
 ---
 
 <Layout>
@@ -26,24 +29,51 @@ const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
     id="main-content"
     data-layout="index"
     data-backurl={homePath}
-    class="app-layout py-6 sm:py-8"
+    class="app-layout py-5 sm:py-7"
   >
     <section
       id="hero"
-      class="bg-surface-container-low rounded-[32px] p-6 sm:p-10"
+      class="bg-surface-container-low rounded-[32px] p-6 sm:p-9"
     >
       <h1 class="text-foreground text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
         {t.home.heroTitle}
       </h1>
-      <div class="text-muted-foreground mt-5 max-w-prose space-y-4 text-base leading-relaxed sm:text-lg">
+      <div class="text-muted-foreground mt-4 max-w-prose space-y-3 text-base leading-relaxed sm:text-lg">
         {t.home.heroParagraphs.map(paragraph => (
           <p>{paragraph}</p>
         ))}
       </div>
+
+      {sortedPosts.length > 0 && (
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <a
+            href={firstPostsAnchor}
+            class="group bg-accent text-accent-foreground inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-[filter,transform] duration-200 ease-[var(--ease-out-expo)] hover:brightness-105 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+          >
+            <span>{t.home.readPosts}</span>
+            <IconArrowNarrowUp
+              aria-hidden="true"
+              class="size-4 rotate-180 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+            />
+          </a>
+          <LinkButton
+            href={getRelativeLocaleUrl(locale, "posts")}
+            class="bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap active:scale-[0.97] motion-reduce:active:scale-100"
+          >
+            <span>
+              {t.home.allPosts}
+              <span class="ms-1 font-mono text-xs opacity-75">
+                ({sortedPosts.length})
+              </span>
+            </span>
+            <IconArrowRight class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180" />
+          </LinkButton>
+        </div>
+      )}
     </section>
 
     {featuredPosts.length > 0 && (
-      <section id="featured" class="pt-10 pb-2">
+      <section id="featured" class="pt-8 pb-2">
         <h2 class="text-foreground mb-4 text-xl font-bold tracking-tight sm:text-2xl">
           {t.home.featured}
         </h2>
@@ -56,7 +86,7 @@ const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
     )}
 
     {recentPosts.length > 0 && (
-      <section id="recent-posts" class="pt-10 pb-2">
+      <section id="recent-posts" class="pt-8 pb-2">
         <h2 class="text-foreground mb-4 text-xl font-bold tracking-tight sm:text-2xl">
           {t.home.recentPosts}
         </h2>
@@ -68,10 +98,10 @@ const homePath = getRelativeLocaleUrl(locale, "") || getAssetPath("");
       </section>
     )}
 
-    <div class="mt-10 mb-4 text-center">
+    <div class="mt-9 mb-4 text-center">
       <LinkButton
         href={getRelativeLocaleUrl(locale, "posts")}
-        class="bg-accent text-accent-foreground rounded-full px-6 py-3 text-sm font-semibold transition-[filter,transform] duration-200 ease-[var(--ease-out-expo)] hover:brightness-105 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+        class="bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container rounded-full px-6 py-3 text-sm font-semibold transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
         {t.home.allPosts}
         <IconArrowRight class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180" />

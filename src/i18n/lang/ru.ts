@@ -40,6 +40,7 @@ export default {
     ],
     featured: "Горячее",
     recentPosts: "Недавнее",
+    readPosts: "Читать посты",
     allPosts: "Все посты",
   },
   footer: {
