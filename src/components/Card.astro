@@ -30,7 +30,7 @@ const { title, description, ...props } = data;
         aria-hidden="true"
         class="post-card-arrow-wrap bg-surface-container text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[16px]"
       >
-        <IconArrowRight class="post-card-arrow size-4 rtl:-rotate-180" />
+        <IconArrowRight class="size-4 rtl:-rotate-180" />
       </span>
     </div>
     <Datetime {...props} class="mt-1.5" />
@@ -60,10 +60,6 @@ const { title, description, ...props } = data;
       border-radius var(--duration-shape) var(--ease-emphasized),
       transform var(--duration-spatial-fast) var(--spring-spatial-fast);
   }
-  .post-card-arrow {
-    transition: transform var(--duration-spatial-fast)
-      var(--spring-spatial-fast);
-  }
 
   @media (hover: hover) {
     .post-card:hover {
@@ -80,12 +76,6 @@ const { title, description, ...props } = data;
       color: var(--on-primary-container);
       border-radius: 10px;
       transform: scale(1.06);
-    }
-    .post-card:hover .post-card-arrow {
-      transform: translateX(2px);
-    }
-    [dir="rtl"] .post-card:hover .post-card-arrow {
-      transform: translateX(-2px) rotate(-180deg);
     }
   }
 
@@ -115,8 +105,7 @@ const { title, description, ...props } = data;
   @media (prefers-reduced-motion: reduce) {
     .post-card,
     .post-card-title,
-    .post-card-arrow-wrap,
-    .post-card-arrow {
+    .post-card-arrow-wrap {
       transition: none !important;
       transform: none !important;
     }

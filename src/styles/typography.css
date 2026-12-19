@@ -348,7 +348,7 @@
     }
 
     pre {
-      @apply focus-visible:outline-accent rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
+      @apply focus-visible:outline-accent rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
     }
   }
 
@@ -368,7 +368,6 @@
   .astro-code {
     --code-bg: var(--nord-0);
     --code-header-bg: #262c36;
-    --code-border: rgb(46 52 64 / 0.12);
     --code-divider: rgb(216 222 233 / 0.08);
     --code-label: #98a6bf;
     --code-diff-add-bg: rgb(163 190 140 / 0.13);
@@ -384,8 +383,8 @@
     margin-block: 1.5rem;
     padding: 0;
     overflow: hidden;
-    border-radius: 1.5rem;
-    border: 1px solid var(--code-border);
+    border: none;
+    border-radius: 1.75rem;
     background-color: var(--code-bg);
     box-shadow: var(--elevation-1);
     color: var(--shiki-light);
@@ -404,7 +403,6 @@
   html[data-theme="dark"] .astro-code {
     --code-bg: #252a34;
     --code-header-bg: #1f242d;
-    --code-border: var(--outline-variant);
     color: var(--shiki-dark);
 
     code span {
