@@ -19,8 +19,12 @@ import {
 } from "@/utils/client";
 import {
   buildWavePath,
+  getSeekPhaseOffset,
   getThumbGapMetrics,
   getWaveStrokeWidth,
+  type SeekMode,
+  type SeekSpringState,
+  stepSeekProgress,
   stepWaveMorph,
   WAVE_AMPLITUDE,
 } from "@/utils/musicWave";
@@ -124,13 +128,19 @@ function createMusicPlayer(
   let pendingResumeTime = 0;
   let shouldAutoPlay = false;
   let isScrubbing = false;
+  let scrubInputsInGesture = 0;
+  let hasPendingInputSeek = false;
 
   let lastCurrentText = "0:00";
   let lastDurationText = "0:00";
   let currentPercentage = 0;
+  let seekTargetPercentage = 0;
+  let seekState: SeekSpringState = { position: 0, velocity: 0 };
+  let seekMode: SeekMode = "track";
+  let seekSettled = true;
   let waveState = { morph: 0, velocity: 0, phase: 0 };
-  let waveRaf = 0;
-  let lastWaveTs = 0;
+  let animRaf = 0;
+  let lastAnimTs = 0;
   let lastProgressDisabled: boolean | null = null;
   let lastState = "";
 
@@ -218,7 +228,7 @@ function createMusicPlayer(
     );
     playButton.title = hasError ? strings.serverUnavailable : "";
     playButton.setAttribute("aria-busy", String(isLoading));
-    syncWavePlayback();
+    syncPlayerMotion();
   };
 
   const setBuffering = (value: boolean) => {
@@ -262,59 +272,17 @@ function createMusicPlayer(
     }
   };
 
-  const stopWaveAnimation = () => {
-    if (waveRaf) {
-      cancelAnimationFrame(waveRaf);
-      waveRaf = 0;
+  const stopMotionLoop = () => {
+    if (animRaf) {
+      cancelAnimationFrame(animRaf);
+      animRaf = 0;
     }
-    lastWaveTs = 0;
+    lastAnimTs = 0;
   };
 
   const getWaveTarget = (): 0 | 1 => (lastState === "playing" ? 1 : 0);
 
-  const stepWave = (ts: number) => {
-    waveRaf = 0;
-    if (prefersReducedMotion() || document.hidden) {
-      waveState = { morph: 0, velocity: 0, phase: waveState.phase };
-      renderSeekGeometry();
-      return;
-    }
-    const target = getWaveTarget();
-    const dt = lastWaveTs ? Math.min(0.1, (ts - lastWaveTs) / 1000) : 0;
-    lastWaveTs = ts;
-
-    const next = stepWaveMorph(waveState, target, dt);
-    waveState = next.state;
-    renderSeekGeometry();
-
-    if (!next.settled) {
-      waveRaf = requestAnimationFrame(stepWave);
-    } else {
-      lastWaveTs = 0;
-    }
-  };
-
-  const syncWavePlayback = () => {
-    if (prefersReducedMotion() || document.hidden) {
-      stopWaveAnimation();
-      waveState = { morph: 0, velocity: 0, phase: waveState.phase };
-      renderSeekGeometry();
-      return;
-    }
-
-    renderSeekGeometry();
-    const target = getWaveTarget();
-    if (target === 1 || waveState.morph > 0) {
-      if (!waveRaf) {
-        lastWaveTs = 0;
-        waveRaf = requestAnimationFrame(stepWave);
-      }
-    } else {
-      stopWaveAnimation();
-    }
-  };
-
-  const syncSeekUI = (
+  const applySeekVisuals = (
     percentage: number,
     timeSeconds: number,
     syncValue = true
@@ -328,15 +296,171 @@ function createMusicPlayer(
     setTimeText(currentLabel, formatTime(timeSeconds), false);
   };
 
+  const setSeekingFlag = (active: boolean) => {
+    if (active) {
+      progress.dataset.seeking = "true";
+    } else {
+      delete progress.dataset.seeking;
+    }
+  };
+
+  const getDisplayTime = (duration: number | null): number => {
+    if (duration === null) return 0;
+    if (seekMode === "track" && seekSettled && !isScrubbing) {
+      return audio.currentTime;
+    }
+    return computeSeekTime(seekState.position, duration);
+  };
+
+  const snapSeekTo = (percentage: number, timeSeconds: number) => {
+    const clamped = clamp(percentage, 0, 100);
+    seekTargetPercentage = clamped;
+    seekState = { position: clamped, velocity: 0 };
+    seekMode = "track";
+    seekSettled = true;
+    setSeekingFlag(false);
+    applySeekVisuals(clamped, timeSeconds, true);
+  };
+
+  const stepPlayerMotion = (ts: number) => {
+    animRaf = 0;
+    const duration = getValidDuration();
+
+    if (prefersReducedMotion() || document.hidden) {
+      waveState = { morph: 0, velocity: 0, phase: waveState.phase };
+      const fallbackPct =
+        duration !== null && !isScrubbing && !audio.seeking
+          ? computeProgressPercent(audio.currentTime, duration)
+          : seekTargetPercentage;
+      const fallbackTime =
+        duration !== null ? computeSeekTime(fallbackPct, duration) : 0;
+      snapSeekTo(fallbackPct, fallbackTime);
+      return;
+    }
+
+    const dt = lastAnimTs ? Math.min(0.1, (ts - lastAnimTs) / 1000) : 0;
+    lastAnimTs = ts;
+
+    if (
+      lastState === "playing" &&
+      !isScrubbing &&
+      !audio.seeking &&
+      !hasPendingInputSeek &&
+      duration !== null
+    ) {
+      seekTargetPercentage = computeProgressPercent(
+        audio.currentTime,
+        duration
+      );
+    }
+
+    const seekRes = stepSeekProgress(
+      seekState,
+      seekTargetPercentage,
+      dt,
+      seekMode
+    );
+    seekState = seekRes.state;
+    seekSettled = seekRes.settled;
+
+    if (seekSettled && !isScrubbing) {
+      seekMode = "track";
+      setSeekingFlag(false);
+    } else {
+      setSeekingFlag(isScrubbing || seekMode !== "track");
+    }
+
+    const waveTarget = getWaveTarget();
+    const waveRes = stepWaveMorph(waveState, waveTarget, dt);
+    const waveInfluence = Math.min(1, waveRes.state.morph);
+    const phase =
+      (waveRes.state.phase +
+        getSeekPhaseOffset(seekState.velocity, dt) * waveInfluence +
+        Math.PI * 2) %
+      (Math.PI * 2);
+    waveState = { ...waveRes.state, phase };
+
+    applySeekVisuals(seekState.position, getDisplayTime(duration), true);
+
+    const needsMoreFrames =
+      lastState === "playing" || !waveRes.settled || !seekSettled;
+    if (needsMoreFrames) {
+      animRaf = requestAnimationFrame(stepPlayerMotion);
+    } else {
+      lastAnimTs = 0;
+    }
+  };
+
+  function syncPlayerMotion() {
+    if (prefersReducedMotion() || document.hidden) {
+      stopMotionLoop();
+      waveState = { morph: 0, velocity: 0, phase: waveState.phase };
+      const duration = getValidDuration();
+      const time =
+        duration !== null ? computeSeekTime(seekTargetPercentage, duration) : 0;
+      snapSeekTo(seekTargetPercentage, time);
+      return;
+    }
+
+    renderSeekGeometry();
+    const waveTarget = getWaveTarget();
+    if (waveTarget === 1 || waveState.morph > 0 || !seekSettled) {
+      if (!animRaf) {
+        lastAnimTs = 0;
+        animRaf = requestAnimationFrame(stepPlayerMotion);
+      }
+    } else {
+      stopMotionLoop();
+    }
+  }
+
+  const setSeekTarget = (percentage: number, mode: SeekMode) => {
+    const clamped = clamp(percentage, 0, 100);
+    seekTargetPercentage = clamped;
+    seekMode = mode;
+    const duration = getValidDuration();
+
+    if (prefersReducedMotion() || document.hidden) {
+      const time = duration !== null ? computeSeekTime(clamped, duration) : 0;
+      snapSeekTo(clamped, time);
+      return;
+    }
+
+    seekSettled =
+      Math.abs(clamped - seekState.position) < 0.02 &&
+      Math.abs(seekState.velocity) < 0.15;
+    if (seekSettled && !isScrubbing) {
+      seekMode = "track";
+      setSeekingFlag(false);
+      applySeekVisuals(clamped, getDisplayTime(duration), true);
+    } else {
+      setSeekingFlag(isScrubbing || mode !== "track");
+      syncPlayerMotion();
+    }
+  };
+
   if (seekContainer && typeof ResizeObserver !== "undefined") {
     new ResizeObserver(renderSeekGeometry).observe(seekContainer);
   }
-  document.addEventListener("visibilitychange", syncWavePlayback);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !isScrubbing && !audio.seeking) {
+      const duration = getValidDuration();
+      if (duration !== null) {
+        snapSeekTo(
+          computeProgressPercent(audio.currentTime, duration),
+          audio.currentTime
+        );
+      }
+    }
+    syncPlayerMotion();
+  });
 
   const resetProgressUI = () => {
     isScrubbing = false;
+    scrubInputsInGesture = 0;
+    hasPendingInputSeek = false;
     setProgressDisabled(true);
-    syncSeekUI(0, 0);
+    snapSeekTo(0, 0);
     setTimeText(durationLabel, "0:00", true);
   };
 
@@ -482,53 +606,74 @@ function createMusicPlayer(
       setTimeText(durationLabel, formatTime(duration), true);
     }
 
-    if (isScrubbing || audio.seeking) return;
+    if (isScrubbing || audio.seeking || hasPendingInputSeek) return;
 
     const percentage =
       duration !== null
         ? computeProgressPercent(audio.currentTime, duration)
         : 0;
-    syncSeekUI(percentage, audio.currentTime);
-  }
-
-  function previewSeek(): number | null {
-    const duration = getValidDuration();
-    if (duration === null) return null;
-    const percentage = clamp(Number(progress.value), 0, 100);
-    const time = computeSeekTime(percentage, duration);
-    syncSeekUI(percentage, time, false);
-    return time;
-  }
-
-  function commitSeek(): void {
-    const time = previewSeek();
-    if (time !== null) {
-      audio.currentTime = time;
-    }
+    const mode: SeekMode =
+      seekMode === "jump" && !seekSettled ? "jump" : "track";
+    setSeekTarget(percentage, mode);
   }
 
   function cancelScrub(): void {
     if (!isScrubbing) return;
     isScrubbing = false;
-    updateProgress();
+    scrubInputsInGesture = 0;
+    if (hasPendingInputSeek) {
+      hasPendingInputSeek = false;
+      const duration = getValidDuration();
+      if (duration !== null) {
+        audio.currentTime = computeSeekTime(seekTargetPercentage, duration);
+        setSeekTarget(seekTargetPercentage, "jump");
+      }
+    } else {
+      updateProgress();
+    }
   }
 
   progress.addEventListener("pointerdown", () => {
-    if (!progress.disabled) {
-      isScrubbing = true;
-    }
+    if (progress.disabled) return;
+    isScrubbing = true;
+    scrubInputsInGesture = 0;
+    hasPendingInputSeek = false;
   });
 
   progress.addEventListener("input", () => {
-    const time = previewSeek();
-    if (!isScrubbing && time !== null) {
+    const duration = getValidDuration();
+    if (duration === null) return;
+    const percentage = clamp(Number(progress.value), 0, 100);
+    const time = computeSeekTime(percentage, duration);
+
+    if (isScrubbing) {
+      scrubInputsInGesture += 1;
+      hasPendingInputSeek = true;
+      const mode: SeekMode = scrubInputsInGesture >= 2 ? "scrub" : "jump";
+      setSeekTarget(percentage, mode);
+    } else {
+      hasPendingInputSeek = false;
       audio.currentTime = time;
+      setSeekTarget(percentage, "jump");
+    }
+
+    if (!prefersReducedMotion() && !document.hidden) {
+      progress.value = String(seekState.position);
     }
   });
 
   progress.addEventListener("change", () => {
+    const targetPct = hasPendingInputSeek
+      ? seekTargetPercentage
+      : clamp(Number(progress.value), 0, 100);
+    hasPendingInputSeek = false;
     isScrubbing = false;
-    commitSeek();
+    scrubInputsInGesture = 0;
+
+    const duration = getValidDuration();
+    if (duration === null) return;
+    audio.currentTime = computeSeekTime(targetPct, duration);
+    setSeekTarget(targetPct, "jump");
   });
 
   progress.addEventListener("pointercancel", cancelScrub);
@@ -544,11 +689,16 @@ function createMusicPlayer(
       return;
     }
 
+    const baseTime =
+      audio.seeking || (!seekSettled && seekMode === "jump")
+        ? computeSeekTime(seekTargetPercentage, duration)
+        : audio.currentTime;
+
     let targetTime: number | null = null;
     if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-      targetTime = clamp(audio.currentTime - 5, 0, duration);
+      targetTime = clamp(baseTime - 5, 0, duration);
     } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-      targetTime = clamp(audio.currentTime + 5, 0, duration);
+      targetTime = clamp(baseTime + 5, 0, duration);
     } else if (event.key === "Home") {
       targetTime = 0;
     } else if (event.key === "End") {
@@ -558,8 +708,10 @@ function createMusicPlayer(
     if (targetTime === null) return;
     event.preventDefault();
     isScrubbing = false;
+    hasPendingInputSeek = false;
+    scrubInputsInGesture = 0;
     audio.currentTime = targetTime;
-    syncSeekUI(computeProgressPercent(targetTime, duration), targetTime);
+    setSeekTarget(computeProgressPercent(targetTime, duration), "jump");
   });
 
   async function playAudio(): Promise<void> {
@@ -652,16 +804,23 @@ function createMusicPlayer(
 
   audio.addEventListener("loadedmetadata", () => {
     clearWatchdog();
-    if (
+    const resumed =
       pendingResumeTime > 0 &&
       Number.isFinite(audio.duration) &&
-      pendingResumeTime < audio.duration
-    ) {
+      pendingResumeTime < audio.duration;
+    if (resumed) {
       audio.currentTime = pendingResumeTime;
     }
     pendingResumeTime = 0;
     if (activeStreamServer) {
       serverPool.markSuccess(activeStreamServer);
+    }
+    const duration = getValidDuration();
+    if (resumed && duration !== null) {
+      snapSeekTo(
+        computeProgressPercent(audio.currentTime, duration),
+        audio.currentTime
+      );
     }
     updateProgress();
   });
@@ -697,7 +856,7 @@ function createMusicPlayer(
   });
   audio.addEventListener("ended", () => {
     audio.currentTime = 0;
-    updateProgress();
+    setSeekTarget(0, "jump");
     updatePlayerUI();
   });
 

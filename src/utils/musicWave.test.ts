@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import {
   buildWavePath,
   FLAT_STROKE_WIDTH,
+  getSeekPhaseOffset,
   getThumbGapMetrics,
   getWaveStrokeWidth,
+  stepSeekProgress,
   stepWaveMorph,
   WAVE_STROKE_WIDTH,
 } from "./musicWave";
@@ -119,4 +121,101 @@ test("getThumbGapMetrics keeps symmetrical gaps around the thumb center across 0
   const end = getThumbGapMetrics(200, 100);
   assert.equal(end.inactiveWidth, 0);
   assert.ok(end.activeWidth > 180 && end.activeWidth < 200);
+});
+
+test("stepSeekProgress animates jumps with expressive spring inertia and settles cleanly", () => {
+  let state = { position: 10, velocity: 0 };
+  let peak = 10;
+  let settledAt = -1;
+
+  for (let i = 0; i < 90; i++) {
+    const res = stepSeekProgress(state, 70, 1 / 60, "jump");
+    state = res.state;
+    if (state.position > peak) peak = state.position;
+    if (res.settled) {
+      settledAt = i;
+      break;
+    }
+  }
+
+  assert.ok(
+    peak > 70 && peak <= 74,
+    `expected slight spring overshoot, got ${peak}`
+  );
+  assert.ok(
+    settledAt > 5 && settledAt < 60,
+    `expected natural settle window, got ${settledAt}`
+  );
+  assert.equal(state.position, 70);
+  assert.equal(state.velocity, 0);
+});
+
+test("stepSeekProgress tracks cursor faster in scrub mode and clamps boundaries at 0% and 100%", () => {
+  let scrubState = { position: 20, velocity: 0 };
+  const afterFiveFrames = (() => {
+    for (let i = 0; i < 5; i++) {
+      scrubState = stepSeekProgress(scrubState, 60, 1 / 60, "scrub").state;
+    }
+    return scrubState.position;
+  })();
+
+  let jumpState = { position: 20, velocity: 0 };
+  for (let i = 0; i < 5; i++) {
+    jumpState = stepSeekProgress(jumpState, 60, 1 / 60, "jump").state;
+  }
+  assert.ok(afterFiveFrames > jumpState.position);
+
+  let upper = { position: 85, velocity: 0 };
+  for (let i = 0; i < 60; i++) {
+    const res = stepSeekProgress(upper, 140, 1 / 60, "jump");
+    upper = res.state;
+    assert.ok(upper.position >= 0 && upper.position <= 100);
+  }
+  assert.equal(upper.position, 100);
+  assert.equal(upper.velocity, 0);
+
+  let lower = { position: 15, velocity: 0 };
+  for (let i = 0; i < 60; i++) {
+    const res = stepSeekProgress(lower, -25, 1 / 60, "jump");
+    lower = res.state;
+    assert.ok(lower.position >= 0 && lower.position <= 100);
+  }
+  assert.equal(lower.position, 0);
+  assert.equal(lower.velocity, 0);
+});
+
+test("stepSeekProgress handles zero dt and non-finite inputs safely", () => {
+  const unresolved = stepSeekProgress(
+    { position: 10, velocity: 0 },
+    50,
+    0,
+    "jump"
+  );
+  assert.equal(unresolved.settled, false);
+  assert.equal(unresolved.state.position, 10);
+
+  const invalid = stepSeekProgress(
+    { position: Number.NaN, velocity: Number.POSITIVE_INFINITY },
+    Number.NaN,
+    Number.NaN,
+    "track"
+  );
+  assert.equal(invalid.state.position, 0);
+  assert.equal(invalid.state.velocity, 0);
+  assert.equal(invalid.settled, true);
+});
+
+test("getSeekPhaseOffset returns signed bounded phase impulse proportional to seek velocity", () => {
+  assert.equal(getSeekPhaseOffset(0, 1 / 60), 0);
+  assert.equal(getSeekPhaseOffset(100, 0), 0);
+  assert.equal(getSeekPhaseOffset(Number.NaN, 1 / 60), 0);
+
+  const forward = getSeekPhaseOffset(80, 1 / 60);
+  const backward = getSeekPhaseOffset(-80, 1 / 60);
+  assert.ok(forward > 0 && backward < 0);
+  assert.equal(forward, -backward);
+
+  // Extremely large velocity is clamped safely.
+  const huge = getSeekPhaseOffset(50000, 1 / 60);
+  assert.ok(huge <= Math.PI * 3 * (1 / 60) + 1e-9);
 });

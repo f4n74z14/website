@@ -575,7 +575,10 @@ const { t } = getI18n(Astro.currentLocale);
   .music-range:hover:not(:disabled)::-webkit-slider-thumb {
     transform: scaleY(1.15);
   }
-  .music-range:active:not(:disabled)::-webkit-slider-thumb {
+  .music-range:active:not(:disabled)::-webkit-slider-thumb,
+  .music-progress-range[data-seeking="true"]:not(
+      :disabled
+    )::-webkit-slider-thumb {
     transform: scaleX(0.85) scaleY(1.22);
   }
 
@@ -592,7 +595,8 @@ const { t } = getI18n(Astro.currentLocale);
   .music-range:hover:not(:disabled)::-moz-range-thumb {
     transform: scaleY(1.15);
   }
-  .music-range:active:not(:disabled)::-moz-range-thumb {
+  .music-range:active:not(:disabled)::-moz-range-thumb,
+  .music-progress-range[data-seeking="true"]:not(:disabled)::-moz-range-thumb {
     transform: scaleX(0.85) scaleY(1.22);
   }
 
@@ -683,8 +687,14 @@ const { t } = getI18n(Astro.currentLocale);
     .music-icon-button:active:not(:disabled),
     .music-range:hover:not(:disabled)::-webkit-slider-thumb,
     .music-range:active:not(:disabled)::-webkit-slider-thumb,
+    .music-progress-range[data-seeking="true"]:not(
+        :disabled
+      )::-webkit-slider-thumb,
     .music-range:hover:not(:disabled)::-moz-range-thumb,
-    .music-range:active:not(:disabled)::-moz-range-thumb {
+    .music-range:active:not(:disabled)::-moz-range-thumb,
+    .music-progress-range[data-seeking="true"]:not(
+        :disabled
+      )::-moz-range-thumb {
       transform: none;
     }
     .music-icon-button:active:not(:disabled) {

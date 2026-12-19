@@ -189,3 +189,103 @@ export function getThumbGapMetrics(
 
   return { activeWidth, inactiveLeft, inactiveWidth };
 }
+
+export type SeekMode = "track" | "scrub" | "jump";
+
+export type SeekSpringState = {
+  /** Current rendered progress percentage in [0, 100]. */
+  position: number;
+  /** Current velocity in percentage points per second. */
+  velocity: number;
+};
+
+const SEEK_SPRING_CONFIG: Record<
+  SeekMode,
+  { stiffness: number; damping: number }
+> = {
+  // Subtle underdamped spring for tactile click-to-seek and keyboard steps.
+  jump: { stiffness: 280, damping: 25 },
+  // Near-critically damped tight tracking while pointer actively drags.
+  scrub: { stiffness: 850, damping: 56 },
+  // Critically damped micro-smoothing for continuous 60fps playback updates.
+  track: { stiffness: 520, damping: 46 },
+};
+
+const SEEK_PHASE_GAIN = 0.045;
+const SEEK_PHASE_MAX_RAD_PER_SEC = Math.PI * 3;
+
+function clampPercent(value: number, fallback = 0): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(100, value));
+}
+
+/**
+ * Advances seek position toward target percentage using a sub-stepped
+ * damped spring oscillator tuned for playback tracking, scrubbing, or jumps.
+ */
+export function stepSeekProgress(
+  current: SeekSpringState,
+  target: number,
+  dtSeconds: number,
+  mode: SeekMode = "jump"
+): { state: SeekSpringState; settled: boolean } {
+  let position = clampPercent(current.position, 0);
+  let velocity = Number.isFinite(current.velocity) ? current.velocity : 0;
+  const clampedTarget = clampPercent(target, position);
+  const dt = Number.isFinite(dtSeconds)
+    ? Math.max(0, Math.min(0.1, dtSeconds))
+    : 0;
+
+  const { stiffness, damping } = SEEK_SPRING_CONFIG[mode];
+  const substeps = dt > 0 ? Math.max(1, Math.ceil(dt / (1 / 120))) : 0;
+  const h = substeps > 0 ? dt / substeps : 0;
+
+  for (let i = 0; i < substeps; i++) {
+    const accel = stiffness * (clampedTarget - position) - damping * velocity;
+    velocity += accel * h;
+    position += velocity * h;
+
+    if (position < 0) {
+      position = 0;
+      velocity = Math.max(0, velocity);
+    } else if (position > 100) {
+      position = 100;
+      velocity = Math.min(0, velocity);
+    }
+  }
+
+  const nearTarget =
+    Math.abs(clampedTarget - position) < 0.02 && Math.abs(velocity) < 0.15;
+  if (nearTarget) {
+    position = clampedTarget;
+    velocity = 0;
+  }
+
+  return {
+    state: { position, velocity },
+    settled: nearTarget,
+  };
+}
+
+/**
+ * Converts instantaneous seek velocity into a bounded wave-phase impulse so
+ * scrubbing or jumping forward/backward creates subtle fluid wake motion.
+ */
+export function getSeekPhaseOffset(
+  seekVelocity: number,
+  dtSeconds: number
+): number {
+  if (
+    !Number.isFinite(seekVelocity) ||
+    !Number.isFinite(dtSeconds) ||
+    dtSeconds <= 0
+  ) {
+    return 0;
+  }
+  const dt = Math.min(0.1, dtSeconds);
+  const rate = Math.max(
+    -SEEK_PHASE_MAX_RAD_PER_SEC,
+    Math.min(SEEK_PHASE_MAX_RAD_PER_SEC, seekVelocity * SEEK_PHASE_GAIN)
+  );
+  return rate * dt;
+}
