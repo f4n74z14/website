@@ -173,9 +173,15 @@ export function getThumbGapMetrics(
   activeWidth: number;
   inactiveLeft: number;
   inactiveWidth: number;
+  thumbLeft: number;
 } {
   if (!Number.isFinite(trackWidth) || trackWidth <= 0) {
-    return { activeWidth: 0, inactiveLeft: 0, inactiveWidth: 0 };
+    return {
+      activeWidth: 0,
+      inactiveLeft: 0,
+      inactiveWidth: 0,
+      thumbLeft: 0,
+    };
   }
 
   const clampedPct = Number.isFinite(percentage)
@@ -183,11 +189,12 @@ export function getThumbGapMetrics(
     : 0;
   const usable = Math.max(0, trackWidth - thumbHalfWidth * 2);
   const thumbCenter = thumbHalfWidth + (clampedPct / 100) * usable;
+  const thumbLeft = Math.max(0, thumbCenter - thumbHalfWidth);
   const activeWidth = Math.max(0, thumbCenter - thumbHalfWidth - gap);
   const inactiveLeft = Math.min(trackWidth, thumbCenter + thumbHalfWidth + gap);
   const inactiveWidth = Math.max(0, trackWidth - inactiveLeft);
 
-  return { activeWidth, inactiveLeft, inactiveWidth };
+  return { activeWidth, inactiveLeft, inactiveWidth, thumbLeft };
 }
 
 export type SeekMode = "track" | "scrub" | "jump";
@@ -211,8 +218,8 @@ const SEEK_SPRING_CONFIG: Record<
   track: { stiffness: 520, damping: 46 },
 };
 
-const SEEK_PHASE_GAIN = 0.045;
-const SEEK_PHASE_MAX_RAD_PER_SEC = Math.PI * 3;
+const SEEK_PHASE_GAIN = 0.008;
+const SEEK_PHASE_MAX_RAD_PER_SEC = Math.PI * 0.8;
 
 function clampPercent(value: number, fallback = 0): number {
   if (!Number.isFinite(value)) return fallback;
@@ -268,8 +275,8 @@ export function stepSeekProgress(
 }
 
 /**
- * Converts instantaneous seek velocity into a bounded wave-phase impulse so
- * scrubbing or jumping forward/backward creates subtle fluid wake motion.
+ * Converts instantaneous seek speed into a subtle positive phase boost so
+ * scrubbing never cancels or freezes the active wave scroll animation.
  */
 export function getSeekPhaseOffset(
   seekVelocity: number,
@@ -283,9 +290,9 @@ export function getSeekPhaseOffset(
     return 0;
   }
   const dt = Math.min(0.1, dtSeconds);
-  const rate = Math.max(
-    -SEEK_PHASE_MAX_RAD_PER_SEC,
-    Math.min(SEEK_PHASE_MAX_RAD_PER_SEC, seekVelocity * SEEK_PHASE_GAIN)
+  const rate = Math.min(
+    SEEK_PHASE_MAX_RAD_PER_SEC,
+    Math.abs(seekVelocity) * SEEK_PHASE_GAIN
   );
   return rate * dt;
 }

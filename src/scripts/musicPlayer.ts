@@ -129,11 +129,12 @@ function createMusicPlayer(
   let shouldAutoPlay = false;
   let isScrubbing = false;
   let scrubInputsInGesture = 0;
-  let hasPendingInputSeek = false;
+  let committedScrubValue: number | null = null;
 
   let lastCurrentText = "0:00";
   let lastDurationText = "0:00";
-  let currentPercentage = 0;
+  let actualPercentage = 0;
+  let visualPercentage = 0;
   let seekTargetPercentage = 0;
   let seekState: SeekSpringState = { position: 0, velocity: 0 };
   let seekMode: SeekMode = "track";
@@ -250,10 +251,11 @@ function createMusicPlayer(
 
   const renderSeekGeometry = () => {
     const trackWidth = seekContainer?.clientWidth ?? 0;
-    const { activeWidth, inactiveLeft } = getThumbGapMetrics(
+    const { activeWidth, inactiveLeft, thumbLeft } = getThumbGapMetrics(
       trackWidth,
-      currentPercentage
+      visualPercentage
     );
+    seekContainer?.style.setProperty("--thumb-left", `${thumbLeft}px`);
     seekContainer?.style.setProperty("--active-width", `${activeWidth}px`);
     seekContainer?.style.setProperty("--inactive-left", `${inactiveLeft}px`);
     if (wavePathEl) {
@@ -282,18 +284,23 @@ function createMusicPlayer(
 
   const getWaveTarget = (): 0 | 1 => (lastState === "playing" ? 1 : 0);
 
-  const applySeekVisuals = (
+  const applyActualSeekUI = (
     percentage: number,
     timeSeconds: number,
-    syncValue = true
+    syncInputValue = true
   ) => {
-    currentPercentage = percentage;
-    if (syncValue) progress.value = String(percentage);
-    const pct = `${percentage}%`;
-    progress.style.setProperty("--progress", pct);
-    seekContainer?.style.setProperty("--progress", pct);
-    renderSeekGeometry();
+    const clamped = clamp(percentage, 0, 100);
+    actualPercentage = clamped;
+    if (syncInputValue) progress.value = String(clamped);
+    progress.style.setProperty("--progress", `${clamped}%`);
     setTimeText(currentLabel, formatTime(timeSeconds), false);
+  };
+
+  const applyVisualSeekUI = (percentage: number) => {
+    const clamped = clamp(percentage, 0, 100);
+    visualPercentage = clamped;
+    seekContainer?.style.setProperty("--progress", `${clamped}%`);
+    renderSeekGeometry();
   };
 
   const setSeekingFlag = (active: boolean) => {
@@ -304,22 +311,15 @@ function createMusicPlayer(
     }
   };
 
-  const getDisplayTime = (duration: number | null): number => {
-    if (duration === null) return 0;
-    if (seekMode === "track" && seekSettled && !isScrubbing) {
-      return audio.currentTime;
-    }
-    return computeSeekTime(seekState.position, duration);
-  };
-
   const snapSeekTo = (percentage: number, timeSeconds: number) => {
     const clamped = clamp(percentage, 0, 100);
+    applyActualSeekUI(clamped, timeSeconds, true);
     seekTargetPercentage = clamped;
     seekState = { position: clamped, velocity: 0 };
     seekMode = "track";
     seekSettled = true;
     setSeekingFlag(false);
-    applySeekVisuals(clamped, timeSeconds, true);
+    applyVisualSeekUI(clamped);
   };
 
   const stepPlayerMotion = (ts: number) => {
@@ -331,7 +331,7 @@ function createMusicPlayer(
       const fallbackPct =
         duration !== null && !isScrubbing && !audio.seeking
           ? computeProgressPercent(audio.currentTime, duration)
-          : seekTargetPercentage;
+          : actualPercentage;
       const fallbackTime =
         duration !== null ? computeSeekTime(fallbackPct, duration) : 0;
       snapSeekTo(fallbackPct, fallbackTime);
@@ -345,13 +345,11 @@ function createMusicPlayer(
       lastState === "playing" &&
       !isScrubbing &&
       !audio.seeking &&
-      !hasPendingInputSeek &&
       duration !== null
     ) {
-      seekTargetPercentage = computeProgressPercent(
-        audio.currentTime,
-        duration
-      );
+      const livePct = computeProgressPercent(audio.currentTime, duration);
+      applyActualSeekUI(livePct, audio.currentTime, true);
+      seekTargetPercentage = livePct;
     }
 
     const seekRes = stepSeekProgress(
@@ -380,7 +378,7 @@ function createMusicPlayer(
       (Math.PI * 2);
     waveState = { ...waveRes.state, phase };
 
-    applySeekVisuals(seekState.position, getDisplayTime(duration), true);
+    applyVisualSeekUI(seekState.position);
 
     const needsMoreFrames =
       lastState === "playing" || !waveRes.settled || !seekSettled;
@@ -397,30 +395,31 @@ function createMusicPlayer(
       waveState = { morph: 0, velocity: 0, phase: waveState.phase };
       const duration = getValidDuration();
       const time =
-        duration !== null ? computeSeekTime(seekTargetPercentage, duration) : 0;
-      snapSeekTo(seekTargetPercentage, time);
+        duration !== null ? computeSeekTime(actualPercentage, duration) : 0;
+      snapSeekTo(actualPercentage, time);
       return;
     }
 
-    renderSeekGeometry();
     const waveTarget = getWaveTarget();
     if (waveTarget === 1 || waveState.morph > 0 || !seekSettled) {
       if (!animRaf) {
+        renderSeekGeometry();
         lastAnimTs = 0;
         animRaf = requestAnimationFrame(stepPlayerMotion);
       }
     } else {
       stopMotionLoop();
+      renderSeekGeometry();
     }
   }
 
-  const setSeekTarget = (percentage: number, mode: SeekMode) => {
+  const setVisualSeekTarget = (percentage: number, mode: SeekMode) => {
     const clamped = clamp(percentage, 0, 100);
     seekTargetPercentage = clamped;
     seekMode = mode;
-    const duration = getValidDuration();
 
     if (prefersReducedMotion() || document.hidden) {
+      const duration = getValidDuration();
       const time = duration !== null ? computeSeekTime(clamped, duration) : 0;
       snapSeekTo(clamped, time);
       return;
@@ -432,7 +431,7 @@ function createMusicPlayer(
     if (seekSettled && !isScrubbing) {
       seekMode = "track";
       setSeekingFlag(false);
-      applySeekVisuals(clamped, getDisplayTime(duration), true);
+      applyVisualSeekUI(clamped);
     } else {
       setSeekingFlag(isScrubbing || mode !== "track");
       syncPlayerMotion();
@@ -458,7 +457,7 @@ function createMusicPlayer(
   const resetProgressUI = () => {
     isScrubbing = false;
     scrubInputsInGesture = 0;
-    hasPendingInputSeek = false;
+    committedScrubValue = null;
     setProgressDisabled(true);
     snapSeekTo(0, 0);
     setTimeText(durationLabel, "0:00", true);
@@ -606,81 +605,100 @@ function createMusicPlayer(
       setTimeText(durationLabel, formatTime(duration), true);
     }
 
-    if (isScrubbing || audio.seeking || hasPendingInputSeek) return;
+    if (isScrubbing || audio.seeking) return;
 
     const percentage =
       duration !== null
         ? computeProgressPercent(audio.currentTime, duration)
         : 0;
+    applyActualSeekUI(percentage, audio.currentTime, true);
     const mode: SeekMode =
       seekMode === "jump" && !seekSettled ? "jump" : "track";
-    setSeekTarget(percentage, mode);
+    setVisualSeekTarget(percentage, mode);
+  }
+
+  function commitSeek(percentage: number, mode: SeekMode): void {
+    const duration = getValidDuration();
+    if (duration === null) return;
+    const clamped = clamp(percentage, 0, 100);
+    const time = computeSeekTime(clamped, duration);
+    audio.currentTime = time;
+    applyActualSeekUI(clamped, time, false);
+    setVisualSeekTarget(clamped, mode);
   }
 
   function cancelScrub(): void {
     if (!isScrubbing) return;
     isScrubbing = false;
     scrubInputsInGesture = 0;
-    if (hasPendingInputSeek) {
-      hasPendingInputSeek = false;
-      const duration = getValidDuration();
-      if (duration !== null) {
-        audio.currentTime = computeSeekTime(seekTargetPercentage, duration);
-        setSeekTarget(seekTargetPercentage, "jump");
-      }
-    } else {
+    committedScrubValue = null;
+    updateProgress();
+  }
+
+  function finishScrub(): void {
+    if (!isScrubbing) return;
+    isScrubbing = false;
+    const hadInput = scrubInputsInGesture > 0;
+    scrubInputsInGesture = 0;
+
+    if (!hadInput) {
       updateProgress();
+      return;
     }
+
+    const percentage = clamp(Number(progress.value), 0, 100);
+    committedScrubValue = percentage;
+    commitSeek(percentage, "jump");
   }
 
   progress.addEventListener("pointerdown", () => {
     if (progress.disabled) return;
     isScrubbing = true;
     scrubInputsInGesture = 0;
-    hasPendingInputSeek = false;
+    committedScrubValue = null;
   });
 
   progress.addEventListener("input", () => {
     const duration = getValidDuration();
     if (duration === null) return;
+    committedScrubValue = null;
     const percentage = clamp(Number(progress.value), 0, 100);
     const time = computeSeekTime(percentage, duration);
 
+    applyActualSeekUI(percentage, time, false);
+
     if (isScrubbing) {
       scrubInputsInGesture += 1;
-      hasPendingInputSeek = true;
       const mode: SeekMode = scrubInputsInGesture >= 2 ? "scrub" : "jump";
-      setSeekTarget(percentage, mode);
+      setVisualSeekTarget(percentage, mode);
     } else {
-      hasPendingInputSeek = false;
       audio.currentTime = time;
-      setSeekTarget(percentage, "jump");
-    }
-
-    if (!prefersReducedMotion() && !document.hidden) {
-      progress.value = String(seekState.position);
+      setVisualSeekTarget(percentage, "jump");
     }
   });
 
   progress.addEventListener("change", () => {
-    const targetPct = hasPendingInputSeek
-      ? seekTargetPercentage
-      : clamp(Number(progress.value), 0, 100);
-    hasPendingInputSeek = false;
     isScrubbing = false;
     scrubInputsInGesture = 0;
 
-    const duration = getValidDuration();
-    if (duration === null) return;
-    audio.currentTime = computeSeekTime(targetPct, duration);
-    setSeekTarget(targetPct, "jump");
+    const percentage = clamp(Number(progress.value), 0, 100);
+    if (
+      committedScrubValue !== null &&
+      Math.abs(percentage - committedScrubValue) < 1e-4
+    ) {
+      committedScrubValue = null;
+      return;
+    }
+
+    committedScrubValue = null;
+    commitSeek(percentage, "jump");
   });
 
   progress.addEventListener("pointercancel", cancelScrub);
-  progress.addEventListener("blur", cancelScrub);
+  progress.addEventListener("blur", finishScrub);
 
   progress.addEventListener("pointerup", () => {
-    requestAnimationFrame(cancelScrub);
+    requestAnimationFrame(finishScrub);
   });
 
   progress.addEventListener("keydown", event => {
@@ -689,10 +707,9 @@ function createMusicPlayer(
       return;
     }
 
-    const baseTime =
-      audio.seeking || (!seekSettled && seekMode === "jump")
-        ? computeSeekTime(seekTargetPercentage, duration)
-        : audio.currentTime;
+    const baseTime = audio.seeking
+      ? computeSeekTime(actualPercentage, duration)
+      : audio.currentTime;
 
     let targetTime: number | null = null;
     if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
@@ -708,10 +725,12 @@ function createMusicPlayer(
     if (targetTime === null) return;
     event.preventDefault();
     isScrubbing = false;
-    hasPendingInputSeek = false;
     scrubInputsInGesture = 0;
+    committedScrubValue = null;
+    const targetPct = computeProgressPercent(targetTime, duration);
     audio.currentTime = targetTime;
-    setSeekTarget(computeProgressPercent(targetTime, duration), "jump");
+    applyActualSeekUI(targetPct, targetTime, true);
+    setVisualSeekTarget(targetPct, "jump");
   });
 
   async function playAudio(): Promise<void> {
@@ -856,7 +875,8 @@ function createMusicPlayer(
   });
   audio.addEventListener("ended", () => {
     audio.currentTime = 0;
-    setSeekTarget(0, "jump");
+    applyActualSeekUI(0, 0, true);
+    setVisualSeekTarget(0, "jump");
     updatePlayerUI();
   });
 

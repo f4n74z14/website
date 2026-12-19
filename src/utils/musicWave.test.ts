@@ -110,15 +110,18 @@ test("stepWaveMorph rises with subtle bounded spring overshoot and settles clean
 
 test("getThumbGapMetrics keeps symmetrical gaps around the thumb center across 0%, 50%, and 100%", () => {
   const start = getThumbGapMetrics(200, 0);
+  assert.equal(start.thumbLeft, 0);
   assert.equal(start.activeWidth, 0);
   assert.ok(start.inactiveLeft > 0 && start.inactiveWidth > 0);
 
   const mid = getThumbGapMetrics(200, 50);
+  assert.equal(mid.thumbLeft, 98);
   assert.equal(mid.activeWidth, 93.5);
   assert.equal(mid.inactiveLeft, 106.5);
   assert.equal(mid.inactiveWidth, 93.5);
 
   const end = getThumbGapMetrics(200, 100);
+  assert.equal(end.thumbLeft, 196);
   assert.equal(end.inactiveWidth, 0);
   assert.ok(end.activeWidth > 180 && end.activeWidth < 200);
 });
@@ -205,17 +208,17 @@ test("stepSeekProgress handles zero dt and non-finite inputs safely", () => {
   assert.equal(invalid.settled, true);
 });
 
-test("getSeekPhaseOffset returns signed bounded phase impulse proportional to seek velocity", () => {
+test("getSeekPhaseOffset returns positive bounded phase impulse proportional to seek speed", () => {
   assert.equal(getSeekPhaseOffset(0, 1 / 60), 0);
   assert.equal(getSeekPhaseOffset(100, 0), 0);
   assert.equal(getSeekPhaseOffset(Number.NaN, 1 / 60), 0);
 
   const forward = getSeekPhaseOffset(80, 1 / 60);
   const backward = getSeekPhaseOffset(-80, 1 / 60);
-  assert.ok(forward > 0 && backward < 0);
-  assert.equal(forward, -backward);
+  assert.ok(forward > 0 && backward > 0);
+  assert.equal(forward, backward);
 
-  // Extremely large velocity is clamped safely.
+  // Extremely large speed is clamped safely.
   const huge = getSeekPhaseOffset(50000, 1 / 60);
-  assert.ok(huge <= Math.PI * 3 * (1 / 60) + 1e-9);
+  assert.ok(huge <= Math.PI * 0.8 * (1 / 60) + 1e-9);
 });

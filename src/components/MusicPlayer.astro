@@ -130,6 +130,7 @@ const { t } = getI18n(Astro.currentLocale);
                 </svg>
               </span>
             </div>
+            <span class="music-seek-thumb"></span>
           </div>
 
           <input
@@ -406,11 +407,21 @@ const { t } = getI18n(Astro.currentLocale);
 
   .music-time {
     flex: 0 0 auto;
+    min-width: 2.35rem;
     font-size: 0.6875rem;
     line-height: 1;
     color: var(--color-muted-foreground);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  #music-current {
+    text-align: end;
+  }
+
+  #music-duration {
+    text-align: start;
   }
 
   .music-seek {
@@ -421,6 +432,7 @@ const { t } = getI18n(Astro.currentLocale);
     min-width: 44px;
     flex: 1 1 auto;
     --progress: 0%;
+    --thumb-left: 0px;
     --active-width: 0px;
     --inactive-left: 8.5px;
   }
@@ -431,6 +443,36 @@ const { t } = getI18n(Astro.currentLocale);
     display: flex;
     align-items: center;
     pointer-events: none;
+    transition: opacity var(--duration-effects-fast) var(--spring-effects-fast);
+  }
+
+  .music-seek:has(.music-progress-range:disabled) .music-seek-visual {
+    opacity: 0.55;
+  }
+
+  .music-seek-thumb {
+    position: absolute;
+    left: var(--thumb-left, 0px);
+    top: 50%;
+    translate: 0 -50%;
+    width: 4px;
+    height: 14px;
+    border-radius: 9999px;
+    background: var(--color-accent);
+    transition: transform var(--duration-spatial-fast)
+      var(--spring-spatial-fast);
+  }
+
+  .music-seek:has(.music-progress-range:hover:not(:disabled))
+    .music-seek-thumb {
+    transform: scaleY(1.15);
+  }
+
+  .music-seek:has(.music-progress-range:active:not(:disabled))
+    .music-seek-thumb,
+  .music-seek:has(.music-progress-range[data-seeking="true"]:not(:disabled))
+    .music-seek-thumb {
+    transform: scaleY(1.22);
   }
 
   .music-seek-inactive {
@@ -499,7 +541,7 @@ const { t } = getI18n(Astro.currentLocale);
     -webkit-appearance: none;
     background: transparent;
     cursor: pointer;
-    touch-action: pan-y;
+    touch-action: none;
     --progress: 0%;
   }
 
@@ -572,14 +614,11 @@ const { t } = getI18n(Astro.currentLocale);
     transition: transform var(--duration-spatial-fast)
       var(--spring-spatial-fast);
   }
-  .music-range:hover:not(:disabled)::-webkit-slider-thumb {
+  .music-volume-range:hover:not(:disabled)::-webkit-slider-thumb {
     transform: scaleY(1.15);
   }
-  .music-range:active:not(:disabled)::-webkit-slider-thumb,
-  .music-progress-range[data-seeking="true"]:not(
-      :disabled
-    )::-webkit-slider-thumb {
-    transform: scaleX(0.85) scaleY(1.22);
+  .music-volume-range:active:not(:disabled)::-webkit-slider-thumb {
+    transform: scaleY(1.22);
   }
 
   .music-range::-moz-range-thumb {
@@ -592,12 +631,24 @@ const { t } = getI18n(Astro.currentLocale);
     transition: transform var(--duration-spatial-fast)
       var(--spring-spatial-fast);
   }
-  .music-range:hover:not(:disabled)::-moz-range-thumb {
+  .music-volume-range:hover:not(:disabled)::-moz-range-thumb {
     transform: scaleY(1.15);
   }
-  .music-range:active:not(:disabled)::-moz-range-thumb,
-  .music-progress-range[data-seeking="true"]:not(:disabled)::-moz-range-thumb {
-    transform: scaleX(0.85) scaleY(1.22);
+  .music-volume-range:active:not(:disabled)::-moz-range-thumb {
+    transform: scaleY(1.22);
+  }
+
+  .music-progress-range::-webkit-slider-thumb {
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+    transform: none;
+  }
+  .music-progress-range::-moz-range-thumb {
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+    transform: none;
   }
 
   .music-volume-range::-webkit-slider-thumb {
@@ -665,6 +716,8 @@ const { t } = getI18n(Astro.currentLocale);
     .music-shell,
     .music-play-button,
     .music-play-glyph,
+    .music-seek-visual,
+    .music-seek-thumb,
     .music-seek-flat,
     .music-seek-wave,
     .music-icon-button,
@@ -685,16 +738,16 @@ const { t } = getI18n(Astro.currentLocale);
 
     .music-play-button:active:not(:disabled),
     .music-icon-button:active:not(:disabled),
-    .music-range:hover:not(:disabled)::-webkit-slider-thumb,
-    .music-range:active:not(:disabled)::-webkit-slider-thumb,
-    .music-progress-range[data-seeking="true"]:not(
-        :disabled
-      )::-webkit-slider-thumb,
-    .music-range:hover:not(:disabled)::-moz-range-thumb,
-    .music-range:active:not(:disabled)::-moz-range-thumb,
-    .music-progress-range[data-seeking="true"]:not(
-        :disabled
-      )::-moz-range-thumb {
+    .music-seek:has(.music-progress-range:hover:not(:disabled))
+      .music-seek-thumb,
+    .music-seek:has(.music-progress-range:active:not(:disabled))
+      .music-seek-thumb,
+    .music-seek:has(.music-progress-range[data-seeking="true"]:not(:disabled))
+      .music-seek-thumb,
+    .music-volume-range:hover:not(:disabled)::-webkit-slider-thumb,
+    .music-volume-range:active:not(:disabled)::-webkit-slider-thumb,
+    .music-volume-range:hover:not(:disabled)::-moz-range-thumb,
+    .music-volume-range:active:not(:disabled)::-moz-range-thumb {
       transform: none;
     }
     .music-icon-button:active:not(:disabled) {
