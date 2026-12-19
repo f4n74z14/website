@@ -1,4 +1,6 @@
 ---
+import IconMusic from "@/assets/icons/IconMusic.svg";
+
 interface Props {
   href: string;
   title: string;
@@ -16,9 +18,12 @@ const { href, title, artist, loop = false } = Astro.props;
   data-title={title}
   data-artist={artist}
   data-loop={loop ? "true" : undefined}
-  class="m3-pill bg-primary-container text-on-primary-container inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1 text-sm font-semibold no-underline hover:brightness-95 dark:hover:brightness-110"
+  class="music-link m3-pill group bg-primary-container text-on-primary-container inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1 text-sm font-semibold no-underline hover:brightness-95 dark:hover:brightness-110"
 >
-  <span aria-hidden="true">♫</span>
+  <IconMusic
+    aria-hidden="true"
+    class="music-link-icon size-4 shrink-0 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] group-hover:-rotate-6 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0"
+  />
   <span>
     {artist} – {title}
   </span>

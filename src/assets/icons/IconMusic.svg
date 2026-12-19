@@ -1,0 +1,17 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-music"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <circle cx="7" cy="17" r="3" />
+  <circle cx="17" cy="15" r="3" />
+  <path d="M10 17V7.5Q10 6 11.47 5.71L18.53 4.29Q20 4 20 5.5V15" />
+</svg>
