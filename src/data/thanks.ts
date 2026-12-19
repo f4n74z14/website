@@ -48,7 +48,6 @@ export interface ThanksPageContent {
   title: string;
   intro: string;
   visitLabel: string;
-  paletteHint: string;
   paletteWaveAria: (name: string, hex: string) => string;
   closingText: string;
   closingAbout: string;
@@ -80,7 +79,6 @@ export const THANKS_CONTENT: Record<Locale, ThanksPageContent> = {
     intro:
       "Небольшая коллекция платформ, тем, идей и помощников, на которых держится этот тихий уголок в сети.",
     visitLabel: "Открыть",
-    paletteHint: "Нажмите на цвет, чтобы запустить физическую волну",
     paletteWaveAria: (name, hex) => `Запустить волну цвета ${name} (${hex})`,
     closingText:
       "Хотите узнать больше о том, как всё здесь устроено, или просто почитать?",
@@ -219,7 +217,6 @@ export const THANKS_CONTENT: Record<Locale, ThanksPageContent> = {
     intro:
       "A small collection of platforms, themes, ideas, and quiet helpers this little corner rests on.",
     visitLabel: "Visit",
-    paletteHint: "Click any swatch to send a color physics wave",
     paletteWaveAria: (name, hex) => `Send a ${name} (${hex}) color wave`,
     closingText: "Curious about the person behind the blog, or ready to read?",
     closingAbout: "About me",

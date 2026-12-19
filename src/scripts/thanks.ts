@@ -22,19 +22,11 @@ function initThanksSwatches(): void {
   const grid = document.getElementById("nord-swatch-grid");
   const stage = document.getElementById("nord-wave-stage");
   const waveSvg = document.getElementById("nord-wave-svg");
-  const statusEl = document.getElementById("nord-swatch-status");
   const swatches = Array.from(
     document.querySelectorAll<HTMLButtonElement>(".nord-swatch[data-nord-hex]")
   );
 
-  if (
-    !palette ||
-    !grid ||
-    !stage ||
-    !waveSvg ||
-    !statusEl ||
-    swatches.length === 0
-  ) {
+  if (!palette || !grid || !stage || !waveSvg || swatches.length === 0) {
     return;
   }
 
@@ -300,8 +292,6 @@ function initThanksSwatches(): void {
     const onClick = () => {
       const hex = swatch.dataset.nordHex;
       if (!hex) return;
-      const name = swatch.dataset.nordName ?? "";
-      const label = swatch.dataset.nordLabel ?? "";
 
       measureGeometry();
       const coord = normalizedCoords[i];
@@ -312,8 +302,6 @@ function initThanksSwatches(): void {
       swatch.dataset.active = "true";
 
       activeColorSelected = true;
-      statusEl.textContent = [name, hex, label].filter(Boolean).join(" · ");
-      statusEl.dataset.state = "active";
 
       triggerNordWavePulse(
         simulation,
