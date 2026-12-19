@@ -250,31 +250,145 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                       </a>
                     </div>
 
-                    {/* Interactive Nord swatch palette */}
-                    <div class="mt-6">
-                      <div class="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12">
+                    {/* Interactive Nord chromatic wave palette */}
+                    <div id="nord-palette" class="mt-6">
+                      <div
+                        id="nord-swatch-grid"
+                        class="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12"
+                      >
                         {NORD_SWATCHES.map(swatch => (
                           <button
                             type="button"
                             data-nord-hex={swatch.hex}
-                            aria-label={content.copyHexAria(
+                            data-nord-name={swatch.name}
+                            data-nord-label={swatch.label}
+                            aria-label={content.paletteWaveAria(
                               swatch.name,
                               swatch.hex
                             )}
                             title={`${swatch.name} · ${swatch.hex}`}
-                            class="nord-swatch group relative flex h-12 flex-col justify-end rounded-xl p-1.5 ring-1 ring-black/10 transition-[transform,border-radius] duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] hover:-translate-y-0.5 active:scale-[0.92] active:rounded-lg active:duration-100 data-[copied=true]:scale-[0.92] data-[copied=true]:rounded-lg data-[copied=true]:ring-2 data-[copied=true]:ring-accent data-[copied=true]:ring-offset-2 data-[copied=true]:ring-offset-surface-container-low focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 motion-reduce:data-[copied=true]:scale-100 dark:ring-white/15"
+                            class="nord-swatch group relative flex h-12 flex-col justify-end overflow-hidden rounded-xl p-1.5 ring-1 ring-black/10 transition-[border-radius,box-shadow] duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] active:rounded-lg data-[active=true]:rounded-lg data-[active=true]:ring-2 data-[active=true]:ring-accent data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-surface-container-low focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none dark:ring-white/15"
                             style={`background-color: ${swatch.hex};`}
-                          />
+                          >
+                            <span
+                              class="nord-swatch-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0"
+                              aria-hidden="true"
+                            />
+                          </button>
                         ))}
                       </div>
+
+                      <div
+                        id="nord-wave-stage"
+                        data-testid="nord-wave-stage"
+                        class="bg-surface-container/45 relative mt-4 h-14 w-full overflow-hidden rounded-2xl"
+                      >
+                        <svg
+                          id="nord-wave-svg"
+                          class="block h-full w-full"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <defs>
+                            <linearGradient
+                              id="nord-wave-grad-back"
+                              x1="0"
+                              y1="0"
+                              x2="0"
+                              y2="1"
+                            >
+                              <stop
+                                id="nord-wave-back-top"
+                                offset="0%"
+                                stop-color="#5e81ac"
+                                stop-opacity="0.22"
+                              />
+                              <stop
+                                offset="100%"
+                                stop-color="#5e81ac"
+                                stop-opacity="0"
+                              />
+                            </linearGradient>
+                            <linearGradient
+                              id="nord-wave-grad-front"
+                              x1="0"
+                              y1="0"
+                              x2="0"
+                              y2="1"
+                            >
+                              <stop
+                                id="nord-wave-front-top"
+                                offset="0%"
+                                stop-color="#88c0d0"
+                                stop-opacity="0.36"
+                              />
+                              <stop
+                                offset="100%"
+                                stop-color="#88c0d0"
+                                stop-opacity="0"
+                              />
+                            </linearGradient>
+                            <radialGradient
+                              id="nord-wave-origin-grad"
+                              cx="50%"
+                              cy="55%"
+                              r="42%"
+                            >
+                              <stop
+                                id="nord-wave-origin-stop"
+                                offset="0%"
+                                stop-color="#88c0d0"
+                                stop-opacity="0.22"
+                              />
+                              <stop
+                                offset="100%"
+                                stop-color="#88c0d0"
+                                stop-opacity="0"
+                              />
+                            </radialGradient>
+                          </defs>
+                          <rect
+                            id="nord-wave-origin-bloom"
+                            width="100%"
+                            height="100%"
+                            fill="url(#nord-wave-origin-grad)"
+                            opacity="0"
+                          />
+                          <path
+                            id="nord-wave-back-fill"
+                            fill="url(#nord-wave-grad-back)"
+                          />
+                          <path
+                            id="nord-wave-back-stroke"
+                            fill="none"
+                            stroke="#5e81ac"
+                            stroke-opacity="0.35"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                          <path
+                            id="nord-wave-front-fill"
+                            fill="url(#nord-wave-grad-front)"
+                          />
+                          <path
+                            id="nord-wave-front-stroke"
+                            fill="none"
+                            stroke="#88c0d0"
+                            stroke-width="2.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                        </svg>
+                      </div>
+
                       <p
                         id="nord-swatch-status"
-                        data-default-hint={content.copyHexHint}
-                        data-copied-label={content.copiedLabel}
+                        data-default-hint={content.paletteHint}
                         aria-live="polite"
-                        class="text-muted-foreground mt-3 font-mono text-xs transition-colors duration-150 data-[state=copied]:font-semibold data-[state=copied]:text-accent"
+                        class="text-muted-foreground mt-3 min-h-[1rem] font-mono text-xs tabular-nums transition-colors duration-150 data-[state=active]:font-semibold data-[state=active]:text-foreground"
                       >
-                        {content.copyHexHint}
+                        {content.paletteHint}
                       </p>
                     </div>
                   </article>

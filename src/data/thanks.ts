@@ -48,9 +48,8 @@ export interface ThanksPageContent {
   title: string;
   intro: string;
   visitLabel: string;
-  copyHexHint: string;
-  copiedLabel: string;
-  copyHexAria: (name: string, hex: string) => string;
+  paletteHint: string;
+  paletteWaveAria: (name: string, hex: string) => string;
   closingText: string;
   closingAbout: string;
   closingPosts: string;
@@ -81,9 +80,8 @@ export const THANKS_CONTENT: Record<Locale, ThanksPageContent> = {
     intro:
       "Небольшая коллекция платформ, тем, идей и помощников, на которых держится этот тихий уголок в сети.",
     visitLabel: "Открыть",
-    copyHexHint: "Нажмите на цвет, чтобы скопировать HEX",
-    copiedLabel: "Скопировано",
-    copyHexAria: (name, hex) => `Скопировать цвет ${name} (${hex})`,
+    paletteHint: "Нажмите на цвет, чтобы запустить физическую волну",
+    paletteWaveAria: (name, hex) => `Запустить волну цвета ${name} (${hex})`,
     closingText:
       "Хотите узнать больше о том, как всё здесь устроено, или просто почитать?",
     closingAbout: "Обо мне",
@@ -221,9 +219,8 @@ export const THANKS_CONTENT: Record<Locale, ThanksPageContent> = {
     intro:
       "A small collection of platforms, themes, ideas, and quiet helpers this little corner rests on.",
     visitLabel: "Visit",
-    copyHexHint: "Click any swatch to copy its hex",
-    copiedLabel: "Copied",
-    copyHexAria: (name, hex) => `Copy ${name} (${hex})`,
+    paletteHint: "Click any swatch to send a color physics wave",
+    paletteWaveAria: (name, hex) => `Send a ${name} (${hex}) color wave`,
     closingText: "Curious about the person behind the blog, or ready to read?",
     closingAbout: "About me",
     closingPosts: "All Posts",

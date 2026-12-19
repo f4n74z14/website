@@ -1,41 +1,367 @@
+import { prefersReducedMotion } from "@/utils/client";
+import {
+  buildNordRibbonPaths,
+  computeWaveStrokeColor,
+  createNordSimulation,
+  stepNordSimulation,
+  triggerNordWavePulse,
+  type SwatchTargetInput,
+} from "@/utils/nordWave";
+
+let cleanupActive: (() => void) | null = null;
+
+function isDarkTheme(): boolean {
+  return document.documentElement.dataset.theme === "dark";
+}
+
 function initThanksSwatches(): void {
+  cleanupActive?.();
+  cleanupActive = null;
+
+  const palette = document.getElementById("nord-palette");
+  const grid = document.getElementById("nord-swatch-grid");
+  const stage = document.getElementById("nord-wave-stage");
+  const waveSvg = document.getElementById("nord-wave-svg");
   const statusEl = document.getElementById("nord-swatch-status");
-  const swatches =
-    document.querySelectorAll<HTMLButtonElement>("[data-nord-hex]");
-  if (!statusEl || swatches.length === 0) return;
+  const swatches = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".nord-swatch[data-nord-hex]")
+  );
 
-  const defaultHint = statusEl.dataset.defaultHint ?? "";
-  const copiedLabel = statusEl.dataset.copiedLabel ?? "Copied";
-  let resetTimer: ReturnType<typeof setTimeout> | undefined;
+  if (
+    !palette ||
+    !grid ||
+    !stage ||
+    !waveSvg ||
+    !statusEl ||
+    swatches.length === 0
+  ) {
+    return;
+  }
 
-  for (const swatch of swatches) {
-    if (swatch.dataset.bound === "true") continue;
-    swatch.dataset.bound = "true";
+  const backTopStop = document.getElementById("nord-wave-back-top");
+  const frontTopStop = document.getElementById("nord-wave-front-top");
+  const backGradStops = waveSvg.querySelectorAll("#nord-wave-grad-back stop");
+  const frontGradStops = waveSvg.querySelectorAll("#nord-wave-grad-front stop");
+  const originGrad = document.getElementById("nord-wave-origin-grad");
+  const originGradStops = waveSvg.querySelectorAll(
+    "#nord-wave-origin-grad stop"
+  );
+  const originBloom = document.getElementById("nord-wave-origin-bloom");
+  const backFillPath = document.getElementById("nord-wave-back-fill");
+  const backStrokePath = document.getElementById("nord-wave-back-stroke");
+  const frontFillPath = document.getElementById("nord-wave-front-fill");
+  const frontStrokePath = document.getElementById("nord-wave-front-stroke");
 
-    swatch.addEventListener("click", async () => {
+  const sheenEls = swatches.map(el =>
+    el.querySelector<HTMLElement>(".nord-swatch-sheen")
+  );
+  const interactionStates = swatches.map(() => ({
+    hovered: false,
+    pressed: false,
+  }));
+
+  const simulation = createNordSimulation(
+    swatches.length,
+    "#88c0d0",
+    "#5e81ac"
+  );
+  let activeColorSelected = false;
+  let stageWidth = stage.clientWidth || 480;
+  let stageHeight = stage.clientHeight || 56;
+  let normalizedCoords = swatches.map((_, idx) => ({
+    normX: idx / Math.max(1, swatches.length - 1),
+    normY: 0.5,
+    ribbonX: idx / Math.max(1, swatches.length - 1),
+  }));
+
+  const measureGeometry = () => {
+    stageWidth = stage.clientWidth || 480;
+    stageHeight = stage.clientHeight || 56;
+    waveSvg.setAttribute("viewBox", `0 0 ${stageWidth} ${stageHeight}`);
+
+    const gridRect = grid.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    if (gridRect.width <= 0 || swatches.length === 0) return;
+
+    const first = swatches[0].getBoundingClientRect();
+    const usableW = Math.max(1, gridRect.width - first.width);
+    const usableH = Math.max(1, gridRect.height - first.height);
+    const stageUsableW = Math.max(1, stageRect.width || stageWidth);
+
+    normalizedCoords = swatches.map((sw, idx) => {
+      const r = sw.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      return {
+        normX:
+          gridRect.width > first.width
+            ? (r.left - gridRect.left) / usableW
+            : idx / Math.max(1, swatches.length - 1),
+        normY:
+          gridRect.height > first.height + 4
+            ? (r.top - gridRect.top) / usableH
+            : 0.5,
+        ribbonX:
+          stageUsableW > 0
+            ? Math.max(0, Math.min(1, (cx - stageRect.left) / stageUsableW))
+            : idx / Math.max(1, swatches.length - 1),
+      };
+    });
+  };
+
+  const applyColors = (primary: string, secondary: string) => {
+    const dark = isDarkTheme();
+    const primaryStroke = computeWaveStrokeColor(primary, dark);
+    const secondaryStroke = computeWaveStrokeColor(secondary, dark);
+
+    backTopStop?.setAttribute("stop-color", secondaryStroke);
+    if (backGradStops[1])
+      backGradStops[1].setAttribute("stop-color", secondaryStroke);
+    frontTopStop?.setAttribute("stop-color", primary);
+    if (frontGradStops[1])
+      frontGradStops[1].setAttribute("stop-color", primary);
+    for (const stop of originGradStops)
+      stop.setAttribute("stop-color", primary);
+
+    backStrokePath?.setAttribute("stroke", secondaryStroke);
+    frontStrokePath?.setAttribute("stroke", primaryStroke);
+    stage.dataset.waveColor = primary;
+  };
+
+  const renderRibbon = (primary: string, secondary: string) => {
+    applyColors(primary, secondary);
+    const latestPulse = simulation.pulses[simulation.pulses.length - 1];
+    if (latestPulse && originGrad) {
+      originGrad.setAttribute(
+        "cx",
+        `${(latestPulse.ribbonX * 100).toFixed(1)}%`
+      );
+    }
+    const paths = buildNordRibbonPaths({
+      width: stageWidth,
+      height: stageHeight,
+      time: simulation.time,
+      pulses: simulation.pulses,
+      active: activeColorSelected,
+    });
+    if (originBloom) {
+      originBloom.setAttribute("opacity", (paths.energy * 0.95).toFixed(3));
+    }
+    backFillPath?.setAttribute("d", paths.backFillPath);
+    backStrokePath?.setAttribute("d", paths.backStrokePath);
+    frontFillPath?.setAttribute("d", paths.frontFillPath);
+    frontStrokePath?.setAttribute("d", paths.frontStrokePath);
+  };
+
+  const resetTransformsForReducedMotion = () => {
+    for (let i = 0; i < swatches.length; i++) {
+      swatches[i].style.transform = "";
+      const sheen = sheenEls[i];
+      if (sheen) sheen.style.opacity = "0";
+    }
+  };
+
+  let rafId = 0;
+  let lastTs = 0;
+  let isVisible = true;
+
+  const stopLoop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    lastTs = 0;
+  };
+
+  const stepFrame = (ts: number) => {
+    rafId = 0;
+    if (document.hidden || !isVisible || prefersReducedMotion()) {
+      lastTs = 0;
+      return;
+    }
+
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+
+    const targets: SwatchTargetInput[] = swatches.map((_, i) => ({
+      normX: normalizedCoords[i].normX,
+      normY: normalizedCoords[i].normY,
+      hovered: interactionStates[i].hovered,
+      pressed: interactionStates[i].pressed,
+    }));
+
+    const res = stepNordSimulation(simulation, targets, dt);
+
+    for (let i = 0; i < swatches.length; i++) {
+      const sw = simulation.swatches[i];
+      const el = swatches[i];
+      const atRest = Math.abs(sw.y) < 0.04 && Math.abs(sw.scale - 1) < 0.001;
+      el.style.transform = atRest
+        ? ""
+        : `translate3d(0, ${sw.y.toFixed(2)}px, 0) scale(${sw.scale.toFixed(4)})`;
+
+      const sheen = sheenEls[i];
+      if (sheen) {
+        if (sw.crestGlow > 0.015) {
+          sheen.style.backgroundColor = sw.crestColor;
+          sheen.style.opacity = (sw.crestGlow * 0.48).toFixed(3);
+        } else {
+          sheen.style.opacity = "0";
+        }
+      }
+    }
+
+    renderRibbon(res.displayPrimary, res.displaySecondary);
+
+    rafId = requestAnimationFrame(stepFrame);
+  };
+
+  const ensureLoopRunning = () => {
+    if (prefersReducedMotion()) {
+      resetTransformsForReducedMotion();
+      renderRibbon(
+        simulation.targetPrimaryColor,
+        simulation.targetSecondaryColor
+      );
+      return;
+    }
+    if (!rafId && isVisible && !document.hidden) {
+      lastTs = 0;
+      rafId = requestAnimationFrame(stepFrame);
+    }
+  };
+
+  const resizeObserver =
+    typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => {
+          measureGeometry();
+          if (prefersReducedMotion()) {
+            renderRibbon(
+              simulation.targetPrimaryColor,
+              simulation.targetSecondaryColor
+            );
+          }
+        })
+      : null;
+  resizeObserver?.observe(grid);
+  resizeObserver?.observe(stage);
+
+  const intersectionObserver =
+    typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(entries => {
+          isVisible = entries.some(entry => entry.isIntersecting);
+          if (isVisible) {
+            ensureLoopRunning();
+          } else {
+            stopLoop();
+          }
+        })
+      : null;
+  intersectionObserver?.observe(palette);
+
+  const themeObserver = new MutationObserver(() => {
+    applyColors(simulation.targetPrimaryColor, simulation.targetSecondaryColor);
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      stopLoop();
+    } else {
+      ensureLoopRunning();
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  const cleanups: Array<() => void> = [];
+
+  for (let i = 0; i < swatches.length; i++) {
+    const swatch = swatches[i];
+    const interaction = interactionStates[i];
+
+    const onPointerEnter = () => {
+      interaction.hovered = true;
+      ensureLoopRunning();
+    };
+    const onPointerLeave = () => {
+      interaction.hovered = false;
+      interaction.pressed = false;
+    };
+    const onPointerDown = () => {
+      interaction.pressed = true;
+      ensureLoopRunning();
+    };
+    const onPointerUp = () => {
+      interaction.pressed = false;
+    };
+    const onClick = () => {
       const hex = swatch.dataset.nordHex;
       if (!hex) return;
-      try {
-        await navigator.clipboard.writeText(hex);
-        for (const other of swatches) {
-          delete other.dataset.copied;
-        }
-        swatch.dataset.copied = "true";
-        statusEl.textContent = `${hex} · ${copiedLabel}`;
-        statusEl.dataset.state = "copied";
+      const name = swatch.dataset.nordName ?? "";
+      const label = swatch.dataset.nordLabel ?? "";
 
-        if (resetTimer !== undefined) clearTimeout(resetTimer);
-        resetTimer = setTimeout(() => {
-          delete swatch.dataset.copied;
-          delete statusEl.dataset.state;
-          statusEl.textContent = defaultHint;
-          resetTimer = undefined;
-        }, 1600);
-      } catch {
-        // Clipboard access may be blocked in restricted contexts.
+      measureGeometry();
+      const coord = normalizedCoords[i];
+
+      for (const other of swatches) {
+        delete other.dataset.active;
       }
+      swatch.dataset.active = "true";
+
+      activeColorSelected = true;
+      statusEl.textContent = [name, hex, label].filter(Boolean).join(" · ");
+      statusEl.dataset.state = "active";
+
+      triggerNordWavePulse(
+        simulation,
+        i,
+        {
+          gridX: coord.normX,
+          gridY: coord.normY,
+          ribbonX: coord.ribbonX,
+        },
+        hex
+      );
+      ensureLoopRunning();
+    };
+
+    swatch.addEventListener("pointerenter", onPointerEnter);
+    swatch.addEventListener("pointerleave", onPointerLeave);
+    swatch.addEventListener("pointerdown", onPointerDown);
+    swatch.addEventListener("pointerup", onPointerUp);
+    swatch.addEventListener("pointercancel", onPointerUp);
+    swatch.addEventListener("click", onClick);
+
+    cleanups.push(() => {
+      swatch.removeEventListener("pointerenter", onPointerEnter);
+      swatch.removeEventListener("pointerleave", onPointerLeave);
+      swatch.removeEventListener("pointerdown", onPointerDown);
+      swatch.removeEventListener("pointerup", onPointerUp);
+      swatch.removeEventListener("pointercancel", onPointerUp);
+      swatch.removeEventListener("click", onClick);
     });
   }
+
+  measureGeometry();
+  renderRibbon(simulation.primaryColor, simulation.secondaryColor);
+  ensureLoopRunning();
+
+  cleanupActive = () => {
+    stopLoop();
+    resizeObserver?.disconnect();
+    intersectionObserver?.disconnect();
+    themeObserver.disconnect();
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    for (const fn of cleanups) fn();
+    resetTransformsForReducedMotion();
+  };
 }
 
 document.addEventListener("astro:page-load", initThanksSwatches);
+document.addEventListener("astro:before-swap", () => {
+  cleanupActive?.();
+  cleanupActive = null;
+});
