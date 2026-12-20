@@ -47,9 +47,11 @@ const getLanguageHref = (targetLocale: Locale) =>
   data-site-header
   class="app-layout relative z-30 flex items-center justify-between"
 >
-  <div class="border-outline-variant/60 relative flex w-full items-center justify-between gap-4 border-b py-3 sm:py-4">
+  <div class="relative flex w-full items-center justify-between gap-4 py-3 sm:py-4">
     <a
       href={getRelativeLocaleUrl(locale, "")}
+      data-site-brand
+      data-limit-message={t.a11y.limitReached}
       class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-[color,transform] duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] active:scale-[0.97] active:duration-100 active:ease-[var(--ease-out-expo)] motion-reduce:transition-none motion-reduce:active:scale-100 sm:shrink-0 sm:px-2"
     >
       {t.site.title}
@@ -148,7 +150,7 @@ const getLanguageHref = (targetLocale: Locale) =>
         )}
         <li
           aria-hidden="true"
-          class="border-outline-variant/50 col-span-6 my-1 border-t sm:hidden"
+          class="divider-top col-span-6 my-1 h-px sm:hidden"
         />
         {features.search !== false && (
           <li class="col-span-2 flex items-center justify-center sm:col-span-1">

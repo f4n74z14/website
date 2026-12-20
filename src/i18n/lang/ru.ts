@@ -113,6 +113,7 @@ export default {
     zoomOut: "Отдалить",
     resetZoom: "Сбросить масштаб",
     linkToSection: "Ссылка на раздел: {{title}}",
+    limitReached: "Вы достигли предела",
   },
   callouts: {
     note: "Заметка",

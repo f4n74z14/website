@@ -132,6 +132,16 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  hr {
+    border: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--divider-line),
+      transparent
+    );
+  }
 }
 
 @keyframes page-enter {
@@ -646,5 +656,446 @@ abbr.custom-tooltip:focus-visible::after {
     animation: none !important;
     animation-duration: 0s !important;
     animation-delay: 0ms !important;
+  }
+}
+
+:root {
+  --divider-line: color-mix(in srgb, var(--outline-variant) 90%, transparent);
+  --header-line: var(--divider-line);
+}
+
+.divider-top {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--divider-line),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% 1px;
+}
+
+[data-site-header] > div {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--header-line),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-position: bottom center;
+  background-size: 100% 1px;
+}
+
+.season-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Fluent, low-motion braided string-light ribbon along the top edge for New Year. */
+.season-aurora {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 5.5rem;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    rgb(0 0 0 / 0.55) 45%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    rgb(0 0 0 / 0.55) 45%,
+    transparent 100%
+  );
+}
+
+.season-aurora-band {
+  position: absolute;
+  inset-block-start: -1.75rem;
+  inset-inline: -18%;
+  height: 3.1rem;
+  border-radius: 50%;
+  opacity: 0.42;
+  filter: blur(18px);
+  will-change: transform, opacity;
+}
+
+html[data-theme="dark"] .season-aurora-band {
+  opacity: 0.46;
+  filter: blur(20px);
+}
+
+.season-aurora-band:nth-child(1) {
+  background: linear-gradient(
+    90deg,
+    transparent 4%,
+    var(--nord-8) 22%,
+    var(--nord-14) 44%,
+    var(--nord-13) 64%,
+    var(--nord-15) 82%,
+    transparent 96%
+  );
+  animation: season-ribbon-drift-a 22s ease-in-out infinite alternate;
+}
+
+.season-aurora-band:nth-child(2) {
+  inset-block-start: -1.3rem;
+  height: 2.25rem;
+  opacity: 0.34;
+  filter: blur(12px);
+  background: linear-gradient(
+    90deg,
+    transparent 8%,
+    var(--nord-13) 26%,
+    var(--nord-15) 48%,
+    var(--nord-8) 70%,
+    var(--nord-7) 86%,
+    transparent 98%
+  );
+  animation: season-ribbon-drift-b 26s ease-in-out infinite alternate;
+}
+
+.season-aurora-band:nth-child(3) {
+  inset-block-start: -0.65rem;
+  inset-inline: -8%;
+  height: 0.85rem;
+  opacity: 0.36;
+  filter: blur(5px);
+  background: linear-gradient(
+    90deg,
+    transparent 6%,
+    var(--nord-8) 24%,
+    var(--nord-13) 50%,
+    var(--nord-15) 74%,
+    var(--nord-14) 88%,
+    transparent 96%
+  );
+  animation: season-ribbon-drift-c 18s ease-in-out infinite alternate;
+}
+
+html[data-theme="dark"] .season-aurora-band:nth-child(2) {
+  opacity: 0.38;
+}
+
+html[data-theme="dark"] .season-aurora-band:nth-child(3) {
+  opacity: 0.42;
+}
+
+@keyframes season-ribbon-drift-a {
+  0% {
+    transform: translate3d(-4%, 0, 0) scaleX(0.98) scaleY(0.92);
+    opacity: 0.36;
+  }
+  50% {
+    transform: translate3d(2%, 0.45rem, 0) scaleX(1.04) scaleY(1.08);
+    opacity: 0.48;
+  }
+  100% {
+    transform: translate3d(5%, -0.2rem, 0) scaleX(0.96) scaleY(0.95);
+    opacity: 0.38;
+  }
+}
+
+@keyframes season-ribbon-drift-b {
+  0% {
+    transform: translate3d(4%, 0.25rem, 0) scaleX(1.02) scaleY(0.95);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(-3%, -0.15rem, 0) scaleX(0.97) scaleY(1.1);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(-5%, 0.4rem, 0) scaleX(1.05) scaleY(0.9);
+    opacity: 0.32;
+  }
+}
+
+@keyframes season-ribbon-drift-c {
+  0% {
+    transform: translate3d(-2%, 0, 0) scaleX(0.99);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(3%, 0.2rem, 0) scaleX(1.03);
+    opacity: 0.44;
+  }
+  100% {
+    transform: translate3d(-1%, 0.1rem, 0) scaleX(0.98);
+    opacity: 0.32;
+  }
+}
+
+html[data-season="new-year"] {
+  --season-glow: color-mix(in srgb, var(--nord-8) 12%, transparent);
+  --header-line: color-mix(in srgb, var(--nord-8) 58%, transparent);
+}
+
+html[data-season="valentine"] {
+  --season-glow: color-mix(in srgb, var(--nord-15) 18%, transparent);
+  --header-line: color-mix(in srgb, var(--nord-11) 45%, transparent);
+}
+
+html[data-season="spring"] {
+  --season-glow: color-mix(in srgb, var(--nord-13) 16%, transparent);
+  --header-line: color-mix(in srgb, var(--nord-15) 45%, transparent);
+}
+
+html[data-season="easter"] {
+  --season-glow: color-mix(in srgb, var(--nord-14) 17%, transparent);
+  --header-line: color-mix(in srgb, var(--nord-13) 52%, transparent);
+}
+
+html[data-season="halloween"] {
+  --season-glow: color-mix(in srgb, var(--nord-12) 19%, transparent);
+  --header-line: color-mix(in srgb, var(--nord-12) 55%, transparent);
+}
+
+html[data-season="spark"] {
+  --season-glow: color-mix(in srgb, var(--nord-8) 20%, transparent);
+  --header-line: var(--nord-8);
+}
+
+html[data-season] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 13rem;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 70% 100% at 50% -25%,
+    var(--season-glow),
+    transparent 75%
+  );
+}
+
+html[data-season="new-year"] [data-site-header] > div {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--nord-8) 65%, transparent),
+    color-mix(in srgb, var(--nord-13) 60%, transparent),
+    color-mix(in srgb, var(--nord-15) 55%, transparent),
+    color-mix(in srgb, var(--nord-14) 55%, transparent),
+    transparent
+  );
+}
+
+html[data-season="spark"] body::before {
+  background:
+    radial-gradient(
+      ellipse 45% 90% at 28% -20%,
+      color-mix(in srgb, var(--nord-8) 20%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      ellipse 45% 90% at 72% -20%,
+      color-mix(in srgb, var(--nord-15) 18%, transparent),
+      transparent 75%
+    );
+}
+
+html[data-season="spark"] [data-site-header] > div {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--nord-8),
+    var(--nord-14),
+    var(--nord-13),
+    var(--nord-15),
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-aurora-band {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .season-canvas,
+  .season-aurora,
+  .limit-overlay,
+  .limit-sparkle,
+  html[data-season] body::before {
+    display: none !important;
+  }
+}
+
+.limit-sparkle {
+  position: fixed;
+  z-index: 75;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: limit-sparkle-pop 760ms var(--ease-out-expo) forwards;
+}
+
+.limit-sparkle svg {
+  fill: currentColor;
+  stroke: none;
+  display: block;
+}
+
+.limit-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--nord-0) 62%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: limit-sequence 3800ms var(--ease-emphasized) forwards;
+}
+
+html[data-theme="dark"] .limit-overlay {
+  background-color: color-mix(in srgb, #181c24 72%, transparent);
+}
+
+.limit-flashlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgb(236 239 244 / 0.92) 0%,
+    color-mix(in srgb, var(--nord-8) 42%, rgb(236 239 244 / 0.45)) 18%,
+    color-mix(in srgb, var(--nord-13) 18%, transparent) 38%,
+    transparent 68%
+  );
+  animation: limit-bloom 3800ms var(--ease-emphasized) forwards;
+}
+
+html[data-theme="dark"] .limit-flashlight {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgb(236 239 244 / 0.34) 0%,
+    color-mix(in srgb, var(--nord-8) 28%, transparent) 22%,
+    color-mix(in srgb, var(--nord-15) 12%, transparent) 44%,
+    transparent 70%
+  );
+}
+
+.limit-message {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: var(--nord-0);
+  font-size: clamp(1.35rem, 1.05rem + 1.4vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgb(236 239 244 / 0.85);
+}
+
+html[data-theme="dark"] .limit-message {
+  color: var(--nord-6);
+  text-shadow: 0 2px 28px color-mix(in srgb, var(--nord-8) 48%, transparent);
+}
+
+.limit-overlay-reduced {
+  animation: limit-reduced-fade 2000ms ease-in-out forwards;
+}
+
+.limit-overlay-reduced .limit-flashlight {
+  animation: none;
+  opacity: 0.65;
+}
+
+@keyframes limit-sparkle-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+      scale(1.05) rotate(var(--rot));
+  }
+}
+
+@keyframes limit-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  58% {
+    opacity: 0.96;
+    transform: scale(1.06);
+  }
+  70% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  78% {
+    opacity: 0.86;
+    transform: scale(1.03);
+  }
+  87% {
+    opacity: 0.25;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes limit-sequence {
+  0% {
+    opacity: 0;
+  }
+  14%,
+  56% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.56;
+  }
+  76% {
+    opacity: 0.92;
+  }
+  85% {
+    opacity: 0.3;
+  }
+  92% {
+    opacity: 0.58;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes limit-reduced-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  78% {
+    opacity: 1;
   }
 }

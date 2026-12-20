@@ -113,6 +113,7 @@ export default {
     zoomOut: "Zoom out",
     resetZoom: "Reset zoom",
     linkToSection: "Link to section: {{title}}",
+    limitReached: "You have reached the limit",
   },
   callouts: {
     note: "Note",

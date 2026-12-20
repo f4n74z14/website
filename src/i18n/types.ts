@@ -106,6 +106,7 @@ export interface UIStrings {
     zoomOut: string;
     resetZoom: string;
     linkToSection: string;
+    limitReached: string;
   };
   callouts: {
     note: string;
