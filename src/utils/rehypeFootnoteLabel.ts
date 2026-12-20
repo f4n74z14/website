@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, isLocale, type Locale } from "../i18n/locales";
 
-type HastNode = {
+export type HastNode = {
   type: string;
   tagName?: string;
   value?: string;
@@ -8,7 +8,7 @@ type HastNode = {
   children?: HastNode[];
 };
 
-type VFileLike = {
+export type VFileLike = {
   path?: string;
   history?: string[];
   data?: {

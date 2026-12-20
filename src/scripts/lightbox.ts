@@ -1,4 +1,8 @@
-import { prefersReducedMotion } from "@/utils/client";
+import {
+  EASE_DRAWER,
+  createSvgIcon,
+  prefersReducedMotion,
+} from "@/utils/client";
 import {
   LIGHTBOX_DOUBLE_TAP_SCALE,
   LIGHTBOX_MAX_SCALE,
@@ -28,29 +32,9 @@ export type LightboxStrings = {
 
 const LIGHTBOX_DURATION_MS = 360;
 const LIGHTBOX_ZOOM_DURATION_MS = 240;
-const LIGHTBOX_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const LIGHTBOX_EASE = EASE_DRAWER;
 const ZOOM_STEP = 0.5;
 const KEY_PAN_STEP = 72;
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-function createIcon(pathData: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "18");
-  svg.setAttribute("height", "18");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", pathData);
-  svg.appendChild(path);
-  return svg;
-}
 
 function toTransformCss(t: LightboxTransform): string {
   return `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
@@ -110,7 +94,7 @@ export function initLightbox(
     closeButton.type = "button";
     closeButton.className = "lightbox-controls lightbox-close m3-morph-icon";
     closeButton.setAttribute("aria-label", strings.closeImagePreview);
-    closeButton.appendChild(createIcon("M18 6 6 18M6 6l12 12"));
+    closeButton.appendChild(createSvgIcon(["M18 6 6 18M6 6l12 12"]));
 
     const toolbar = document.createElement("div");
     toolbar.className = "lightbox-controls lightbox-toolbar";
@@ -119,7 +103,7 @@ export function initLightbox(
     zoomOutBtn.type = "button";
     zoomOutBtn.className = "lightbox-tool-btn";
     zoomOutBtn.setAttribute("aria-label", strings.zoomOut);
-    zoomOutBtn.appendChild(createIcon("M5 12h14"));
+    zoomOutBtn.appendChild(createSvgIcon(["M5 12h14"]));
 
     const zoomResetBtn = document.createElement("button");
     zoomResetBtn.type = "button";
@@ -130,7 +114,7 @@ export function initLightbox(
     zoomInBtn.type = "button";
     zoomInBtn.className = "lightbox-tool-btn";
     zoomInBtn.setAttribute("aria-label", strings.zoomIn);
-    zoomInBtn.appendChild(createIcon("M12 5v14M5 12h14"));
+    zoomInBtn.appendChild(createSvgIcon(["M12 5v14M5 12h14"]));
 
     toolbar.append(zoomOutBtn, zoomResetBtn, zoomInBtn);
     dialog.append(backdrop, image, closeButton, toolbar);
@@ -694,6 +678,13 @@ export function initLightbox(
     if (!(target instanceof Element)) return null;
     const image = target.closest("img");
     if (!image || !article.contains(image) || image.closest("a")) return null;
+    if (
+      image.dataset.skeletonPreview ||
+      !image.complete ||
+      image.naturalWidth === 0
+    ) {
+      return null;
+    }
     return image;
   }
 

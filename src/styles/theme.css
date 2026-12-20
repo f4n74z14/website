@@ -258,11 +258,41 @@
   stroke: currentColor;
 }
 
+.callout[data-collapsible="true"] > .callout-title {
+  margin-bottom: 8px;
+}
+
+.callout[data-collapsible="true"]:not([open]) > .callout-title,
+.callout[data-collapsible="true"][data-animating="close"] > .callout-title {
+  margin-bottom: 0;
+}
+
 .callout[data-collapsible="true"] > .callout-title .callout-fold-icon svg {
   transition: transform var(--duration-spatial-fast) var(--spring-spatial-fast);
 }
 
+.callout[data-collapsible="true"][data-animating="close"]
+  > .callout-title
+  .callout-fold-icon
+  svg {
+  transform: rotate(-90deg);
+}
+
+[dir="rtl"]
+  .callout[data-collapsible="true"]:not([open])
+  > .callout-title
+  .callout-fold-icon
+  svg,
+[dir="rtl"]
+  .callout[data-collapsible="true"][data-animating="close"]
+  > .callout-title
+  .callout-fold-icon
+  svg {
+  transform: rotate(90deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .callout[data-collapsible="true"] > .callout-title,
   .callout[data-collapsible="true"] > .callout-title .callout-fold-icon svg {
     transition: none;
   }

@@ -16,12 +16,14 @@ const variantClasses = {
   minimal: "[&_td]:border-0 [&_th]:border-0",
   striped: "[&_tbody_tr]:odd:bg-surface-container-low/60",
 };
+const isMinimal = variant === "minimal" || variant === "striped-minimal";
 ---
 
 <div
   data-table-variant={variant}
   class:list={[
-    "overflow-hidden rounded-2xl [&_table]:my-0 [&_table]:min-w-xl",
+    "responsive-table my-7 overflow-hidden rounded-2xl [&_table]:my-0 [&_table]:min-w-xl",
+    !isMinimal && "border-outline-variant border",
     variant === "minimal" && variantClasses.minimal,
     variant === "striped" && variantClasses.striped,
     variant === "striped-minimal" &&

@@ -14,6 +14,7 @@ import { transformerFileName } from "./src/utils/transformers/fileName";
 import { rehypeTableWrapper } from "./src/utils/rehypeTableWrapper";
 import { rehypeInlineToc } from "./src/utils/rehypeInlineToc";
 import { rehypeFootnoteLabel } from "./src/utils/rehypeFootnoteLabel";
+import { rehypeCalloutLabels } from "./src/utils/rehypeCalloutLabels";
 import { rehypeFootnoteKeepTogether } from "./src/utils/rehypeFootnoteKeepTogether";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
 import ruStrings from "./src/i18n/lang/ru";
@@ -33,7 +34,7 @@ export default defineConfig({
     mdx(),
     sitemap({
       filter: page =>
-        !/\/404\/?$/.test(page) &&
+        !/\/(404|test)\/?$/.test(page) &&
         (config.features?.showArchives !== false ||
           !/\/archives\/?$/.test(page)),
     }),
@@ -59,6 +60,13 @@ export default defineConfig({
         rehypeHeadingIds,
         rehypeInlineToc,
         rehypeCallouts,
+        [
+          rehypeCalloutLabels,
+          {
+            ru: ruStrings.callouts,
+            en: enStrings.callouts,
+          },
+        ],
         rehypeTableWrapper,
         [
           rehypeExternalLinks,

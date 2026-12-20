@@ -13,6 +13,7 @@
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --ease-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --duration-ui: 160ms;
   --duration-shape: 240ms;
   --duration-enter: 260ms;
@@ -255,7 +256,7 @@
 
 .lightbox-dialog {
   --lightbox-duration: 360ms;
-  --lightbox-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lightbox-ease: var(--ease-drawer);
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -476,7 +477,7 @@
   }
 }
 
-.adjacent-post-card {
+.m3-card {
   border-radius: 24px;
   transition:
     background-color var(--duration-effects-default)
@@ -486,13 +487,18 @@
     transform var(--duration-spatial-default) var(--spring-spatial-default);
 }
 @media (hover: hover) {
-  .adjacent-post-card:hover {
+  .m3-card:hover {
+    background-color: var(--surface-container);
     box-shadow: var(--elevation-1);
     border-radius: 20px;
     transform: translateY(-2px);
   }
 }
-.adjacent-post-card:active {
+.m3-card:focus-visible {
+  background-color: var(--surface-container);
+  box-shadow: var(--elevation-1);
+}
+.m3-card:active {
   border-radius: 16px;
   transform: scale(0.982);
   transition:
@@ -609,7 +615,7 @@ abbr.custom-tooltip:focus-visible::after {
   button,
   .m3-pill,
   .m3-morph-icon,
-  .adjacent-post-card,
+  .m3-card,
   abbr.custom-tooltip::after {
     transition: none !important;
   }
@@ -626,8 +632,8 @@ abbr.custom-tooltip:focus-visible::after {
       border-radius: 18px !important;
     }
   }
-  .adjacent-post-card:hover,
-  .adjacent-post-card:active {
+  .m3-card:hover,
+  .m3-card:active {
     border-radius: 24px !important;
     transform: none !important;
   }

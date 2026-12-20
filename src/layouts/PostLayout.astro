@@ -12,6 +12,7 @@ type Props = {
   localeAlternates?: Partial<Record<Locale, string>>;
   pubDatetime?: Date;
   modDatetime?: Date | null;
+  noindex?: boolean;
 };
 
 const { site } = config;
@@ -25,6 +26,7 @@ const {
   localeAlternates,
   pubDatetime,
   modDatetime,
+  noindex = false,
 } = Astro.props;
 
 const structuredData = {
@@ -59,6 +61,7 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
   {localeAlternates}
   ogType="article"
   withMusicPlayer
+  {noindex}
 >
   <Fragment slot="head">
     {pubDatetime && (

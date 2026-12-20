@@ -25,6 +25,7 @@ type Props = {
   localeAlternates?: Partial<Record<Locale, string>>;
   noMarginTop?: boolean;
   withMusicPlayer?: boolean;
+  noindex?: boolean;
 };
 
 const { site } = config;
@@ -39,6 +40,7 @@ const {
   localeAlternates,
   noMarginTop = false,
   withMusicPlayer = false,
+  noindex = false,
 } = Astro.props;
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
@@ -84,6 +86,7 @@ const defaultAlt =
     <meta name="title" content={title} />
     <meta name="description" content={description} />
     <meta name="author" content={site.author} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="sitemap" href={getAssetPath("sitemap-index.xml")} />
 
     <!-- Open Graph -->
@@ -162,6 +165,8 @@ const defaultAlt =
       import "@/scripts/theme";
       import "@/scripts/navigation";
       import "@/scripts/codeBlocks";
+      import "@/scripts/details";
+      import "@/scripts/imageSkeleton";
     </script>
   </body>
 </html>

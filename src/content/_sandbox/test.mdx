@@ -1,0 +1,378 @@
+import maskot from "@/assets/images/maskot.webp";
+import pingu from "@/assets/images/pingu.avif";
+import toughChoice from "@/assets/images/tough-choice.webp";
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
+<TextRight>
+  <MusicLink
+    href="https://audius.co/DeanEvenson/touching-infinity"
+    title="Touching Infinity"
+    artist="Dean Evenson"
+  />
+</TextRight>
+
+Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.
+
+## Typography & Prose
+
+Lorem ipsum dolor sit amet, **bold emphasis**, *italic emphasis*, ***bold and italic together***, ~~struck through text~~, `inlineCode()`, and an external link to [Astro documentation](https://docs.astro.build/). Here is a deliberately long unbroken token to check overflow wrapping: `supercalifragilisticexpialidocious_with_extra_segments_for_wrapping_verification_2026`.
+
+Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem.
+
+### A Noticeably Long Heading Designed to Verify Balanced Wrapping, Anchor Placement, and Table of Contents Truncation Behavior
+
+Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur? Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur?
+
+#### Level 4 Heading (Cyrillic + Latin + 12345)
+
+Проверка кириллического текста вперемешку с латиницей: типографика должна одинаково ровно вести себя для коротких абзацев и длинных предложений с числами `0123456789` и знаками препинания — тире, кавычками «ёлочками», двоеточием: всё читается спокойно и без резких скачков.
+
+##### Level 5 Heading
+
+At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident.
+
+###### Level 6 Heading
+
+Similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et dolorum fuga.
+
+<TextRight>
+  Plain right-aligned paragraph via `TextRight`, useful for signatures or short side notes.
+</TextRight>
+
+## Lists, Blockquotes & Details
+
+Unordered nested list:
+
+- Top-level item with a concise sentence.
+  - Second-level item explaining a nested detail with `inline_code`.
+    - Third-level item checking deep indentation and wrap behavior across narrow viewports.
+    - Another third-level item with **strong emphasis** and a link back to [Typography & Prose](#typography--prose).
+- Second top-level item with a longer paragraph: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+Ordered list passing double digits:
+
+1. First item
+2. Second item
+3. Third item
+4. Fourth item
+5. Fifth item
+6. Sixth item
+7. Seventh item
+8. Eighth item
+9. Ninth item
+10. Tenth item verifying double-digit marker alignment
+11. Eleventh item with a nested blockquote:
+
+> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante.
+
+Task list:
+
+- [x] Verify MD3 Expressive single-column measure
+- [x] Check borderless tonal surfaces in light and dark themes
+- [ ] Inspect horizontal scroll behavior on mobile viewports
+
+Standard multi-paragraph blockquote:
+
+> Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+>
+> Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. See also [Footnotes](#footnotes).
+>
+> > Nested blockquote level two: Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.
+
+<details>
+  <summary>Native collapsed details element</summary>
+  <p>Hidden paragraph revealed smoothly when toggled open.</p>
+  <ul>
+    <li>Hidden list item revealed on click.</li>
+    <li>Matches the collapsible callout height and fade animation.</li>
+  </ul>
+</details>
+
+## Callouts
+
+> [!NOTE]
+> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Includes a <Tooltip term="Cascading Style Sheets">CSS</Tooltip> tooltip and an [external link](https://www.nordtheme.com/) inside a note callout.
+>
+> Second paragraph inside the same note callout verifying vertical rhythm.
+
+> [!TIP]
+> Useful tip with `inlineCode()` and **bold highlights** across a comfortable reading width.
+
+> [!INFO]
+> Informational callout: Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
+> [!SUCCESS]
+> Success state callout verifying Nord Aurora green icon contrast in both light and dark modes.
+
+> [!WARNING]
+> Warning callout: Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+
+> [!DANGER]
+> Danger callout: Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+
+> [!QUOTE]
+> Quote callout: Similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et dolorum fuga.
+
+> [!INFO]- Collapsible callout (closed by default)
+> Hidden until toggled open.
+>
+> - First list item inside collapsible callout
+> - Second list item with `example: true`
+
+> [!TIP]+ Collapsible callout (open by default)
+> Visible on initial load and can be folded closed cleanly.
+
+## Tooltips & Music Links
+
+<Tooltip term="Start of line tooltip checking viewport edge clamping">Edge-start tooltip</Tooltip> sits right at the left edge, while this middle paragraph tests a <Tooltip term="A longer tooltip explanation that should wrap neatly within its maximum width without clipping off-screen or breaking layout flow">longer definition tooltip</Tooltip> and another <Tooltip term="Проверка кириллицы внутри всплывающей подсказки">Cyrillic tooltip</Tooltip>, finishing with a <Tooltip term="End of line edge tooltip">trailing tooltip</Tooltip>.
+
+Standalone left-aligned music link with loop enabled:
+
+<MusicLink
+  href="https://audius.co/DeanEvenson/touching-infinity"
+  title="Touching Infinity (Extended Ambient Mix for Very Long Title Wrapping Verification)"
+  artist="Dean Evenson & Ensemble"
+  loop={true}
+/>
+
+Right-aligned standard music link:
+
+<TextRight>
+  <MusicLink
+    href="https://audius.co/DeanEvenson/touching-infinity"
+    title="Short Track"
+    artist="Artist"
+  />
+</TextRight>
+
+Inline music link inside running text: Lorem ipsum dolor sit amet, put on <MusicLink href="https://audius.co/DeanEvenson/touching-infinity" title="Touching Infinity" artist="Dean Evenson" /> while reading through this paragraph to inspect vertical alignment, surrounding line height, spacing on both sides, and wrapping behavior on narrower screens.
+
+## Dialogs
+
+<Dialog>
+  <DialogMessage speaker="Alice" side="start">
+    Default start-side tone (should fall back to frost) with a concise opener.
+  </DialogMessage>
+  <DialogMessage speaker="Alice" side="start" grouped={true}>
+    Grouped follow-up message testing hidden avatar, sr-only speaker label, and tighter logical corner radius.
+  </DialogMessage>
+  <DialogMessage speaker="Bob" side="end">
+    Default end-side tone (should fall back to neutral) with a quick reply.
+  </DialogMessage>
+  <DialogMessage speaker="Bob" side="end" grouped={true}>
+    Ok.
+  </DialogMessage>
+  <DialogMessage speaker="Саша" side="start" tone="sage">
+    Sage tone with Cyrillic speaker name, `inline_code()`, and a footnote attached right here[^dialog].
+  </DialogMessage>
+  <DialogMessage speaker="Мария" side="end" tone="plum">
+    Plum tone with multiple paragraphs and an [internal link](#footnotes).
+
+    Second paragraph inside the same bubble verifying paragraph spacing and wrap behavior across long lines: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+  </DialogMessage>
+  <DialogMessage speaker="   " side="start" tone="neutral">
+    Whitespace speaker name falls back to a question mark avatar initial while using the neutral tone on the start side.
+  </DialogMessage>
+  <DialogMessage speaker="Very Long Speaker Display Name Without Truncation" side="end" tone="frost">
+    Eighth row verifying the staggered entrance delay cap and frost tone placed on the end side.
+  </DialogMessage>
+</Dialog>
+
+## Images & Lightbox
+
+Transparent WebP mascot testing alpha-contour drop shadow and symmetric FLIP zoom:
+
+<Image
+  src={maskot}
+  alt="Transparent mascot illustration for drop shadow and FLIP zoom testing"
+  width={420}
+  height={420}
+/>
+
+Opaque image inside a figure with caption:
+
+<figure>
+  <Image
+    src={toughChoice}
+    alt="Wide illustration testing figure caption alignment and zoomed pan clamping"
+    width={840}
+    height={472}
+  />
+  <figcaption>Figure caption: click the image to test cursor-anchored zoom, dragging, swipe-down dismiss, and symmetric close flight.</figcaption>
+</figure>
+
+Compact AVIF image (tests small source upscaling and zoom limits):
+
+<Image
+  src={pingu}
+  alt="Compact penguin avatar image"
+  width={240}
+  height={240}
+/>
+
+Image with empty `alt` (tests fallback preview labels):
+
+<Image src={pingu} alt="" width={180} height={180} />
+
+Linked image (lightbox intentionally skips images inside anchors):
+
+<a href="#images--lightbox">
+  <Image
+    src={pingu}
+    alt="Linked image that should follow the anchor instead of opening zoom"
+    width={180}
+    height={180}
+  />
+</a>
+
+Skeleton preview — loading state with fluent alt text:
+
+<Image
+  src={toughChoice}
+  alt="Wide landscape illustration still loading with a gentle shimmer and centered readable description"
+  width={840}
+  height={420}
+  data-skeleton-preview="loading"
+/>
+
+Skeleton preview — failed / unavailable state:
+
+<Image
+  src={pingu}
+  alt="Image could not be loaded, showing a calm fallback with the original description"
+  width={420}
+  height={240}
+  data-skeleton-preview="error"
+/>
+
+## Code Blocks
+
+Standard TypeScript snippet with a long horizontal line:
+
+```ts
+export interface SampleConfig {
+  id: string;
+  label: string;
+  enabled: boolean;
+  description: string;
+}
+
+export function formatSample(config: SampleConfig): string {
+  const longMessage =
+    "This intentionally extended string literal verifies smooth horizontal scrolling inside the rounded Polar Night container without overflowing the article column.";
+  return `${config.label} (${config.id}): ${config.enabled ? longMessage : "disabled"}`;
+}
+```
+
+Filename header truncation test (verifies dynamic copy-button reserve width):
+
+```astro file="src/components/ExampleHeaderWithAVeryLongFileNameForTruncationTest.astro"
+---
+const greeting = "Hello from a very long filename badge";
+---
+
+<section class="rounded-3xl bg-surface-container-low p-6">
+  <h2>{greeting}</h2>
+</section>
+```
+
+Diff, line highlight, and word highlight (with Cyrillic comment and blank line):
+
+```java
+{
+    // [!code --:1]
+    int currentYear = LocalDate.now().getYear()
+    // [!code ++:1]
+    int currentYear = LocalDate.now().getYear();
+    String lorem = "highlighted word check"; // [!code word:lorem]
+
+    // Проверка копирования пустых строк и кириллицы
+    private void greet() {
+        System.out.println(lorem); // [!code highlight]
+    }
+}
+```
+
+Short one-line shell command:
+
+```bash
+bun test && npx tsc --noEmit
+```
+
+Plain fenced block with no language label:
+
+```
+Plain text snippet without a language attribute.
+Second line verifying header spacing and copy button alignment.
+```
+
+## Tables
+
+Plain Markdown table (auto-wrapped by `rehypeTableWrapper`) with mixed alignment:
+
+| Left Column | Center Column | Right Column |
+| :--- | :---: | ---: |
+| Lorem ipsum | `code()` | 100 |
+| Dolor sit amet | <Tooltip term="Tooltip inside a table cell">Hover me</Tooltip> | 2,450 |
+| Consectetur | [Link](#typography--prose) | 99.9% |
+
+Wide Markdown table forcing horizontal scroll:
+
+| Column One | Column Two | Column Three | Column Four | Column Five | Column Six | Column Seven |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Value Alpha | Value Beta | Value Gamma | Value Delta | Value Epsilon | Value Zeta | Long unbroken identifier `abcdefghij_klmnopqrst_uvwxyz_0123456789` |
+| Row 2 A | Row 2 B | Row 2 C | Row 2 D | Row 2 E | Row 2 F | More extended descriptive content to force scrolling |
+
+`<ResponsiveTable variant="minimal">`:
+
+<ResponsiveTable variant="minimal">
+
+| Component | Variant | Status | Notes |
+| :--- | :--- | :--- | :--- |
+| Dialog | frost / sage / plum / neutral | Active | Grouped and ungrouped rows |
+| Code block | tonal header | Active | Borderless copy button with icon swap |
+| Footnote | target fade | Active | Smooth highlight decay |
+
+</ResponsiveTable>
+
+`<ResponsiveTable variant="striped">`:
+
+<ResponsiveTable variant="striped">
+
+| Row | Label | Metric | Description |
+| :--- | :--- | ---: | :--- |
+| 1 | Alpha | 12 | First striped row |
+| 2 | Beta | 34 | Second striped row |
+| 3 | Gamma | 56 | Third striped row |
+| 4 | Delta | 78 | Fourth striped row |
+
+</ResponsiveTable>
+
+`<ResponsiveTable variant="striped-minimal">`:
+
+<ResponsiveTable variant="striped-minimal">
+
+| Row | Label | Metric | Description |
+| :--- | :--- | ---: | :--- |
+| 1 | One | 0.25 | Borderless striped styling |
+| 2 | Two | 0.50 | Easy horizontal scanning |
+| 3 | Three | 0.75 | Consistent tonal surface rhythm |
+| 4 | Four | 1.00 | Works cleanly in light and dark themes |
+
+</ResponsiveTable>
+
+## Footnotes
+
+Click any footnote reference to verify the brief highlight and smooth normalization, then click the exact same reference a second time to verify replay. Plain word footnote[^plain]. Formatted **multi-word bold phrase**[^formatted], consecutive stacked references[^stack1][^stack2]!
+
+Long closing paragraph: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum[^long].
+
+[^plain]: Short footnote right after a plain word and period.
+[^formatted]: Footnote attached to the end of a bold multi-word phrase, verifying `rehypeFootnoteKeepTogether` keeps the last word bound to the marker.
+[^stack1]: First of two consecutive stacked footnote references.
+[^stack2]: Second of two consecutive stacked footnote references.
+[^dialog]: Footnote invoked directly from inside a `<DialogMessage>` bubble.
+[^long]: Multi-paragraph footnote with `inline_code()`, a link to [MDN](https://developer.mozilla.org/), and a long URL to test wrapping: `https://example.com/very/long/path/with/many/segments/to/confirm/overflow-wrap-anywhere-inside-footnote-cards`.
+
+    Second paragraph inside the same footnote verifying paragraph spacing and backref vertical centering.

@@ -243,8 +243,8 @@ test("shouldAnimateWave stays flat when short, uses hysteresis, and stops when p
 
 test("getWaveWidthFactor tapers amplitude smoothly to zero for narrow stubs", () => {
   assert.equal(getWaveWidthFactor(0), 0);
-  assert.equal(getWaveWidthFactor(18), 0);
-  const mid = getWaveWidthFactor(24);
+  assert.equal(getWaveWidthFactor(9), 0);
+  const mid = getWaveWidthFactor(12);
   assert.ok(mid > 0 && mid < 1);
   assert.equal(getWaveWidthFactor(MIN_WAVE_STOP_WIDTH), 1);
   assert.equal(getWaveWidthFactor(200), 1);

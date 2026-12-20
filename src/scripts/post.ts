@@ -26,8 +26,7 @@ function addHeadingLinks(article: HTMLElement, linkTemplate: string): void {
     heading.classList.add("group");
 
     const link = document.createElement("a");
-    link.className =
-      "heading-link ms-2 inline-block no-underline opacity-75 md:opacity-0 md:-translate-x-1 md:group-hover:opacity-100 md:group-hover:translate-x-0 md:focus-visible:opacity-100 md:focus-visible:translate-x-0 transition-[opacity,transform,color] duration-150 ease-(--ease-out-expo) motion-reduce:transition-none motion-reduce:translate-x-0";
+    link.className = "heading-link";
     link.href = `#${encodeURIComponent(heading.id)}`;
     link.setAttribute(
       "aria-label",

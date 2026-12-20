@@ -34,22 +34,51 @@ export const transformerFileName = ({
 
     node.properties["data-file"] = file;
 
-    // Place filename inside the integrated code block header bar
     node.children.push({
       type: "element",
       tagName: "span",
       properties: {
-        class: [
-          "code-file-badge absolute inset-s-0 top-0 inline-flex min-h-11 items-center gap-2 px-5 py-1.5 text-xs font-semibold text-[#d8dee9] font-app select-none",
-          hideDot
-            ? ""
-            : "before:inline-block before:size-2 before:shrink-0 before:rounded-full before:bg-nord-14",
-        ].filter(Boolean),
+        class: ["code-file-badge"],
+        title: file,
       },
       children: [
         {
-          type: "text",
-          value: file,
+          type: "element",
+          tagName: "svg",
+          properties: {
+            viewBox: "0 0 24 24",
+            width: 14,
+            height: 14,
+            fill: "none",
+            stroke: "currentColor",
+            strokeWidth: 1.9,
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            ariaHidden: "true",
+            class: ["code-file-icon"],
+          },
+          children: [
+            {
+              type: "element",
+              tagName: "path",
+              properties: { d: "M14 3v4a1 1 0 0 0 1 1h4" },
+              children: [],
+            },
+            {
+              type: "element",
+              tagName: "path",
+              properties: {
+                d: "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z",
+              },
+              children: [],
+            },
+          ],
+        },
+        {
+          type: "element",
+          tagName: "span",
+          properties: { class: ["code-file-name"] },
+          children: [{ type: "text", value: file }],
         },
       ],
     });

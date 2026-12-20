@@ -107,6 +107,23 @@ export interface UIStrings {
     resetZoom: string;
     linkToSection: string;
   };
+  callouts: {
+    note: string;
+    abstract: string;
+    info: string;
+    todo: string;
+    tip: string;
+    success: string;
+    question: string;
+    warning: string;
+    caution: string;
+    important: string;
+    failure: string;
+    danger: string;
+    bug: string;
+    example: string;
+    quote: string;
+  };
   notFound: {
     title: string;
     message: string;

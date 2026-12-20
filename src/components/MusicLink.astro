@@ -18,13 +18,85 @@ const { href, title, artist, loop = false } = Astro.props;
   data-title={title}
   data-artist={artist}
   data-loop={loop ? "true" : undefined}
-  class="music-link m3-pill group bg-primary-container text-on-primary-container inline-flex max-w-full cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-sm leading-snug font-semibold no-underline hover:brightness-95 dark:hover:brightness-110"
+  class="music-link group"
 >
-  <IconMusic
-    aria-hidden="true"
-    class="music-link-icon size-4 shrink-0 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] group-hover:-rotate-6 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0"
-  />
+  <IconMusic aria-hidden="true" class="music-link-icon" />
   <span>
     {artist} – {title}
   </span>
 </a>
+
+<style is:global>
+  .music-link {
+    display: inline;
+    padding: 0.06em 0.42em 0.08em;
+    border-radius: 0.55em;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    background-color: color-mix(
+      in srgb,
+      var(--primary-container) 55%,
+      transparent
+    );
+    color: var(--on-primary-container);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-decoration: none;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition:
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      border-color var(--duration-effects-fast) var(--spring-effects-fast),
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      border-radius var(--duration-shape) var(--ease-emphasized);
+  }
+
+  .music-link-icon {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-inline-end: 0.28em;
+    vertical-align: -0.13em;
+    color: var(--accent);
+    transition: transform var(--duration-spatial-fast)
+      var(--spring-spatial-fast);
+  }
+
+  @media (hover: hover) {
+    .music-link:hover {
+      border-color: var(--accent);
+      background-color: var(--primary-container);
+    }
+
+    .music-link:hover .music-link-icon {
+      transform: rotate(-8deg) scale(1.1);
+    }
+  }
+
+  .music-link:active {
+    border-radius: 0.35em;
+    border-color: var(--accent);
+    background-color: color-mix(
+      in srgb,
+      var(--accent) 18%,
+      var(--primary-container)
+    );
+  }
+
+  .music-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .music-link,
+    .music-link-icon {
+      transition: none !important;
+    }
+
+    .music-link:hover .music-link-icon {
+      transform: none !important;
+    }
+  }
+</style>

@@ -1,3 +1,37 @@
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+export const EASE_DRAWER = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
+export type SvgIconOptions = {
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+};
+
+export function createSvgIcon(
+  paths: readonly string[],
+  { size = 18, strokeWidth = 2, className }: SvgIconOptions = {}
+): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", String(strokeWidth));
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  if (className) svg.setAttribute("class", className);
+
+  for (const d of paths) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.appendChild(path);
+  }
+  return svg;
+}
+
 export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

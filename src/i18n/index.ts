@@ -1,7 +1,8 @@
 import type { UIStrings } from "./types";
+import { tplStr } from "./format";
 import { DEFAULT_LOCALE, resolveLocale, type Locale } from "./locales";
 
-export { tplStr } from "./format";
+export { tplStr };
 export {
   DEFAULT_LOCALE,
   LOCALES,
@@ -43,4 +44,23 @@ export function getI18n(
 ): { locale: Locale; t: UIStrings } {
   const locale = resolveLocale(astroLocale ?? fallbackLocale);
   return { locale, t: useTranslations(locale) };
+}
+
+/**
+ * Builds the serialized client-side i18n payload attached to post `#article` elements.
+ */
+export function getPostClientStrings(t: UIStrings) {
+  return {
+    copy: t.a11y.copyCode,
+    copied: t.a11y.codeCopied,
+    zoomImage: t.a11y.zoomImage,
+    zoomImageGeneral: t.a11y.zoomImageGeneral,
+    imagePreviewGeneral: t.a11y.imagePreviewGeneral,
+    imagePreview: tplStr(t.a11y.imagePreview, { alt: "{{alt}}" }),
+    closeImagePreview: t.a11y.closeImagePreview,
+    zoomIn: t.a11y.zoomIn,
+    zoomOut: t.a11y.zoomOut,
+    resetZoom: t.a11y.resetZoom,
+    linkToSection: tplStr(t.a11y.linkToSection, { title: "{{title}}" }),
+  };
 }

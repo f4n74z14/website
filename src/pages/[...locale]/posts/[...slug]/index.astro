@@ -1,6 +1,12 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
-import { LOCALES, getI18n, getLocaleParam, tplStr, type Locale } from "@/i18n";
+import {
+  LOCALES,
+  getI18n,
+  getLocaleParam,
+  getPostClientStrings,
+  type Locale,
+} from "@/i18n";
 import PostLayout from "@/layouts/PostLayout.astro";
 import Datetime from "@/components/Datetime.astro";
 import MdxContent from "@/components/MdxContent.astro";
@@ -126,19 +132,7 @@ const ogImage = ogImageUrl
   ? new URL(ogImageUrl, Astro.site ?? Astro.url).href
   : undefined;
 
-const clientStrings = {
-  copy: t.a11y.copyCode,
-  copied: t.a11y.codeCopied,
-  zoomImage: t.a11y.zoomImage,
-  zoomImageGeneral: t.a11y.zoomImageGeneral,
-  imagePreviewGeneral: t.a11y.imagePreviewGeneral,
-  imagePreview: tplStr(t.a11y.imagePreview, { alt: "{{alt}}" }),
-  closeImagePreview: t.a11y.closeImagePreview,
-  zoomIn: t.a11y.zoomIn,
-  zoomOut: t.a11y.zoomOut,
-  resetZoom: t.a11y.resetZoom,
-  linkToSection: tplStr(t.a11y.linkToSection, { title: "{{title}}" }),
-};
+const clientStrings = getPostClientStrings(t);
 ---
 
 <PostLayout

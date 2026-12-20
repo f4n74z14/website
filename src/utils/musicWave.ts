@@ -297,12 +297,12 @@ export function getSeekPhaseOffset(
   return rate * dt;
 }
 
-export const MIN_WAVE_START_WIDTH = 40;
-export const MIN_WAVE_STOP_WIDTH = 30;
-const MIN_WAVE_TAPER_WIDTH = 18;
+export const MIN_WAVE_START_WIDTH = 20;
+export const MIN_WAVE_STOP_WIDTH = 15;
+const MIN_WAVE_TAPER_WIDTH = 9;
 
 /**
- * Only starts waving once activeWidth can fit ~1.7+ wavelengths cleanly,
+ * Starts waving once activeWidth reaches MIN_WAVE_START_WIDTH (~0.9 wavelength),
  * using hysteresis to prevent flicker around the threshold.
  */
 export function shouldAnimateWave(

@@ -24,7 +24,7 @@ const { locale, t } = getI18n(Astro.currentLocale);
     <a
       href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
       data-transition-back
-      class="adjacent-post-card group bg-surface-container-low hover:bg-surface-container flex w-full flex-col items-start p-5 sm:p-6"
+      class="m3-card group bg-surface-container-low flex w-full flex-col items-start p-5 sm:p-6"
     >
       <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-200">
         <IconArrowLeft
@@ -41,7 +41,7 @@ const { locale, t } = getI18n(Astro.currentLocale);
   {nextPost && (
     <a
       href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
-      class="adjacent-post-card group bg-surface-container-low hover:bg-surface-container flex w-full flex-col items-end p-5 text-end sm:col-start-2 sm:p-6"
+      class="m3-card group bg-surface-container-low flex w-full flex-col items-end p-5 text-end sm:col-start-2 sm:p-6"
     >
       <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-200">
         <span>{t.post.nextPost}</span>
