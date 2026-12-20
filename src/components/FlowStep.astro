@@ -1,0 +1,88 @@
+---
+import {
+  getFlowIconPaths,
+  resolveFlowTone,
+  type FlowIcon,
+  type FlowTone,
+} from "@/utils/flow";
+
+type Props = {
+  title: string;
+  step?: string | number;
+  tone?: FlowTone;
+  icon?: FlowIcon;
+  dashed?: boolean;
+};
+
+const { title, step, tone, icon, dashed = false } = Astro.props;
+
+const resolvedTone = resolveFlowTone(tone);
+const iconPaths = getFlowIconPaths(icon);
+const hasCustomStep = step !== undefined && step !== "";
+---
+
+<li
+  data-tone={resolvedTone}
+  data-dashed={dashed ? "true" : undefined}
+  class="m3-flow-step"
+>
+  <div class="m3-flow-rail" aria-hidden="true">
+    <span class="m3-flow-node">
+      {iconPaths ? (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-5"
+        >
+          {iconPaths.map(d => (
+            <path d={d} />
+          ))}
+        </svg>
+      ) : (
+        <span
+          class="m3-flow-index"
+          data-custom-step={hasCustomStep ? "true" : undefined}
+        >
+          {hasCustomStep ? step : ""}
+        </span>
+      )}
+    </span>
+    <span class="m3-flow-track">
+      <span class="m3-flow-line"></span>
+      <svg
+        viewBox="0 0 12 8"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="m3-flow-arrow"
+      >
+        <path d="M2 2l4 4 4-4" />
+      </svg>
+    </span>
+  </div>
+
+  <div class="m3-flow-card">
+    <div class="m3-flow-header">
+      <span
+        class="m3-flow-index"
+        aria-hidden="true"
+        data-custom-step={hasCustomStep ? "true" : undefined}
+      >
+        {hasCustomStep ? step : ""}
+      </span>
+      <span class="m3-flow-sep" aria-hidden="true">
+        ·
+      </span>
+      <span class="m3-flow-title">{title}</span>
+    </div>
+    <div class="m3-flow-body">
+      <slot />
+    </div>
+  </div>
+</li>

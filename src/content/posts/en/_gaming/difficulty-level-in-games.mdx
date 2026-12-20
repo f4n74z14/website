@@ -86,9 +86,17 @@ Here's the blunt truth: classes, abilities, and playstyles **SHOULD NOT** dictat
 
 Here is my gameplay loop using <Tooltip term="The Elder Scrolls V: Skyrim">Skyrim</Tooltip> as an example:
 
-1. **Class choice** — I want to play as a warrior and charge straight into combat.
-2. **Friction** — The game artificially stretches things out with tedious grinding.
-3. **Autonomy** — Developer console / cheats as a tool to trim the chore and return to the fun.
+<Flow cycleLabel="Back to dynamic combat and enjoying the game">
+  <FlowStep title="Class choice" tone="frost" icon="compass">
+    I want to play as a warrior and charge straight into combat.
+  </FlowStep>
+  <FlowStep title="Friction" tone="amber" icon="friction" dashed={true}>
+    The game artificially stretches things out with tedious grinding.
+  </FlowStep>
+  <FlowStep title="Autonomy" tone="sage" icon="terminal">
+    Developer console / cheats as a tool to trim the chore and return to the fun.
+  </FlowStep>
+</Flow>
 
 I hate sitting around regretting my build choice later, because my goal is to relax in a game—not agonize over "how will I even play this a couple of hours from now?"
 

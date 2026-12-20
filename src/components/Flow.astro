@@ -1,0 +1,527 @@
+---
+import { getFlowIconPaths } from "@/utils/flow";
+
+type Props = {
+  title?: string;
+  cycleLabel?: string;
+  class?: string;
+};
+
+const { title, cycleLabel, class: className } = Astro.props;
+const loopPaths = getFlowIconPaths("loop") ?? [];
+---
+
+<figure
+  data-cycle={cycleLabel ? "true" : undefined}
+  class:list={[
+    "m3-flow not-prose bg-surface-container-low my-6 rounded-[28px] p-4 shadow-[var(--elevation-1)] sm:p-6",
+    className,
+  ]}
+>
+  {title && (
+    <figcaption class="text-muted-foreground mb-3.5 px-1 text-xs font-semibold tracking-wide">
+      {title}
+    </figcaption>
+  )}
+
+  <ol class="m3-flow-list m-0 list-none p-0">
+    <slot />
+  </ol>
+
+  {cycleLabel && (
+    <div class="m3-flow-cycle">
+      <div class="m3-flow-cycle-rail" aria-hidden="true">
+        <span class="m3-flow-cycle-node">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-4"
+          >
+            {loopPaths.map(d => (
+              <path d={d} />
+            ))}
+          </svg>
+        </span>
+      </div>
+      <p class="m3-flow-cycle-label m-0 text-xs font-semibold sm:text-sm">
+        {cycleLabel}
+      </p>
+    </div>
+  )}
+</figure>
+
+<style is:global>
+  @keyframes m3-flow-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  .m3-flow-list {
+    counter-reset: flow-step;
+  }
+
+  .m3-flow-step {
+    --flow-node-bg: color-mix(in srgb, var(--nord-10) 20%, var(--nord-6));
+    --flow-node-fg: color-mix(in srgb, var(--nord-10) 76%, var(--nord-0));
+    --flow-card-bg: color-mix(
+      in srgb,
+      var(--nord-10) 10%,
+      var(--surface-container-low)
+    );
+    --flow-title-fg: color-mix(in srgb, var(--nord-10) 72%, var(--nord-0));
+    --flow-connector: color-mix(in srgb, var(--nord-10) 38%, transparent);
+
+    counter-increment: flow-step;
+    display: grid;
+    grid-template-columns: 2.375rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: stretch;
+  }
+
+  @media (min-width: 640px) {
+    .m3-flow-step {
+      grid-template-columns: 2.625rem minmax(0, 1fr);
+      column-gap: 1rem;
+    }
+  }
+
+  .m3-flow-step[data-tone="amber"] {
+    --flow-node-bg: color-mix(in srgb, var(--nord-12) 24%, var(--nord-6));
+    --flow-node-fg: color-mix(in srgb, var(--nord-12) 72%, var(--nord-0));
+    --flow-card-bg: color-mix(
+      in srgb,
+      var(--nord-13) 18%,
+      var(--surface-container-low)
+    );
+    --flow-title-fg: color-mix(in srgb, var(--nord-12) 76%, var(--nord-0));
+    --flow-connector: color-mix(in srgb, var(--nord-12) 44%, transparent);
+  }
+
+  .m3-flow-step[data-tone="coral"] {
+    --flow-node-bg: color-mix(in srgb, var(--nord-11) 22%, var(--nord-6));
+    --flow-node-fg: color-mix(in srgb, var(--nord-11) 76%, var(--nord-0));
+    --flow-card-bg: color-mix(
+      in srgb,
+      var(--nord-11) 11%,
+      var(--surface-container-low)
+    );
+    --flow-title-fg: color-mix(in srgb, var(--nord-11) 74%, var(--nord-0));
+    --flow-connector: color-mix(in srgb, var(--nord-11) 42%, transparent);
+  }
+
+  .m3-flow-step[data-tone="sage"] {
+    --flow-node-bg: color-mix(in srgb, var(--nord-14) 28%, var(--nord-6));
+    --flow-node-fg: color-mix(in srgb, var(--nord-14) 52%, var(--nord-0));
+    --flow-card-bg: color-mix(
+      in srgb,
+      var(--nord-14) 15%,
+      var(--surface-container-low)
+    );
+    --flow-title-fg: color-mix(in srgb, var(--nord-14) 48%, var(--nord-0));
+    --flow-connector: color-mix(in srgb, var(--nord-14) 46%, transparent);
+  }
+
+  .m3-flow-step[data-tone="plum"] {
+    --flow-node-bg: color-mix(in srgb, var(--nord-15) 25%, var(--nord-6));
+    --flow-node-fg: color-mix(in srgb, var(--nord-15) 60%, var(--nord-0));
+    --flow-card-bg: color-mix(
+      in srgb,
+      var(--nord-15) 13%,
+      var(--surface-container-low)
+    );
+    --flow-title-fg: color-mix(in srgb, var(--nord-15) 56%, var(--nord-0));
+    --flow-connector: color-mix(in srgb, var(--nord-15) 42%, transparent);
+  }
+
+  .m3-flow-step[data-tone="neutral"] {
+    --flow-node-bg: var(--nord-4);
+    --flow-node-fg: var(--nord-2);
+    --flow-card-bg: var(--surface-container);
+    --flow-title-fg: var(--nord-2);
+    --flow-connector: color-mix(in srgb, var(--nord-3) 34%, transparent);
+  }
+
+  html[data-theme="dark"] .m3-flow-step {
+    --flow-node-bg: color-mix(in srgb, var(--nord-8) 24%, var(--nord-1));
+    --flow-node-fg: var(--nord-8);
+    --flow-card-bg: color-mix(in srgb, var(--nord-8) 12%, var(--nord-1));
+    --flow-title-fg: var(--nord-8);
+    --flow-connector: color-mix(in srgb, var(--nord-8) 42%, transparent);
+  }
+
+  html[data-theme="dark"] .m3-flow-step[data-tone="amber"] {
+    --flow-node-bg: color-mix(in srgb, var(--nord-12) 24%, var(--nord-1));
+    --flow-node-fg: var(--nord-13);
+    --flow-card-bg: color-mix(in srgb, var(--nord-12) 13%, var(--nord-1));
+    --flow-title-fg: var(--nord-13);
+    --flow-connector: color-mix(in srgb, var(--nord-13) 42%, transparent);
+  }
+
+  html[data-theme="dark"] .m3-flow-step[data-tone="coral"] {
+    --flow-node-bg: color-mix(in srgb, var(--nord-11) 24%, var(--nord-1));
+    --flow-node-fg: color-mix(in srgb, var(--nord-11) 70%, var(--nord-6));
+    --flow-card-bg: color-mix(in srgb, var(--nord-11) 14%, var(--nord-1));
+    --flow-title-fg: color-mix(in srgb, var(--nord-11) 70%, var(--nord-6));
+    --flow-connector: color-mix(in srgb, var(--nord-11) 44%, transparent);
+  }
+
+  html[data-theme="dark"] .m3-flow-step[data-tone="sage"] {
+    --flow-node-bg: color-mix(in srgb, var(--nord-14) 24%, var(--nord-1));
+    --flow-node-fg: var(--nord-14);
+    --flow-card-bg: color-mix(in srgb, var(--nord-14) 13%, var(--nord-1));
+    --flow-title-fg: var(--nord-14);
+    --flow-connector: color-mix(in srgb, var(--nord-14) 42%, transparent);
+  }
+
+  html[data-theme="dark"] .m3-flow-step[data-tone="plum"] {
+    --flow-node-bg: color-mix(in srgb, var(--nord-15) 26%, var(--nord-1));
+    --flow-node-fg: var(--nord-15);
+    --flow-card-bg: color-mix(in srgb, var(--nord-15) 14%, var(--nord-1));
+    --flow-title-fg: var(--nord-15);
+    --flow-connector: color-mix(in srgb, var(--nord-15) 42%, transparent);
+  }
+
+  html[data-theme="dark"] .m3-flow-step[data-tone="neutral"] {
+    --flow-node-bg: var(--nord-3);
+    --flow-node-fg: var(--nord-5);
+    --flow-card-bg: var(--surface-container-high);
+    --flow-title-fg: var(--nord-4);
+    --flow-connector: color-mix(in srgb, var(--nord-4) 30%, transparent);
+  }
+
+  .m3-flow-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .m3-flow-node .m3-flow-index {
+    color: inherit;
+    font-size: 0.8125rem;
+    opacity: 1;
+  }
+
+  .m3-flow-node {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.375rem;
+    height: 2.375rem;
+    flex: none;
+    margin-top: 0.125rem;
+    border-radius: 13px;
+    background-color: var(--flow-node-bg);
+    color: var(--flow-node-fg);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    transition:
+      border-radius var(--duration-shape) var(--ease-emphasized),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+      box-shadow var(--duration-effects-fast) var(--spring-effects-fast);
+  }
+
+  @media (min-width: 640px) {
+    .m3-flow-node {
+      width: 2.625rem;
+      height: 2.625rem;
+      border-radius: 14px;
+    }
+  }
+
+  .m3-flow-track {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    min-height: 1.25rem;
+    padding-block: 0.3125rem;
+  }
+
+  .m3-flow-line {
+    width: 2px;
+    flex: 1;
+    border-radius: 9999px;
+    background-color: var(--flow-connector);
+    transition: opacity var(--duration-effects-fast) var(--spring-effects-fast);
+  }
+
+  .m3-flow-step[data-dashed="true"] .m3-flow-line {
+    background-color: transparent;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--flow-connector) 0 5px,
+      transparent 5px 10px
+    );
+  }
+
+  .m3-flow-arrow {
+    flex: none;
+    width: 0.75rem;
+    height: 0.5rem;
+    margin-top: -1px;
+    color: var(--flow-connector);
+    transition:
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+      color var(--duration-effects-fast) var(--spring-effects-fast);
+  }
+
+  .m3-flow:not([data-cycle="true"]) .m3-flow-step:last-child .m3-flow-track {
+    display: none;
+  }
+
+  .m3-flow[data-cycle="true"] .m3-flow-step:last-child .m3-flow-arrow {
+    display: none;
+  }
+
+  .m3-flow-card {
+    min-width: 0;
+    border-radius: 20px;
+    background-color: var(--flow-card-bg);
+    color: var(--foreground);
+    padding: 0.75rem 1rem;
+    transition:
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+      filter var(--duration-effects-fast) var(--spring-effects-fast);
+  }
+
+  @media (min-width: 640px) {
+    .m3-flow-card {
+      padding: 0.875rem 1.125rem;
+    }
+  }
+
+  .m3-flow-step:not(:last-child) .m3-flow-card,
+  .m3-flow[data-cycle="true"] .m3-flow-step:last-child .m3-flow-card {
+    margin-bottom: 0.625rem;
+  }
+
+  .m3-flow-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .m3-flow-index {
+    color: var(--flow-title-fg);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.86;
+  }
+
+  .m3-flow-index:not([data-custom-step="true"])::before {
+    content: counter(flow-step, decimal-leading-zero);
+  }
+
+  .m3-flow-sep {
+    color: var(--muted-foreground);
+    opacity: 0.55;
+    user-select: none;
+  }
+
+  .m3-flow-title {
+    color: var(--flow-title-fg);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+
+  @media (min-width: 640px) {
+    .m3-flow-title {
+      font-size: 1rem;
+    }
+  }
+
+  .m3-flow-body {
+    color: var(--foreground);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  @media (min-width: 640px) {
+    .m3-flow-body {
+      font-size: 0.9375rem;
+      line-height: 1.58;
+    }
+  }
+
+  .m3-flow-body p {
+    margin: 0;
+  }
+
+  .m3-flow-body p + p {
+    margin-top: 0.375rem;
+  }
+
+  .m3-flow-body a:not([data-footnote-ref]) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .m3-flow-cycle {
+    display: grid;
+    grid-template-columns: 2.375rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: center;
+  }
+
+  @media (min-width: 640px) {
+    .m3-flow-cycle {
+      grid-template-columns: 2.625rem minmax(0, 1fr);
+      column-gap: 1rem;
+    }
+  }
+
+  .m3-flow-cycle-rail {
+    display: flex;
+    justify-content: center;
+  }
+
+  .m3-flow-cycle-node {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 11px;
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+    transition:
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast),
+      color var(--duration-effects-fast) var(--spring-effects-fast);
+  }
+
+  .m3-flow-cycle-label {
+    min-width: 0;
+    border-radius: 16px;
+    background-color: var(--surface-container);
+    color: var(--muted-foreground);
+    padding: 0.5rem 1rem;
+    transition:
+      color var(--duration-effects-fast) var(--spring-effects-fast),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast);
+  }
+
+  @media (hover: hover) {
+    .m3-flow-step:hover .m3-flow-card {
+      filter: brightness(0.985);
+    }
+
+    html[data-theme="dark"] .m3-flow-step:hover .m3-flow-card {
+      filter: brightness(1.07);
+    }
+
+    .m3-flow-step:hover .m3-flow-arrow {
+      color: var(--flow-title-fg);
+    }
+
+    .m3-flow-cycle:hover .m3-flow-cycle-node {
+      background-color: var(--accent);
+      color: var(--accent-foreground);
+    }
+
+    .m3-flow-cycle:hover .m3-flow-cycle-label {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .m3-flow:has(.m3-flow-cycle:hover) .m3-flow-step:first-child .m3-flow-node {
+      box-shadow: 0 0 0 3px var(--flow-connector);
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .m3-flow-step:hover .m3-flow-node,
+    .m3-flow:has(.m3-flow-cycle:hover) .m3-flow-step:first-child .m3-flow-node {
+      border-radius: 18px;
+      transform: scale(1.06);
+    }
+
+    .m3-flow-step:hover .m3-flow-card {
+      transform: translateX(2px);
+    }
+
+    [dir="rtl"] .m3-flow-step:hover .m3-flow-card {
+      transform: translateX(-2px);
+    }
+
+    .m3-flow-step:hover .m3-flow-arrow {
+      transform: translateY(2px);
+    }
+
+    .m3-flow-cycle:hover .m3-flow-cycle-node {
+      transform: rotate(-18deg) scale(1.08);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-flow-step,
+    .m3-flow-cycle {
+      animation: m3-flow-in var(--duration-spatial-default)
+        var(--spring-spatial-default) both;
+    }
+
+    .m3-flow-step:nth-child(2) {
+      animation-delay: 35ms;
+    }
+    .m3-flow-step:nth-child(3) {
+      animation-delay: 70ms;
+    }
+    .m3-flow-step:nth-child(4) {
+      animation-delay: 105ms;
+    }
+    .m3-flow-step:nth-child(5) {
+      animation-delay: 140ms;
+    }
+    .m3-flow-step:nth-child(n + 6),
+    .m3-flow-cycle {
+      animation-delay: 165ms;
+    }
+
+    html[data-astro-transition] .m3-flow-step,
+    html[data-navigated] .m3-flow-step,
+    html[data-astro-transition] .m3-flow-cycle,
+    html[data-navigated] .m3-flow-cycle {
+      animation: none !important;
+      animation-delay: 0ms !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-flow-step,
+    .m3-flow-cycle {
+      animation: none !important;
+    }
+
+    .m3-flow-node,
+    .m3-flow-line,
+    .m3-flow-arrow,
+    .m3-flow-card,
+    .m3-flow-cycle-node,
+    .m3-flow-cycle-label {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>
