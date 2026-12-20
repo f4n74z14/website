@@ -65,6 +65,7 @@ const SEASON_CONFIG: Record<SeasonId, PaletteConfig> = {
 
 const CANVAS_CLASS = "season-canvas";
 const RIBBON_CLASS = "season-aurora";
+const PARTICLE_ALPHA_SCALE = 0.78;
 
 let activeSeason: SeasonId | null = null;
 let canvas: HTMLCanvasElement | null = null;
@@ -318,10 +319,11 @@ function renderFrame(): void {
     c.save();
     c.translate(p.x, p.y);
     c.rotate(p.rotation);
-    c.globalAlpha =
+    const rawAlpha =
       activeSeason === "spark" && p.variant === 1
         ? p.alpha * (0.65 + 0.35 * Math.sin(p.swayPhase * 2.1))
         : p.alpha;
+    c.globalAlpha = rawAlpha * PARTICLE_ALPHA_SCALE;
     c.fillStyle = color;
     c.strokeStyle = color;
 

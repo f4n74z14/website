@@ -112,6 +112,8 @@
     0 1px 2px rgb(46 52 64 / 0.06), 0 1px 3px 1px rgb(46 52 64 / 0.04);
   --elevation-2:
     0 12px 28px -8px rgb(46 52 64 / 0.14), 0 2px 8px -2px rgb(46 52 64 / 0.06);
+  --image-tone: saturate(0.82) contrast(0.95);
+  --image-tone-hover: saturate(0.92) contrast(0.98);
   --image-drop-shadow: drop-shadow(0 6px 16px rgb(46 52 64 / 0.14))
     drop-shadow(0 2px 4px rgb(46 52 64 / 0.08));
   --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(46 52 64 / 0.18))
@@ -152,6 +154,8 @@
   --elevation-1: 0 1px 3px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
   --elevation-2:
     0 16px 36px -8px rgb(0 0 0 / 0.48), 0 4px 12px -4px rgb(0 0 0 / 0.28);
+  --image-tone: brightness(0.87) saturate(0.8) contrast(0.96);
+  --image-tone-hover: brightness(0.94) saturate(0.9) contrast(0.98);
   --image-drop-shadow: drop-shadow(0 6px 16px rgb(15 18 24 / 0.3))
     drop-shadow(0 2px 4px rgb(15 18 24 / 0.18));
   --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(15 18 24 / 0.38))

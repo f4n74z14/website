@@ -98,7 +98,7 @@
 
     a:not([data-footnote-ref]):not([data-footnote-backref]):not(
         .heading-link
-      ):not(.music-link) {
+      ):not(.music-link):not(.music-button) {
       @apply text-accent hover:text-accent/80 wrap-break-word underline decoration-2 underline-offset-4 focus-visible:no-underline;
       text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
       transition:
@@ -398,7 +398,7 @@
     /* drop-shadow follows the alpha contour of transparent images and rounded corners of opaque ones. */
     img {
       @apply mx-auto rounded-2xl;
-      filter: var(--image-drop-shadow);
+      filter: var(--image-tone) var(--image-drop-shadow);
     }
 
     .image-skeleton-wrap {
@@ -446,7 +446,7 @@
     .image-skeleton-wrap[data-image-state="loaded"] > img {
       opacity: 1;
       transform: scale(1);
-      filter: var(--image-drop-shadow);
+      filter: var(--image-tone) var(--image-drop-shadow);
     }
 
     .image-skeleton-overlay {
@@ -545,7 +545,7 @@
       @media (hover: hover) {
         &:hover {
           transform: scale(1.008);
-          filter: var(--image-drop-shadow-hover);
+          filter: var(--image-tone-hover) var(--image-drop-shadow-hover);
         }
       }
 

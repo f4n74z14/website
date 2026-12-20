@@ -297,7 +297,8 @@
   object-fit: contain;
   transform-origin: center center;
   will-change: transform, opacity;
-  filter: drop-shadow(0 16px 36px rgb(10 14 22 / 0.45));
+  filter: brightness(0.94) saturate(0.92)
+    drop-shadow(0 16px 36px rgb(10 14 22 / 0.45));
   cursor: zoom-in;
 }
 

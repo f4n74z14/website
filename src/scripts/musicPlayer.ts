@@ -205,6 +205,24 @@ function createMusicPlayer(
     closeButton.title = strings.close;
   };
 
+  const syncTrackButtons = (state: string) => {
+    const activeUrl = audio.dataset.track;
+    for (const el of document.querySelectorAll<HTMLElement>(
+      ".music-button[data-audius-track]"
+    )) {
+      const raw = el.dataset.audiusTrack?.trim();
+      if (!raw) continue;
+      let elUrl: string;
+      try {
+        elUrl = getAudiusTrackUrl(raw).href;
+      } catch {
+        continue;
+      }
+      el.dataset.musicState =
+        activeUrl && elUrl === activeUrl ? state : "idle";
+    }
+  };
+
   const updatePlayerUI = () => {
     const isPlaying = !audio.paused && !audio.ended && !isFadingOut;
     const isLoading = isResolvingTrack || isBuffering;
@@ -231,6 +249,7 @@ function createMusicPlayer(
     );
     playButton.title = hasError ? strings.serverUnavailable : "";
     playButton.setAttribute("aria-busy", String(isLoading));
+    syncTrackButtons(state);
     syncPlayerMotion();
   };
 
