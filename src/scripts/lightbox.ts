@@ -1,4 +1,19 @@
 import { prefersReducedMotion } from "@/utils/client";
+import {
+  LIGHTBOX_DOUBLE_TAP_SCALE,
+  LIGHTBOX_MAX_SCALE,
+  LIGHTBOX_MIN_SCALE,
+  clampPan,
+  computeFlipTransform,
+  computeLightboxTargetRect,
+  computeSwipeDismissState,
+  formatZoomPercent,
+  isRectInViewport,
+  shouldDismissSwipe,
+  zoomAroundPoint,
+  type BoxRect,
+  type LightboxTransform,
+} from "@/utils/lightboxMath";
 
 export type LightboxStrings = {
   zoomImage: string;
@@ -6,15 +21,46 @@ export type LightboxStrings = {
   imagePreviewGeneral: string;
   imagePreview: string;
   closeImagePreview: string;
+  zoomIn: string;
+  zoomOut: string;
+  resetZoom: string;
 };
+
+const LIGHTBOX_DURATION_MS = 360;
+const LIGHTBOX_ZOOM_DURATION_MS = 240;
+const LIGHTBOX_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const ZOOM_STEP = 0.5;
+const KEY_PAN_STEP = 72;
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function createIcon(pathData: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", pathData);
+  svg.appendChild(path);
+  return svg;
+}
+
+function toTransformCss(t: LightboxTransform): string {
+  return `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
+}
 
 export function initLightbox(
   article: HTMLElement,
   strings: LightboxStrings
 ): () => void {
-  let overlay: HTMLDivElement | null = null;
-  let lastFocused: HTMLElement | null = null;
-  let removeDragListeners: (() => void) | null = null;
+  let closeActive: ((immediate?: boolean) => void) | null = null;
 
   for (const image of article.querySelectorAll("img")) {
     if (image.closest("a")) continue;
@@ -29,289 +75,617 @@ export function initLightbox(
     );
   }
 
-  function trapFocus(e: KeyboardEvent) {
-    if (!overlay) return;
-    const focusables = overlay.querySelectorAll<HTMLElement>(
-      'a[href], button, [tabindex]:not([tabindex="-1"])'
-    );
-    if (focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }
+  function open(trigger: HTMLImageElement) {
+    if (closeActive) return;
 
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === "Escape") close();
-    else if (e.key === "Tab") trapFocus(e);
-  }
-
-  function close(immediate = false) {
-    if (!overlay) return;
-    const el = overlay;
-    overlay = null;
-    el.classList.add("pointer-events-none");
-
-    document.removeEventListener("keydown", onKeyDown);
-    removeDragListeners?.();
-    removeDragListeners = null;
-    document.documentElement.style.overflow = "";
-    const previousFocus = lastFocused;
-    lastFocused = null;
-    if (!immediate) previousFocus?.focus();
-
-    if (immediate || prefersReducedMotion()) {
-      el.remove();
-      return;
-    }
-    const remove = () => el.remove();
-    el.addEventListener("transitionend", remove, { once: true });
-    setTimeout(remove, 250);
-    el.classList.remove("opacity-100");
-  }
-
-  function open(src: string, alt: string, trigger: HTMLElement | null) {
-    if (overlay) return;
-    lastFocused = trigger ?? (document.activeElement as HTMLElement | null);
+    const src = trigger.currentSrc || trigger.src;
+    const alt = trigger.alt;
+    const sourceRect = trigger.getBoundingClientRect();
+    const sourceRadius =
+      parseFloat(getComputedStyle(trigger).borderRadius) || 0;
+    const lastFocused = trigger;
 
     const dialog = document.createElement("div");
-    overlay = dialog;
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("data-open", "false");
     dialog.setAttribute(
       "aria-label",
       alt
         ? strings.imagePreview.replace("{{alt}}", () => alt)
         : strings.imagePreviewGeneral
     );
-    dialog.className =
-      "fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-200 motion-reduce:transition-none";
+    dialog.className = "lightbox-dialog";
 
-    const closeButton = document.createElement("button");
-    closeButton.type = "button";
-    closeButton.setAttribute("aria-label", strings.closeImagePreview);
-    closeButton.className =
-      "m3-morph-icon absolute end-4 top-4 z-1 flex size-11 items-center justify-center rounded-[22px] bg-black/50 text-3xl leading-none text-white hover:bg-black/70";
-    closeButton.textContent = "✕";
-    closeButton.addEventListener("click", () => close());
-
-    const frame = document.createElement("div");
-    frame.className = "lightbox-frame flex items-center justify-center";
+    const backdrop = document.createElement("div");
+    backdrop.className = "lightbox-backdrop";
 
     const image = document.createElement("img");
     image.src = src;
-    image.alt = "";
-    image.className =
-      "max-h-[90dvh] max-w-[90dvw] cursor-default object-contain drop-shadow-[0_14px_32px_rgb(0_0_0/0.52)] transition-transform duration-100 ease-out motion-reduce:transition-none data-[zoom=drag]:cursor-grabbing data-[zoom=drag]:transition-none data-[zoom=in]:cursor-grab";
+    image.alt = alt;
+    image.draggable = false;
+    image.className = "lightbox-image";
 
-    frame.appendChild(image);
-    dialog.append(closeButton, frame);
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "lightbox-controls lightbox-close m3-morph-icon";
+    closeButton.setAttribute("aria-label", strings.closeImagePreview);
+    closeButton.appendChild(createIcon("M18 6 6 18M6 6l12 12"));
 
-    let currentScale = 1;
-    let translateX = 0;
-    let translateY = 0;
-    let initialDist = 0;
-    let initialScale = 1;
-    let panStartX = 0;
-    let panStartY = 0;
-    let panStartTranslateX = 0;
-    let panStartTranslateY = 0;
+    const toolbar = document.createElement("div");
+    toolbar.className = "lightbox-controls lightbox-toolbar";
+
+    const zoomOutBtn = document.createElement("button");
+    zoomOutBtn.type = "button";
+    zoomOutBtn.className = "lightbox-tool-btn";
+    zoomOutBtn.setAttribute("aria-label", strings.zoomOut);
+    zoomOutBtn.appendChild(createIcon("M5 12h14"));
+
+    const zoomResetBtn = document.createElement("button");
+    zoomResetBtn.type = "button";
+    zoomResetBtn.className = "lightbox-tool-btn min-w-14";
+    zoomResetBtn.setAttribute("aria-label", strings.resetZoom);
+
+    const zoomInBtn = document.createElement("button");
+    zoomInBtn.type = "button";
+    zoomInBtn.className = "lightbox-tool-btn";
+    zoomInBtn.setAttribute("aria-label", strings.zoomIn);
+    zoomInBtn.appendChild(createIcon("M12 5v14M5 12h14"));
+
+    toolbar.append(zoomOutBtn, zoomResetBtn, zoomInBtn);
+    dialog.append(backdrop, image, closeButton, toolbar);
+
+    let closing = false;
+    let targetRect: BoxRect = { left: 0, top: 0, width: 0, height: 0 };
+    let targetRadius = 16;
+    let state: LightboxTransform = { scale: 1, x: 0, y: 0 };
+    let closeTimer = 0;
+
+    let isPanning = false;
+    let isSwiping = false;
+    let didDrag = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragOriginX = 0;
+    let dragOriginY = 0;
+    let lastMoveY = 0;
+    let lastMoveTime = 0;
+    let swipeVelocityY = 0;
+
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
     let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
 
-    dialog.addEventListener("click", e => {
-      if ((e.target === dialog || e.target === frame) && currentScale <= 1) {
+    function computeAndApplyTargetSize() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      targetRect = computeLightboxTargetRect(
+        vw,
+        vh,
+        sourceRect.width,
+        sourceRect.height,
+        trigger.naturalWidth || image.naturalWidth,
+        trigger.naturalHeight || image.naturalHeight
+      );
+      image.style.width = `${targetRect.width}px`;
+      image.style.height = `${targetRect.height}px`;
+      targetRadius = sourceRadius > 0 ? Math.min(20, sourceRadius) : 0;
+    }
+
+    function syncControls() {
+      const atMin = state.scale <= LIGHTBOX_MIN_SCALE + 0.01;
+      const atMax = state.scale >= LIGHTBOX_MAX_SCALE - 0.01;
+      zoomOutBtn.disabled = atMin;
+      zoomResetBtn.disabled = atMin;
+      zoomInBtn.disabled = atMax;
+      zoomResetBtn.textContent = formatZoomPercent(state.scale);
+
+      if (isPanning) {
+        image.setAttribute("data-zoom", "drag");
+      } else if (!atMin) {
+        image.setAttribute("data-zoom", "in");
+      } else {
+        image.removeAttribute("data-zoom");
+      }
+    }
+
+    function setImageTransition(durationMs: number | null) {
+      if (durationMs === null || prefersReducedMotion()) {
+        image.style.transition = "none";
+        return;
+      }
+      image.style.transition = `transform ${durationMs}ms ${LIGHTBOX_EASE}, border-radius ${durationMs}ms ${LIGHTBOX_EASE}, opacity ${durationMs}ms ${LIGHTBOX_EASE}`;
+    }
+
+    function applyState(durationMs: number | null = null) {
+      setImageTransition(durationMs);
+      backdrop.style.transition = "";
+      image.style.transform = toTransformCss(state);
+      dialog.style.setProperty("--lightbox-backdrop-opacity", "1");
+      image.style.borderRadius = `${targetRadius}px`;
+      syncControls();
+    }
+
+    function setScaleAt(
+      nextScale: number,
+      clientX = window.innerWidth / 2,
+      clientY = window.innerHeight / 2,
+      durationMs: number | null = LIGHTBOX_ZOOM_DURATION_MS
+    ) {
+      state = zoomAroundPoint(
+        state,
+        nextScale,
+        clientX,
+        clientY,
+        targetRect.width,
+        targetRect.height,
+        window.innerWidth,
+        window.innerHeight
+      );
+      applyState(durationMs);
+    }
+
+    function resetZoom(durationMs: number | null = LIGHTBOX_ZOOM_DURATION_MS) {
+      state = { scale: 1, x: 0, y: 0 };
+      applyState(durationMs);
+    }
+
+    function toggleZoomAt(clientX: number, clientY: number) {
+      if (state.scale > LIGHTBOX_MIN_SCALE + 0.05) {
+        resetZoom();
+      } else {
+        setScaleAt(LIGHTBOX_DOUBLE_TAP_SCALE, clientX, clientY);
+      }
+    }
+
+    function trapFocus(e: KeyboardEvent) {
+      const focusables = dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (closing) return;
+      switch (e.key) {
+        case "Escape":
+          e.preventDefault();
+          close();
+          break;
+        case "Tab":
+          trapFocus(e);
+          break;
+        case "+":
+        case "=":
+          e.preventDefault();
+          setScaleAt(state.scale + ZOOM_STEP);
+          break;
+        case "-":
+        case "_":
+          e.preventDefault();
+          setScaleAt(state.scale - ZOOM_STEP);
+          break;
+        case "0":
+          e.preventDefault();
+          resetZoom();
+          break;
+        case "ArrowLeft":
+        case "ArrowRight":
+        case "ArrowUp":
+        case "ArrowDown": {
+          if (state.scale <= LIGHTBOX_MIN_SCALE + 0.01) break;
+          e.preventDefault();
+          const dx =
+            e.key === "ArrowLeft"
+              ? KEY_PAN_STEP
+              : e.key === "ArrowRight"
+                ? -KEY_PAN_STEP
+                : 0;
+          const dy =
+            e.key === "ArrowUp"
+              ? KEY_PAN_STEP
+              : e.key === "ArrowDown"
+                ? -KEY_PAN_STEP
+                : 0;
+          const next = clampPan(
+            state.scale,
+            state.x + dx,
+            state.y + dy,
+            targetRect.width,
+            targetRect.height,
+            window.innerWidth,
+            window.innerHeight
+          );
+          state = { scale: state.scale, x: next.x, y: next.y };
+          applyState(140);
+          break;
+        }
+      }
+    }
+
+    function onResize() {
+      if (closing) return;
+      computeAndApplyTargetSize();
+      const clamped = clampPan(
+        state.scale,
+        state.x,
+        state.y,
+        targetRect.width,
+        targetRect.height,
+        window.innerWidth,
+        window.innerHeight
+      );
+      state = { scale: state.scale, x: clamped.x, y: clamped.y };
+      applyState(null);
+    }
+
+    function onWheel(e: WheelEvent) {
+      e.preventDefault();
+      if (closing) return;
+      const sensitivity = e.ctrlKey ? 0.008 : 0.0018;
+      const factor = Math.exp(-e.deltaY * sensitivity);
+      const next = state.scale * factor;
+      const snapped = next < 1.04 && e.deltaY > 0 ? 1 : next;
+      setScaleAt(snapped, e.clientX, e.clientY, null);
+    }
+
+    function onPointerDown(e: PointerEvent) {
+      if (closing || e.pointerType === "touch") return;
+      if (e.button !== 0 || (e.target as Element).closest("button")) return;
+
+      didDrag = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      dragOriginX = state.x;
+      dragOriginY = state.y;
+      lastMoveY = e.clientY;
+      lastMoveTime = performance.now();
+      swipeVelocityY = 0;
+
+      if (state.scale > LIGHTBOX_MIN_SCALE + 0.01) {
+        isPanning = true;
+        image.setPointerCapture(e.pointerId);
+        syncControls();
+        e.preventDefault();
+      } else if (e.target === image) {
+        isSwiping = true;
+        image.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      }
+    }
+
+    function onPointerMove(e: PointerEvent) {
+      if (closing || (!isPanning && !isSwiping)) return;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      if (Math.hypot(dx, dy) > 6) didDrag = true;
+
+      if (isPanning) {
+        const clamped = clampPan(
+          state.scale,
+          dragOriginX + dx,
+          dragOriginY + dy,
+          targetRect.width,
+          targetRect.height,
+          window.innerWidth,
+          window.innerHeight
+        );
+        state = { scale: state.scale, x: clamped.x, y: clamped.y };
+        applyState(null);
+      } else if (isSwiping && didDrag) {
+        const now = performance.now();
+        const dt = Math.max(8, now - lastMoveTime);
+        swipeVelocityY = (e.clientY - lastMoveY) / dt;
+        lastMoveY = e.clientY;
+        lastMoveTime = now;
+
+        const feedback = computeSwipeDismissState(dy);
+        setImageTransition(null);
+        backdrop.style.transition = "none";
+        image.style.transform = `translate3d(${dx * 0.25}px, ${dy}px, 0) scale(${feedback.scale})`;
+        dialog.style.setProperty(
+          "--lightbox-backdrop-opacity",
+          String(feedback.backdropOpacity)
+        );
+      }
+    }
+
+    function onPointerUp(e: PointerEvent) {
+      if (!isPanning && !isSwiping) return;
+      if (image.hasPointerCapture(e.pointerId)) {
+        image.releasePointerCapture(e.pointerId);
+      }
+      const wasSwiping = isSwiping;
+      const dy = e.clientY - dragStartY;
+      isPanning = false;
+      isSwiping = false;
+      syncControls();
+
+      if (wasSwiping && didDrag) {
+        if (shouldDismissSwipe(dy, swipeVelocityY)) {
+          close();
+        } else {
+          applyState(LIGHTBOX_ZOOM_DURATION_MS);
+        }
+      }
+    }
+
+    function onDoubleClick(e: MouseEvent) {
+      if (closing || (e.target as Element).closest("button")) return;
+      if (e.target !== image) return;
+      toggleZoomAt(e.clientX, e.clientY);
+    }
+
+    function onDialogClick(e: MouseEvent) {
+      if (closing || didDrag) {
+        didDrag = false;
+        return;
+      }
+      if (
+        (e.target === dialog || e.target === backdrop) &&
+        state.scale <= LIGHTBOX_MIN_SCALE + 0.01
+      ) {
         close();
       }
-    });
-
-    function applyTransform() {
-      image.style.transform = `scale(${currentScale}) translate(${translateX}px, ${translateY}px)`;
-      dialog.classList.toggle("cursor-zoom-out", currentScale <= 1);
     }
 
-    function resetTransform() {
-      currentScale = 1;
-      translateX = 0;
-      translateY = 0;
-      image.style.transform = "";
-      image.removeAttribute("data-zoom");
-      dialog.classList.add("cursor-zoom-out");
-    }
-
-    function clampTranslate() {
-      const maxX = Math.max(
-        0,
-        (image.clientWidth - dialog.clientWidth / currentScale) / 2
-      );
-      const maxY = Math.max(
-        0,
-        (image.clientHeight - dialog.clientHeight / currentScale) / 2
-      );
-      translateX = Math.min(maxX, Math.max(-maxX, translateX));
-      translateY = Math.min(maxY, Math.max(-maxY, translateY));
-    }
-
-    function zoomToPoint(clientX: number, clientY: number, oldScale: number) {
-      const ox = dialog.clientWidth / 2;
-      const oy = dialog.clientHeight / 2;
-      translateX =
-        (clientX - ox) * (1 / currentScale - 1 / oldScale) + translateX;
-      translateY =
-        (clientY - oy) * (1 / currentScale - 1 / oldScale) + translateY;
-      clampTranslate();
-      applyTransform();
-    }
-
-    dialog.addEventListener(
-      "touchstart",
-      e => {
-        const t = e.touches;
-        if (t.length === 2) {
-          image.setAttribute("data-zoom", "drag");
-          initialDist = Math.hypot(
-            t[1].clientX - t[0].clientX,
-            t[1].clientY - t[0].clientY
-          );
-          initialScale = currentScale;
-        } else if (t.length === 1) {
-          const now = Date.now();
-          if (now - lastTapTime < 300) {
-            e.preventDefault();
-            if (currentScale > 1) {
-              resetTransform();
-            } else {
-              currentScale = 2;
-              translateX = 0;
-              translateY = 0;
-              applyTransform();
-              image.setAttribute("data-zoom", "in");
-            }
-            lastTapTime = 0;
-          } else {
-            lastTapTime = now;
-            if (currentScale > 1) image.setAttribute("data-zoom", "drag");
-          }
-          panStartX = t[0].clientX;
-          panStartY = t[0].clientY;
-          panStartTranslateX = translateX;
-          panStartTranslateY = translateY;
+    function onTouchStart(e: TouchEvent) {
+      if (closing || (e.target as Element).closest("button")) return;
+      const t = e.touches;
+      if (t.length === 2) {
+        isPanning = false;
+        isSwiping = false;
+        pinchStartDist = Math.hypot(
+          t[1].clientX - t[0].clientX,
+          t[1].clientY - t[0].clientY
+        );
+        pinchStartScale = state.scale;
+        didDrag = true;
+      } else if (t.length === 1) {
+        const now = performance.now();
+        const touch = t[0];
+        const nearPrev =
+          Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY) < 28;
+        if (now - lastTapTime < 280 && nearPrev && e.target === image) {
+          e.preventDefault();
+          toggleZoomAt(touch.clientX, touch.clientY);
+          lastTapTime = 0;
+          return;
         }
-      },
-      { passive: false }
+        lastTapTime = now;
+        lastTapX = touch.clientX;
+        lastTapY = touch.clientY;
+        didDrag = false;
+        dragStartX = touch.clientX;
+        dragStartY = touch.clientY;
+        dragOriginX = state.x;
+        dragOriginY = state.y;
+        lastMoveY = touch.clientY;
+        lastMoveTime = now;
+        swipeVelocityY = 0;
+
+        if (state.scale > LIGHTBOX_MIN_SCALE + 0.01) {
+          isPanning = true;
+          syncControls();
+        } else if (e.target === image) {
+          isSwiping = true;
+        }
+      }
+    }
+
+    function onTouchMove(e: TouchEvent) {
+      if (closing) return;
+      const t = e.touches;
+      if (t.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = Math.hypot(
+          t[1].clientX - t[0].clientX,
+          t[1].clientY - t[0].clientY
+        );
+        const midX = (t[0].clientX + t[1].clientX) / 2;
+        const midY = (t[0].clientY + t[1].clientY) / 2;
+        setScaleAt(pinchStartScale * (dist / pinchStartDist), midX, midY, null);
+        return;
+      }
+      if (t.length !== 1) return;
+      const dx = t[0].clientX - dragStartX;
+      const dy = t[0].clientY - dragStartY;
+      if (Math.hypot(dx, dy) > 6) didDrag = true;
+
+      if (isPanning) {
+        e.preventDefault();
+        const clamped = clampPan(
+          state.scale,
+          dragOriginX + dx,
+          dragOriginY + dy,
+          targetRect.width,
+          targetRect.height,
+          window.innerWidth,
+          window.innerHeight
+        );
+        state = { scale: state.scale, x: clamped.x, y: clamped.y };
+        applyState(null);
+      } else if (isSwiping && didDrag) {
+        e.preventDefault();
+        const now = performance.now();
+        const dt = Math.max(8, now - lastMoveTime);
+        swipeVelocityY = (t[0].clientY - lastMoveY) / dt;
+        lastMoveY = t[0].clientY;
+        lastMoveTime = now;
+
+        const feedback = computeSwipeDismissState(dy);
+        setImageTransition(null);
+        backdrop.style.transition = "none";
+        image.style.transform = `translate3d(${dx * 0.25}px, ${dy}px, 0) scale(${feedback.scale})`;
+        dialog.style.setProperty(
+          "--lightbox-backdrop-opacity",
+          String(feedback.backdropOpacity)
+        );
+      }
+    }
+
+    function onTouchEnd(e: TouchEvent) {
+      if (e.touches.length > 0) return;
+      const wasSwiping = isSwiping;
+      const dy = lastMoveY - dragStartY;
+      isPanning = false;
+      isSwiping = false;
+      pinchStartDist = 0;
+
+      if (wasSwiping && didDrag) {
+        if (shouldDismissSwipe(dy, swipeVelocityY)) {
+          close();
+        } else {
+          applyState(LIGHTBOX_ZOOM_DURATION_MS);
+        }
+      } else if (state.scale < 1.04) {
+        resetZoom(LIGHTBOX_ZOOM_DURATION_MS);
+      } else {
+        syncControls();
+      }
+    }
+
+    function finishClose(restoreFocus: boolean) {
+      clearTimeout(closeTimer);
+      trigger.style.visibility = "";
+      dialog.remove();
+      document.documentElement.style.overflow = "";
+      if (restoreFocus && lastFocused.isConnected) {
+        lastFocused.focus({ preventScroll: true });
+      }
+    }
+
+    function detachListeners() {
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+      dialog.removeEventListener("wheel", onWheel);
+      dialog.removeEventListener("click", onDialogClick);
+      dialog.removeEventListener("dblclick", onDoubleClick);
+      dialog.removeEventListener("pointerdown", onPointerDown);
+      dialog.removeEventListener("pointermove", onPointerMove);
+      dialog.removeEventListener("pointerup", onPointerUp);
+      dialog.removeEventListener("pointercancel", onPointerUp);
+      dialog.removeEventListener("touchstart", onTouchStart);
+      dialog.removeEventListener("touchmove", onTouchMove);
+      dialog.removeEventListener("touchend", onTouchEnd);
+      dialog.removeEventListener("touchcancel", onTouchEnd);
+    }
+
+    function close(immediate = false) {
+      if (closing) return;
+      closing = true;
+      closeActive = null;
+      detachListeners();
+      dialog.style.pointerEvents = "none";
+
+      if (immediate || prefersReducedMotion()) {
+        finishClose(!immediate);
+        return;
+      }
+
+      // Lock live computed transform so closing mid-open or mid-swipe never jumps.
+      const liveTransform = getComputedStyle(image).transform;
+      if (liveTransform && liveTransform !== "none") {
+        setImageTransition(null);
+        image.style.transform = liveTransform;
+        void image.offsetWidth;
+      }
+
+      const liveSourceRect = trigger.getBoundingClientRect();
+      const canFlyBack = isRectInViewport(
+        liveSourceRect,
+        window.innerWidth,
+        window.innerHeight
+      );
+
+      backdrop.style.transition = "";
+      dialog.setAttribute("data-open", "false");
+      dialog.style.setProperty("--lightbox-backdrop-opacity", "0");
+      setImageTransition(LIGHTBOX_DURATION_MS);
+
+      if (canFlyBack) {
+        const flip = computeFlipTransform(liveSourceRect, targetRect);
+        image.style.transform = toTransformCss(flip);
+        image.style.borderRadius = `${sourceRadius / flip.scale}px`;
+      } else {
+        image.style.transform = `${toTransformCss(state)} scale(0.92)`;
+        image.style.opacity = "0";
+      }
+
+      let done = false;
+      const cleanup = () => {
+        if (done) return;
+        done = true;
+        finishClose(true);
+      };
+      image.addEventListener("transitionend", e => {
+        if (e.propertyName === "transform" || e.propertyName === "opacity") {
+          cleanup();
+        }
+      });
+      closeTimer = window.setTimeout(cleanup, LIGHTBOX_DURATION_MS + 80);
+    }
+
+    closeActive = close;
+
+    closeButton.addEventListener("click", () => close());
+    zoomOutBtn.addEventListener("click", () =>
+      setScaleAt(state.scale - ZOOM_STEP)
+    );
+    zoomResetBtn.addEventListener("click", () => resetZoom());
+    zoomInBtn.addEventListener("click", () =>
+      setScaleAt(state.scale + ZOOM_STEP)
     );
 
-    dialog.addEventListener(
-      "touchmove",
-      e => {
-        const t = e.touches;
-        if (t.length === 2) {
-          if (initialDist <= 0) return;
-          e.preventDefault();
-          const dist = Math.hypot(
-            t[1].clientX - t[0].clientX,
-            t[1].clientY - t[0].clientY
-          );
-          const oldScale = currentScale;
-          currentScale = Math.min(
-            4,
-            Math.max(1, initialScale * (dist / initialDist))
-          );
-          zoomToPoint(
-            (t[0].clientX + t[1].clientX) / 2,
-            (t[0].clientY + t[1].clientY) / 2,
-            oldScale
-          );
-        } else if (t.length === 1 && currentScale > 1) {
-          e.preventDefault();
-          image.setAttribute("data-zoom", "drag");
-          translateX =
-            panStartTranslateX + (t[0].clientX - panStartX) / currentScale;
-          translateY =
-            panStartTranslateY + (t[0].clientY - panStartY) / currentScale;
-          clampTranslate();
-          applyTransform();
-        }
-      },
-      { passive: false }
-    );
-
-    const onTouchEnd = (e: TouchEvent) => {
-      if (e.touches.length !== 0) return;
-      if (currentScale <= 1.05) resetTransform();
-      else image.setAttribute("data-zoom", "in");
-    };
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize, { passive: true });
+    dialog.addEventListener("wheel", onWheel, { passive: false });
+    dialog.addEventListener("click", onDialogClick);
+    dialog.addEventListener("dblclick", onDoubleClick);
+    dialog.addEventListener("pointerdown", onPointerDown);
+    dialog.addEventListener("pointermove", onPointerMove);
+    dialog.addEventListener("pointerup", onPointerUp);
+    dialog.addEventListener("pointercancel", onPointerUp);
+    dialog.addEventListener("touchstart", onTouchStart, { passive: false });
+    dialog.addEventListener("touchmove", onTouchMove, { passive: false });
     dialog.addEventListener("touchend", onTouchEnd);
     dialog.addEventListener("touchcancel", onTouchEnd);
 
-    dialog.addEventListener(
-      "wheel",
-      e => {
-        e.preventDefault();
-        const oldScale = currentScale;
-        currentScale = Math.min(
-          4,
-          Math.max(1, currentScale * (1 - e.deltaY * 0.001))
-        );
-        if (currentScale <= 1.05) {
-          resetTransform();
-        } else {
-          image.setAttribute("data-zoom", "in");
-          zoomToPoint(e.clientX, e.clientY, oldScale);
-        }
-      },
-      { passive: false }
-    );
-
-    let isMouseDown = false;
-    let mouseStartX = 0;
-    let mouseStartY = 0;
-
-    dialog.addEventListener("mousedown", e => {
-      if (e.button !== 0 || currentScale <= 1) return;
-      if ((e.target as Element).closest("button")) return;
-      isMouseDown = true;
-      mouseStartX = e.clientX;
-      mouseStartY = e.clientY;
-      panStartTranslateX = translateX;
-      panStartTranslateY = translateY;
-      image.setAttribute("data-zoom", "drag");
-      e.preventDefault();
-    });
-
-    const onMouseMove = (e: MouseEvent) => {
-      if (!isMouseDown) return;
-      translateX =
-        panStartTranslateX + (e.clientX - mouseStartX) / currentScale;
-      translateY =
-        panStartTranslateY + (e.clientY - mouseStartY) / currentScale;
-      clampTranslate();
-      applyTransform();
-    };
-
-    const onMouseUp = () => {
-      if (!isMouseDown) return;
-      isMouseDown = false;
-      if (currentScale > 1) image.setAttribute("data-zoom", "in");
-      else image.removeAttribute("data-zoom");
-    };
-
-    document.addEventListener("mousemove", onMouseMove);
-    document.addEventListener("mouseup", onMouseUp);
-    removeDragListeners = () => {
-      document.removeEventListener("mousemove", onMouseMove);
-      document.removeEventListener("mouseup", onMouseUp);
-    };
-
+    computeAndApplyTargetSize();
+    syncControls();
     document.body.appendChild(dialog);
     document.documentElement.style.overflow = "hidden";
-    document.addEventListener("keydown", onKeyDown);
 
-    requestAnimationFrame(() => dialog.classList.add("opacity-100"));
+    if (prefersReducedMotion()) {
+      trigger.style.visibility = "hidden";
+      image.style.transform = toTransformCss(state);
+      image.style.borderRadius = `${targetRadius}px`;
+      dialog.setAttribute("data-open", "true");
+    } else {
+      const flip = computeFlipTransform(sourceRect, targetRect);
+      setImageTransition(null);
+      image.style.transform = toTransformCss(flip);
+      image.style.borderRadius = `${sourceRadius / flip.scale}px`;
+      trigger.style.visibility = "hidden";
+      void image.offsetWidth;
+
+      setImageTransition(LIGHTBOX_DURATION_MS);
+      image.style.transform = toTransformCss(state);
+      image.style.borderRadius = `${targetRadius}px`;
+      dialog.setAttribute("data-open", "true");
+    }
+
     closeButton.focus();
   }
 
@@ -327,11 +701,10 @@ export function initLightbox(
     const image = triggerFromEvent(e);
     if (!image) return;
     e.preventDefault();
-    open(image.currentSrc || image.src, image.alt, image);
+    open(image);
   }
 
   const onClick = (e: MouseEvent) => openFromEvent(e);
-
   const onKeydownArticle = (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
     openFromEvent(e);
@@ -341,7 +714,7 @@ export function initLightbox(
   article.addEventListener("keydown", onKeydownArticle);
 
   return () => {
-    close(true);
+    closeActive?.(true);
     article.removeEventListener("click", onClick);
     article.removeEventListener("keydown", onKeydownArticle);
   };

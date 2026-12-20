@@ -102,6 +102,9 @@ export interface UIStrings {
     imagePreviewGeneral: string;
     imagePreview: string;
     closeImagePreview: string;
+    zoomIn: string;
+    zoomOut: string;
+    resetZoom: string;
     linkToSection: string;
   };
   notFound: {

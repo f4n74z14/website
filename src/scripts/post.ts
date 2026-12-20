@@ -12,6 +12,9 @@ const DEFAULT_STRINGS: PostStrings = {
   imagePreviewGeneral: "Image preview",
   imagePreview: "Image preview: {{alt}}",
   closeImagePreview: "Close preview",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  resetZoom: "Reset zoom",
   linkToSection: "Link to {{title}}",
 };
 
@@ -191,6 +194,29 @@ function initPostPage(): void {
       closePopover();
     } else if (e.target.closest(".toc-popover a")) {
       closePopover();
+    } else {
+      const footnoteRef = e.target.closest<HTMLAnchorElement>(
+        "a[data-footnote-ref]"
+      );
+      if (
+        footnoteRef &&
+        footnoteRef.hash &&
+        footnoteRef.hash === window.location.hash &&
+        !prefersReducedMotion()
+      ) {
+        const target = document.getElementById(decodeHash(footnoteRef.hash));
+        if (target?.getAnimations) {
+          for (const anim of target.getAnimations({ subtree: true })) {
+            if (
+              anim instanceof CSSAnimation &&
+              anim.animationName.startsWith("footnote-target-")
+            ) {
+              anim.currentTime = 0;
+              anim.play();
+            }
+          }
+        }
+      }
     }
   };
 

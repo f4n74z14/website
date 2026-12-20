@@ -109,6 +109,9 @@ export default {
     imagePreviewGeneral: "Image preview",
     imagePreview: "Image preview {{alt}}",
     closeImagePreview: "Close image preview",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    resetZoom: "Reset zoom",
     linkToSection: "Link to section: {{title}}",
   },
   notFound: {

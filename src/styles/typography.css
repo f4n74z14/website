@@ -143,12 +143,11 @@
     }
 
     section[data-footnotes] > ol > li:target {
-      background-color: var(--primary-container);
+      animation: footnote-target-card 3.2s cubic-bezier(0.2, 0, 0, 1) forwards;
     }
 
     section[data-footnotes] > ol > li:target::before {
-      background-color: var(--accent);
-      color: var(--accent-foreground);
+      animation: footnote-target-badge 3.2s cubic-bezier(0.2, 0, 0, 1) forwards;
     }
 
     a[data-footnote-backref] {
@@ -178,10 +177,6 @@
         color: var(--on-primary-container);
         border-radius: 12px;
         transform: translateY(-50%) scale(1.06);
-      }
-      section[data-footnotes] > ol > li:target a[data-footnote-backref]:hover {
-        background-color: var(--accent);
-        color: var(--accent-foreground);
       }
     }
 
@@ -227,9 +222,11 @@
 
     @media (prefers-reduced-motion: reduce) {
       section[data-footnotes] > ol > li,
+      section[data-footnotes] > ol > li::before,
       a[data-footnote-ref],
       a[data-footnote-backref],
       a[data-footnote-backref] svg {
+        animation: none !important;
         transition: none !important;
       }
       a[data-footnote-ref]:hover {
@@ -586,5 +583,38 @@
       border-radius: 14px !important;
       transform: none !important;
     }
+  }
+}
+
+@keyframes footnote-target-card {
+  0% {
+    background-color: var(--surface-container-low);
+    animation-timing-function: cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  8%,
+  30% {
+    background-color: var(--primary-container);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    background-color: var(--surface-container-low);
+  }
+}
+
+@keyframes footnote-target-badge {
+  0% {
+    background-color: var(--surface-container);
+    color: var(--muted-foreground);
+    animation-timing-function: cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  8%,
+  30% {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    background-color: var(--surface-container);
+    color: var(--muted-foreground);
   }
 }

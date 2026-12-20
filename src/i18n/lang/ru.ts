@@ -109,6 +109,9 @@ export default {
     imagePreviewGeneral: "Предпросмотр изображения",
     imagePreview: "Предпросмотр изображения {{alt}}",
     closeImagePreview: "Закрыть просмотр изображения",
+    zoomIn: "Приблизить",
+    zoomOut: "Отдалить",
+    resetZoom: "Сбросить масштаб",
     linkToSection: "Ссылка на раздел: {{title}}",
   },
   notFound: {
