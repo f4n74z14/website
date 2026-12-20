@@ -407,8 +407,15 @@
       margin: 2em auto;
       overflow: hidden;
       border-radius: 1rem;
-      background-color: var(--surface-container);
+      background-color: transparent;
       cursor: default;
+      transition: background-color 280ms var(--ease-drawer);
+    }
+
+    .image-skeleton-wrap[data-skeleton-visible="true"]:not(
+        [data-image-state="loaded"]
+      ) {
+      background-color: var(--surface-container);
     }
 
     figure > .image-skeleton-wrap {
@@ -454,20 +461,24 @@
       text-align: center;
       color: var(--muted-foreground);
       cursor: default;
-      pointer-events: auto;
-      user-select: text;
-      -webkit-user-select: text;
-      overflow: hidden;
-      transition: opacity 320ms var(--ease-drawer);
-    }
-
-    .image-skeleton-wrap[data-image-state="loaded"] .image-skeleton-overlay {
       opacity: 0;
       pointer-events: none;
       user-select: none;
+      overflow: hidden;
+      transition: opacity 280ms var(--ease-drawer);
     }
 
-    .image-skeleton-wrap[data-image-state="loading"]
+    .image-skeleton-wrap[data-skeleton-visible="true"]:not(
+        [data-image-state="loaded"]
+      )
+      .image-skeleton-overlay {
+      opacity: 1;
+      pointer-events: auto;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .image-skeleton-wrap[data-image-state="loading"][data-skeleton-visible="true"]
       .image-skeleton-overlay::after {
       content: "";
       position: absolute;
@@ -508,6 +519,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .image-skeleton-wrap,
       .image-skeleton-wrap > img,
       .image-skeleton-overlay {
         transition: none !important;

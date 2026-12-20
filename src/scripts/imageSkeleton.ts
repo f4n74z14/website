@@ -1,5 +1,6 @@
 import { createSvgIcon, prefersReducedMotion } from "@/utils/client";
 
+const SKELETON_DELAY_MS = 220;
 const REVEAL_MS = 320;
 
 const ERROR_ICON_PATHS = [
@@ -64,7 +65,27 @@ function attachSkeleton(img: HTMLImageElement): void {
   img.parentNode?.insertBefore(wrap, img);
   wrap.append(img, overlay);
 
+  let delayTimer = 0;
+  const revealSkeleton = () => {
+    delayTimer = 0;
+    if (wrap.isConnected && wrap.dataset.imageState !== "loaded") {
+      wrap.dataset.skeletonVisible = "true";
+    }
+  };
+
+  if (isError) {
+    wrap.dataset.skeletonVisible = "true";
+  } else {
+    delayTimer = window.setTimeout(revealSkeleton, SKELETON_DELAY_MS);
+  }
+
   if (preview) return;
+
+  const cancelDelay = () => {
+    if (!delayTimer) return;
+    window.clearTimeout(delayTimer);
+    delayTimer = 0;
+  };
 
   const unwrap = () => {
     if (!wrap.isConnected) return;
@@ -73,6 +94,7 @@ function attachSkeleton(img: HTMLImageElement): void {
   };
 
   const onLoad = () => {
+    cancelDelay();
     wrap.dataset.imageState = "loaded";
     if (prefersReducedMotion()) {
       unwrap();
@@ -84,12 +106,17 @@ function attachSkeleton(img: HTMLImageElement): void {
       done = true;
       unwrap();
     };
-    overlay.addEventListener("transitionend", finish, { once: true });
+    const onImgTransitionEnd = (e: TransitionEvent) => {
+      if (e.target === img && e.propertyName === "opacity") finish();
+    };
+    img.addEventListener("transitionend", onImgTransitionEnd, { once: true });
     window.setTimeout(finish, REVEAL_MS + 60);
   };
 
   const onError = () => {
+    cancelDelay();
     wrap.dataset.imageState = "error";
+    wrap.dataset.skeletonVisible = "true";
     const oldIcon = overlay.querySelector(".image-skeleton-icon");
     oldIcon?.replaceWith(createPlaceholderIcon(true));
   };

@@ -29,12 +29,11 @@ const { href, title, artist, loop = false } = Astro.props;
 <style is:global>
   .music-link {
     display: inline;
-    padding: 0.06em 0.42em 0.08em;
+    padding: 0.08em 0.45em 0.1em;
     border-radius: 0.55em;
-    border: 1.5px solid color-mix(in srgb, var(--accent) 42%, transparent);
     background-color: color-mix(
       in srgb,
-      var(--primary-container) 55%,
+      var(--primary-container) 60%,
       transparent
     );
     color: var(--on-primary-container);
@@ -47,7 +46,6 @@ const { href, title, artist, loop = false } = Astro.props;
     -webkit-box-decoration-break: clone;
     transition:
       background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-color var(--duration-effects-fast) var(--spring-effects-fast),
       color var(--duration-effects-fast) var(--spring-effects-fast),
       border-radius var(--duration-shape) var(--ease-emphasized);
   }
@@ -65,7 +63,6 @@ const { href, title, artist, loop = false } = Astro.props;
 
   @media (hover: hover) {
     .music-link:hover {
-      border-color: var(--accent);
       background-color: var(--primary-container);
     }
 
@@ -76,7 +73,6 @@ const { href, title, artist, loop = false } = Astro.props;
 
   .music-link:active {
     border-radius: 0.35em;
-    border-color: var(--accent);
     background-color: color-mix(
       in srgb,
       var(--accent) 18%,
