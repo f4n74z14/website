@@ -50,7 +50,7 @@ const getLanguageHref = (targetLocale: Locale) =>
   <div class="border-outline-variant/60 relative flex w-full items-center justify-between gap-4 border-b py-3 sm:py-4">
     <a
       href={getRelativeLocaleUrl(locale, "")}
-      class="text-foreground hover:text-accent shrink-0 rounded-full py-1 text-xl leading-none font-extrabold tracking-tight whitespace-nowrap transition-[color,transform] duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] active:scale-[0.97] active:duration-100 active:ease-[var(--ease-out-expo)] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-2 sm:text-2xl"
+      class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-[color,transform] duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] active:scale-[0.97] active:duration-100 active:ease-[var(--ease-out-expo)] motion-reduce:transition-none motion-reduce:active:scale-100 sm:shrink-0 sm:px-2"
     >
       {t.site.title}
     </a>
@@ -197,7 +197,7 @@ const getLanguageHref = (targetLocale: Locale) =>
             <button
               id="lang-btn"
               type="button"
-              class="lang-btn m3-morph-icon focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex h-11 min-w-11 items-center justify-center gap-1 rounded-[22px] px-2.5 text-xs font-bold tracking-wide sm:h-9 sm:min-w-0 sm:gap-1.5 sm:rounded-[18px] sm:px-3"
+              class="lang-btn m3-morph-icon focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[22px] px-2.5 py-1.5 text-xs font-bold tracking-wide sm:min-h-9 sm:min-w-0 sm:gap-1.5 sm:rounded-[18px] sm:px-3"
               aria-haspopup="menu"
               aria-expanded="false"
               aria-controls="lang-menu"
@@ -219,7 +219,7 @@ const getLanguageHref = (targetLocale: Locale) =>
               data-open="false"
               aria-hidden="true"
               inert
-              class="lang-menu border-outline-variant/60 bg-surface-container-low absolute z-50 min-w-48 rounded-3xl border p-2 text-sm shadow-[var(--elevation-2)]"
+              class="lang-menu border-outline-variant/60 bg-surface-container-low absolute z-50 w-max min-w-48 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 text-sm shadow-[var(--elevation-2)]"
             >
               {LOCALES.map((loc, idx) => {
                 const isCurrent = loc === locale;
@@ -246,7 +246,7 @@ const getLanguageHref = (targetLocale: Locale) =>
                       <span class="flex items-center gap-2.5">
                         <span
                           class:list={[
-                            "inline-flex w-7 items-center justify-center rounded-md py-0.5 text-[11px] font-bold tracking-wide",
+                            "inline-flex min-w-7 items-center justify-center rounded-md px-1.5 py-0.5 text-[11px] font-bold tracking-wide",
                             isCurrent
                               ? "bg-surface/55 text-on-primary-container"
                               : "bg-surface-container text-muted-foreground",

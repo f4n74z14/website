@@ -69,10 +69,10 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
           <p class="text-muted-foreground text-sm font-medium">
             {content.eyebrow}
           </p>
-          <h1 class="text-foreground mt-3 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">
+          <h1 class="text-foreground mt-3 text-[clamp(1.85rem,1.35rem+2vw,2.75rem)] leading-[1.14] font-extrabold tracking-[-0.02em] text-balance">
             {content.title}
           </h1>
-          <p class="text-muted-foreground mt-4 max-w-prose text-base leading-relaxed sm:text-lg">
+          <p class="text-muted-foreground mt-4 max-w-prose text-base leading-relaxed [text-wrap:pretty] sm:text-lg">
             {content.intro}
           </p>
         </div>
@@ -156,7 +156,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                         href={item.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex shrink-0 items-center gap-2 self-start px-4 py-2 text-sm font-semibold whitespace-nowrap"
+                        class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex max-w-full shrink-0 items-center gap-2 self-start px-4 py-2 text-sm font-semibold"
                       >
                         <span class="font-mono text-xs font-normal">
                           {item.domain}
@@ -188,7 +188,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                         href={sub.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="group text-accent hover:text-accent/80 inline-flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold whitespace-nowrap underline decoration-2 underline-offset-4 sm:self-center"
+                        class="group text-accent hover:text-accent/80 inline-flex max-w-full shrink-0 items-center gap-1.5 self-start text-sm font-semibold underline decoration-2 underline-offset-4 sm:self-center"
                       >
                         <span>{sub.domain}</span>
                         <IconExternalLink
@@ -238,7 +238,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                         href={item.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex shrink-0 items-center gap-2 self-start px-4 py-2 text-sm font-semibold whitespace-nowrap"
+                        class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex max-w-full shrink-0 items-center gap-2 self-start px-4 py-2 text-sm font-semibold"
                       >
                         <span class="font-mono text-xs font-normal">
                           {item.domain}
@@ -421,7 +421,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                           href={link.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold whitespace-nowrap"
+                          class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex max-w-full items-center gap-1.5 px-4 py-2 text-center text-sm font-semibold"
                         >
                           <span>{link.label}</span>
                           <IconExternalLink
@@ -496,13 +496,13 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
       <div class="flex flex-wrap items-center gap-3">
         <LinkButton
           href={getRelativeLocaleUrl(locale, "about")}
-          class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 px-5 py-2.5 text-sm font-semibold whitespace-nowrap"
+          class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 px-5 py-2.5 text-center text-sm font-semibold"
         >
           {content.closingAbout}
         </LinkButton>
         <LinkButton
           href={getRelativeLocaleUrl(locale, "posts")}
-          class="m3-pill bg-accent text-accent-foreground min-h-11 px-5 py-2.5 text-sm font-semibold whitespace-nowrap hover:brightness-105"
+          class="m3-pill bg-accent text-accent-foreground min-h-11 px-5 py-2.5 text-center text-sm font-semibold hover:brightness-105"
         >
           {content.closingPosts}
           <IconArrowRight

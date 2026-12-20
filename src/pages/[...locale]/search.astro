@@ -204,7 +204,11 @@ const pagefindTranslations = {
       opacity: 0.9;
     }
 
+    .pagefind-ui__search-input,
     input {
+      height: auto;
+      min-height: 3.25rem;
+      padding-block: 0.75rem;
       font-weight: 500;
       border-radius: 9999px;
       background-color: var(--surface-container);
@@ -237,6 +241,8 @@ const pagefindTranslations = {
     }
 
     .pagefind-ui__message {
+      height: auto;
+      min-height: 2rem;
       color: var(--muted-foreground);
       font-weight: 500;
       padding-block: 1rem 0.75rem;
@@ -289,10 +295,13 @@ const pagefindTranslations = {
     }
 
     .pagefind-ui__result-nested .pagefind-ui__result-link:before {
-      font-family: system-ui;
+      font-family: inherit;
     }
 
     .pagefind-ui__button {
+      height: auto;
+      min-height: 3rem;
+      padding: 0.75rem 1.25rem;
       border-radius: 9999px;
       border: none;
       background-color: var(--surface-container);

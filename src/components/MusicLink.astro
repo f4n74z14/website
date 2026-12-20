@@ -18,7 +18,7 @@ const { href, title, artist, loop = false } = Astro.props;
   data-title={title}
   data-artist={artist}
   data-loop={loop ? "true" : undefined}
-  class="music-link m3-pill group bg-primary-container text-on-primary-container inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1 text-sm font-semibold no-underline hover:brightness-95 dark:hover:brightness-110"
+  class="music-link m3-pill group bg-primary-container text-on-primary-container inline-flex max-w-full cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-sm leading-snug font-semibold no-underline hover:brightness-95 dark:hover:brightness-110"
 >
   <IconMusic
     aria-hidden="true"

@@ -22,8 +22,10 @@ import {
   getSeekPhaseOffset,
   getThumbGapMetrics,
   getWaveStrokeWidth,
+  getWaveWidthFactor,
   type SeekMode,
   type SeekSpringState,
+  shouldAnimateWave,
   stepSeekProgress,
   stepWaveMorph,
   WAVE_AMPLITUDE,
@@ -249,6 +251,11 @@ function createMusicPlayer(
     return Number.isFinite(duration) && duration > 0 ? duration : null;
   };
 
+  const getCurrentActiveWidth = (pct = visualPercentage): number => {
+    const trackWidth = seekContainer?.clientWidth ?? 0;
+    return getThumbGapMetrics(trackWidth, pct).activeWidth;
+  };
+
   const renderSeekGeometry = () => {
     const trackWidth = seekContainer?.clientWidth ?? 0;
     const { activeWidth, inactiveLeft, thumbLeft } = getThumbGapMetrics(
@@ -259,8 +266,9 @@ function createMusicPlayer(
     seekContainer?.style.setProperty("--active-width", `${activeWidth}px`);
     seekContainer?.style.setProperty("--inactive-left", `${inactiveLeft}px`);
     if (wavePathEl) {
-      const strokeWidth = getWaveStrokeWidth(waveState.morph);
-      const amplitude = WAVE_AMPLITUDE * waveState.morph;
+      const effectiveMorph = waveState.morph * getWaveWidthFactor(activeWidth);
+      const strokeWidth = getWaveStrokeWidth(effectiveMorph);
+      const amplitude = WAVE_AMPLITUDE * effectiveMorph;
       wavePathEl.setAttribute("stroke-width", strokeWidth.toFixed(2));
       wavePathEl.setAttribute(
         "d",
@@ -282,7 +290,12 @@ function createMusicPlayer(
     lastAnimTs = 0;
   };
 
-  const getWaveTarget = (): 0 | 1 => (lastState === "playing" ? 1 : 0);
+  const getWaveTarget = (activeWidth: number): 0 | 1 =>
+    shouldAnimateWave(
+      activeWidth,
+      lastState === "playing",
+      waveState.morph >= 0.05
+    );
 
   const applyActualSeekUI = (
     percentage: number,
@@ -368,7 +381,8 @@ function createMusicPlayer(
       setSeekingFlag(isScrubbing || seekMode !== "track");
     }
 
-    const waveTarget = getWaveTarget();
+    const activeWidth = getCurrentActiveWidth(seekState.position);
+    const waveTarget = getWaveTarget(activeWidth);
     const waveRes = stepWaveMorph(waveState, waveTarget, dt);
     const waveInfluence = Math.min(1, waveRes.state.morph);
     const phase =
@@ -400,8 +414,7 @@ function createMusicPlayer(
       return;
     }
 
-    const waveTarget = getWaveTarget();
-    if (waveTarget === 1 || waveState.morph > 0 || !seekSettled) {
+    if (lastState === "playing" || waveState.morph > 0 || !seekSettled) {
       if (!animRaf) {
         renderSeekGeometry();
         lastAnimTs = 0;

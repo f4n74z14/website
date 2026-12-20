@@ -296,3 +296,40 @@ export function getSeekPhaseOffset(
   );
   return rate * dt;
 }
+
+export const MIN_WAVE_START_WIDTH = 40;
+export const MIN_WAVE_STOP_WIDTH = 30;
+const MIN_WAVE_TAPER_WIDTH = 18;
+
+/**
+ * Only starts waving once activeWidth can fit ~1.7+ wavelengths cleanly,
+ * using hysteresis to prevent flicker around the threshold.
+ */
+export function shouldAnimateWave(
+  activeWidth: number,
+  isPlaying: boolean,
+  currentlyWaving: boolean
+): 0 | 1 {
+  if (!isPlaying || !Number.isFinite(activeWidth) || activeWidth <= 0) {
+    return 0;
+  }
+  const threshold = currentlyWaving
+    ? MIN_WAVE_STOP_WIDTH
+    : MIN_WAVE_START_WIDTH;
+  return activeWidth >= threshold ? 1 : 0;
+}
+
+/**
+ * Smoothly tapers residual spring amplitude down to zero on very short widths
+ * so fast drags back to 0% stay crisp instead of bending a short stub.
+ */
+export function getWaveWidthFactor(activeWidth: number): number {
+  if (!Number.isFinite(activeWidth) || activeWidth <= MIN_WAVE_TAPER_WIDTH) {
+    return 0;
+  }
+  if (activeWidth >= MIN_WAVE_STOP_WIDTH) return 1;
+  return smoothstep(
+    (activeWidth - MIN_WAVE_TAPER_WIDTH) /
+      (MIN_WAVE_STOP_WIDTH - MIN_WAVE_TAPER_WIDTH)
+  );
+}

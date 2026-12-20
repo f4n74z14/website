@@ -10,15 +10,28 @@
     h3,
     h4,
     th {
-      @apply text-foreground mb-3 font-bold tracking-tight;
+      @apply text-foreground mb-3 font-bold;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
     }
 
     h2 {
-      @apply mt-10 text-2xl;
+      @apply mt-10 text-2xl leading-[1.25];
     }
 
     h3 {
-      @apply mt-7 text-xl;
+      @apply mt-7 text-xl leading-[1.3];
+    }
+
+    h4 {
+      @apply leading-[1.35];
+    }
+
+    p,
+    li,
+    dd {
+      text-wrap: pretty;
+      overflow-wrap: break-word;
     }
 
     p,
@@ -54,7 +67,7 @@
     a[data-footnote-ref] {
       @apply text-on-primary-container bg-primary-container rounded-md px-1.5 py-0.5 text-xs font-semibold no-underline;
       display: inline-block;
-      line-height: 1.1;
+      line-height: 1.2;
       margin-inline: 1px;
       transition:
         background-color var(--duration-effects-fast) var(--spring-effects-fast),
@@ -353,16 +366,10 @@
   }
 
   /* ===== Code Blocks & Syntax Highlighting ===== */
-  @font-face {
-    font-family: "Ubuntu Mono";
-    src: url("/fonts/UbuntuMono-Regular.woff2") format("woff2");
-    font-display: swap;
-  }
-
   pre,
   pre code,
   code {
-    font-family: "Ubuntu Mono", monospace;
+    font-family: var(--font-mono);
   }
 
   .astro-code {
@@ -414,18 +421,27 @@
     content: attr(data-language);
     display: flex;
     align-items: center;
-    height: 2.5rem;
+    min-height: 2.75rem;
     flex: none;
-    padding-inline: 1.25rem 5.5rem;
+    padding-block: 0.375rem;
+    padding-inline: 1.25rem var(--copy-btn-reserve, 9.5rem);
     background-color: var(--code-header-bg);
     border-bottom: 1px solid var(--code-divider);
     color: var(--code-label);
     font-family: var(--font-app);
     font-size: 0.75rem;
     font-weight: 700;
+    line-height: 1.25;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     user-select: none;
+  }
+
+  .code-file-badge {
+    max-width: calc(100% - var(--copy-btn-reserve, 9.5rem));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .astro-code:not([data-language])::before,
@@ -509,13 +525,13 @@
   /* Header copy button pinned outside the scrolling code element */
   .code-copy-btn {
     position: absolute;
-    inset-block-start: 6px;
-    inset-inline-end: 10px;
-    height: 28px;
+    inset-block-start: 0.4375rem;
+    inset-inline-end: 0.625rem;
+    min-height: 1.875rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding-inline: 12px;
+    padding: 0.3125rem 0.75rem;
     border-radius: 14px;
     border: 1px solid rgb(216 222 233 / 0.14);
     background-color: rgb(216 222 233 / 0.08);
@@ -523,7 +539,8 @@
     font-family: var(--font-app);
     font-size: 0.75rem;
     font-weight: 600;
-    line-height: 1;
+    line-height: 1.15;
+    white-space: nowrap;
     cursor: pointer;
     transition:
       background-color var(--duration-effects-fast) var(--spring-effects-fast),

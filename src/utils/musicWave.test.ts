@@ -6,6 +6,10 @@ import {
   getSeekPhaseOffset,
   getThumbGapMetrics,
   getWaveStrokeWidth,
+  getWaveWidthFactor,
+  MIN_WAVE_START_WIDTH,
+  MIN_WAVE_STOP_WIDTH,
+  shouldAnimateWave,
   stepSeekProgress,
   stepWaveMorph,
   WAVE_STROKE_WIDTH,
@@ -221,4 +225,27 @@ test("getSeekPhaseOffset returns positive bounded phase impulse proportional to 
   // Extremely large speed is clamped safely.
   const huge = getSeekPhaseOffset(50000, 1 / 60);
   assert.ok(huge <= Math.PI * 0.8 * (1 / 60) + 1e-9);
+});
+
+test("shouldAnimateWave stays flat when short, uses hysteresis, and stops when paused", () => {
+  assert.equal(shouldAnimateWave(0, true, false), 0);
+  assert.equal(shouldAnimateWave(MIN_WAVE_START_WIDTH - 1, true, false), 0);
+  assert.equal(shouldAnimateWave(MIN_WAVE_START_WIDTH, true, false), 1);
+
+  // Hysteresis band keeps an active wave running above MIN_WAVE_STOP_WIDTH, then drops cleanly below it.
+  assert.equal(shouldAnimateWave(MIN_WAVE_STOP_WIDTH + 1, true, true), 1);
+  assert.equal(shouldAnimateWave(MIN_WAVE_STOP_WIDTH - 1, true, true), 0);
+
+  // Always stops when paused regardless of width.
+  assert.equal(shouldAnimateWave(200, false, true), 0);
+  assert.equal(shouldAnimateWave(Number.NaN, true, true), 0);
+});
+
+test("getWaveWidthFactor tapers amplitude smoothly to zero for narrow stubs", () => {
+  assert.equal(getWaveWidthFactor(0), 0);
+  assert.equal(getWaveWidthFactor(18), 0);
+  const mid = getWaveWidthFactor(24);
+  assert.ok(mid > 0 && mid < 1);
+  assert.equal(getWaveWidthFactor(MIN_WAVE_STOP_WIDTH), 1);
+  assert.equal(getWaveWidthFactor(200), 1);
 });

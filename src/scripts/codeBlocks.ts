@@ -20,6 +20,13 @@ function initCodeBlocks(): void {
     button.textContent = copyLabel;
     button.setAttribute("aria-label", copyLabel);
 
+    const syncReserve = () => {
+      const width = Math.ceil(button.getBoundingClientRect().width);
+      if (width > 0) {
+        codeBlock.style.setProperty("--copy-btn-reserve", `${width + 24}px`);
+      }
+    };
+
     let resetTimer: ReturnType<typeof setTimeout> | undefined;
     button.addEventListener("click", async () => {
       const text = code?.innerText ?? "";
@@ -28,11 +35,13 @@ function initCodeBlocks(): void {
         button.textContent = copiedLabel;
         button.setAttribute("aria-label", copiedLabel);
         button.dataset.copied = "true";
+        syncReserve();
         if (resetTimer !== undefined) clearTimeout(resetTimer);
         resetTimer = setTimeout(() => {
           button.textContent = copyLabel;
           button.setAttribute("aria-label", copyLabel);
           delete button.dataset.copied;
+          syncReserve();
           resetTimer = undefined;
         }, 1200);
       } catch {
@@ -41,6 +50,7 @@ function initCodeBlocks(): void {
     });
 
     codeBlock.appendChild(button);
+    syncReserve();
   }
 }
 

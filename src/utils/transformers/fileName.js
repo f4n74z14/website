@@ -34,16 +34,16 @@ export const transformerFileName = ({
 
     node.properties["data-file"] = file;
 
-    // Place filename inside the integrated 40px code block header bar
+    // Place filename inside the integrated code block header bar
     node.children.push({
       type: "element",
       tagName: "span",
       properties: {
         class: [
-          "code-file-badge absolute left-0 top-0 inline-flex h-10 items-center gap-2 px-5 text-xs font-semibold text-[#d8dee9] font-app select-none",
+          "code-file-badge absolute inset-s-0 top-0 inline-flex min-h-11 items-center gap-2 px-5 py-1.5 text-xs font-semibold text-[#d8dee9] font-app select-none",
           hideDot
             ? ""
-            : "before:inline-block before:size-2 before:rounded-full before:bg-nord-14",
+            : "before:inline-block before:size-2 before:shrink-0 before:rounded-full before:bg-nord-14",
         ].filter(Boolean),
       },
       children: [

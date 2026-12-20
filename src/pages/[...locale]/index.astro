@@ -35,10 +35,10 @@ const firstPostsAnchor =
       id="hero"
       class="bg-surface-container-low rounded-[32px] p-6 sm:p-9"
     >
-      <h1 class="text-foreground text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+      <h1 class="text-foreground text-[clamp(2.125rem,1.45rem+2.5vw,3rem)] leading-[1.14] font-extrabold tracking-[-0.02em] text-balance">
         {t.home.heroTitle}
       </h1>
-      <div class="text-muted-foreground mt-4 max-w-prose space-y-3 text-base leading-relaxed sm:text-lg">
+      <div class="text-muted-foreground mt-4 max-w-prose space-y-3 text-base leading-relaxed [&_p]:[text-wrap:pretty] sm:text-lg">
         {t.home.heroParagraphs.map(paragraph => (
           <p>{paragraph}</p>
         ))}
@@ -58,11 +58,11 @@ const firstPostsAnchor =
           </a>
           <LinkButton
             href={getRelativeLocaleUrl(locale, "posts")}
-            class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 px-5 py-2.5 text-sm font-semibold whitespace-nowrap"
+            class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 px-5 py-2.5 text-center text-sm font-semibold"
           >
             <span>
               {t.home.allPosts}
-              <span class="ms-1 font-mono text-xs opacity-75">
+              <span class="ms-1 font-mono text-xs tabular-nums opacity-75">
                 ({sortedPosts.length})
               </span>
             </span>

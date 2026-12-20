@@ -88,6 +88,21 @@
     background-color: var(--background);
     scrollbar-gutter: stable;
     scroll-behavior: smooth;
+    font-synthesis: weight style;
+  }
+  body {
+    overflow-x: clip;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
   }
   * {
     @apply border-border outline-accent;

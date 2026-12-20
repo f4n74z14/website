@@ -47,12 +47,12 @@ function readFontBuffer(fontPath: string): ArrayBuffer {
 function getFonts(): FontSet {
   if (cachedFonts) return cachedFonts;
 
-  const regularPath = path.resolve("./public/fonts/Inter-Regular.woff2");
-  const boldPath = path.resolve("./public/fonts/Inter-Bold.woff2");
-  const monoPath = path.resolve("./public/fonts/UbuntuMono-Regular.woff2");
+  const regularPath = path.resolve("./src/assets/fonts/Inter-Regular.woff2");
+  const boldPath = path.resolve("./src/assets/fonts/Inter-Bold.woff2");
+  const monoPath = path.resolve("./src/assets/fonts/UbuntuMono-Regular.woff2");
 
   if (!fs.existsSync(regularPath) || !fs.existsSync(boldPath)) {
-    throw new Error("Font files are missing in public/fonts/");
+    throw new Error("Font files are missing in src/assets/fonts/");
   }
 
   cachedFonts = {
