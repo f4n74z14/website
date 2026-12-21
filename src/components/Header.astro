@@ -38,7 +38,7 @@ const getLanguageHref = (targetLocale: Locale) =>
 <a
   id="skip-to-content"
   href="#main-content"
-  class="bg-primary-container text-on-primary-container fixed inset-s-6 -top-full z-[70] rounded-full px-4 py-2 text-sm font-semibold shadow-[var(--elevation-2)] transition-all focus:top-4 motion-reduce:transition-none"
+  class="bg-primary-container text-on-primary-container fixed inset-s-6 -top-full z-70 rounded-full px-4 py-2 text-sm font-semibold shadow-elevation-2 transition-all focus:top-4 motion-reduce:transition-none"
 >
   {t.a11y.skipToContent}
 </a>
@@ -52,7 +52,7 @@ const getLanguageHref = (targetLocale: Locale) =>
       href={getRelativeLocaleUrl(locale, "")}
       data-site-brand
       data-limit-message={t.a11y.limitReached}
-      class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-[color,transform] duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] active:scale-[0.97] active:duration-100 active:ease-[var(--ease-out-expo)] motion-reduce:transition-none motion-reduce:active:scale-100 sm:shrink-0 sm:px-2"
+      class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-[color,transform] duration-(--duration-spatial-fast) ease-spring-fast active:scale-[0.97] active:duration-100 active:ease-out-expo motion-reduce:transition-none motion-reduce:active:scale-100 sm:shrink-0 sm:px-2"
     >
       {t.site.title}
     </a>
@@ -88,7 +88,7 @@ const getLanguageHref = (targetLocale: Locale) =>
       <ul
         id="menu-items"
         data-open="false"
-        class="mobile-menu-sheet bg-surface-container-low border-outline-variant/50 grid w-64 grid-cols-6 gap-1 rounded-[28px] border p-2.5 shadow-[var(--elevation-2)] sm:flex sm:w-auto sm:items-center sm:gap-1 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
+        class="mobile-menu-sheet bg-surface-container-low border-outline-variant/50 grid w-64 grid-cols-6 gap-1 rounded-[28px] border p-2.5 shadow-elevation-2 sm:flex sm:w-auto sm:items-center sm:gap-1 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
       >
         <li class="col-span-6">
           <a
@@ -189,11 +189,11 @@ const getLanguageHref = (targetLocale: Locale) =>
               <span class="relative flex size-5 items-center justify-center">
                 <IconMoon
                   aria-hidden="true"
-                  class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-100 rotate-0 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] motion-reduce:transition-none dark:scale-0 dark:-rotate-90"
+                  class="absolute top-1/2 left-1/2 size-5 -translate-1/2 scale-100 rotate-0 transition-transform duration-(--duration-spatial-fast) ease-spring-fast motion-reduce:transition-none dark:scale-0 dark:-rotate-90"
                 />
                 <IconSunHigh
                   aria-hidden="true"
-                  class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-0 rotate-90 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] motion-reduce:transition-none dark:scale-100 dark:rotate-0"
+                  class="absolute top-1/2 left-1/2 size-5 -translate-1/2 scale-0 rotate-90 transition-transform duration-(--duration-spatial-fast) ease-spring-fast motion-reduce:transition-none dark:scale-100 dark:rotate-0"
                 />
               </span>
             </m3e-icon-button>
@@ -228,7 +228,7 @@ const getLanguageHref = (targetLocale: Locale) =>
               data-open="false"
               aria-hidden="true"
               inert
-              class="lang-menu border-outline-variant/60 bg-surface-container-low absolute z-50 w-max min-w-48 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 text-sm shadow-[var(--elevation-2)]"
+              class="lang-menu border-outline-variant/60 bg-surface-container-low absolute z-50 w-max min-w-48 max-w-[calc(100vw-2rem)] rounded-3xl border p-2 text-sm shadow-elevation-2"
             >
               {LOCALES.map((loc, idx) => {
                 const isCurrent = loc === locale;

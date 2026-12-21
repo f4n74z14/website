@@ -23,7 +23,7 @@ const localeAlternates = buildLocaleAlternates(
 );
 
 const cardInteractiveClass =
-  "group flex h-full flex-col p-6 focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px]";
+  "group flex h-full flex-col p-6 focus-visible:outline-accent focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 const cardStaticClass = "flex h-full flex-col p-6 sm:p-7";
 
@@ -72,7 +72,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
             <h1 class="text-foreground mt-3 text-[clamp(1.85rem,1.35rem+2vw,2.75rem)] leading-[1.14] font-extrabold tracking-[-0.02em] text-balance">
               {content.title}
             </h1>
-            <p class="text-muted-foreground mt-4 max-w-prose text-base leading-relaxed [text-wrap:pretty] sm:text-lg">
+            <p class="text-muted-foreground mt-4 max-w-prose text-base leading-relaxed text-pretty sm:text-lg">
               {content.intro}
             </p>
           </div>
@@ -274,7 +274,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                                 swatch.hex
                               )}
                               title={`${swatch.name} · ${swatch.hex}`}
-                              class="nord-swatch group relative flex h-12 flex-col justify-end overflow-hidden rounded-xl p-1.5 ring-1 ring-black/10 transition-[border-radius,box-shadow] duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] active:rounded-lg data-[active=true]:rounded-lg data-[active=true]:ring-2 data-[active=true]:ring-accent data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-surface-container-low focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none dark:ring-white/15"
+                              class="nord-swatch group relative flex h-12 flex-col justify-end overflow-hidden rounded-xl p-1.5 ring-1 ring-black/10 transition-[border-radius,box-shadow] duration-(--duration-spatial-fast) ease-spring-fast active:rounded-lg data-[active=true]:rounded-lg data-[active=true]:ring-2 data-[active=true]:ring-accent data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-surface-container-low focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none dark:ring-white/15"
                               style={`background-color: ${swatch.hex};`}
                             >
                               <span

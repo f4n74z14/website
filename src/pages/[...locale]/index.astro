@@ -37,7 +37,7 @@ const firstPostsAnchor =
           <h1 class="text-foreground text-[clamp(2.125rem,1.45rem+2.5vw,3rem)] leading-[1.14] font-extrabold tracking-[-0.02em] text-balance">
             {t.home.heroTitle}
           </h1>
-          <div class="text-muted-foreground mt-4 max-w-prose space-y-3 text-base leading-relaxed [&_p]:[text-wrap:pretty] sm:text-lg">
+          <div class="text-muted-foreground mt-4 max-w-prose space-y-3 text-base leading-relaxed [&_p]:text-pretty sm:text-lg">
             {t.home.heroParagraphs.map(paragraph => (
               <p>{paragraph}</p>
             ))}
@@ -52,7 +52,7 @@ const firstPostsAnchor =
                 <span>{t.home.readPosts}</span>
                 <IconArrowNarrowUp
                   aria-hidden="true"
-                  class="size-4 rotate-180 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+                  class="size-4 rotate-180 transition-transform duration-(--duration-spatial-fast) ease-spring-fast group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
                 />
               </a>
               <LinkButton
