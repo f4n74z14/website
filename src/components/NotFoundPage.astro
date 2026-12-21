@@ -96,26 +96,32 @@ const baseRoot = getAssetPath("");
     id="main-content"
     class="app-layout my-6 flex flex-1 items-center justify-center"
   >
-    <div class="bg-surface-container-low flex w-full max-w-lg flex-col items-center justify-center rounded-[32px] p-8 text-center sm:p-10">
-      <h1 class="text-accent text-8xl font-extrabold tracking-tight tabular-nums sm:text-9xl">
-        404
-      </h1>
-      <p class="text-foreground mt-3 text-xl font-semibold sm:text-2xl">
-        {t.notFound.message}
-      </p>
-      <Image
-        src={pingu}
-        alt={t.notFound.imageAlt}
-        loading="eager"
-        fetchpriority="high"
-        class="mt-6 rounded-3xl shadow-[var(--elevation-1)]"
-      />
-      <LinkButton
-        href={getRelativeLocaleUrl(locale, "")}
-        class="m3-pill bg-accent text-accent-foreground mt-8 px-6 py-3 text-sm font-semibold no-underline hover:brightness-105"
-      >
-        {t.notFound.goHome}
-      </LinkButton>
-    </div>
+    <m3e-card
+      variant="filled"
+      class="w-full max-w-lg"
+      style="--m3e-card-shape: 32px"
+    >
+      <div class="flex flex-col items-center justify-center p-8 text-center sm:p-10">
+        <h1 class="text-accent text-8xl font-extrabold tracking-tight tabular-nums sm:text-9xl">
+          404
+        </h1>
+        <p class="text-foreground mt-3 text-xl font-semibold sm:text-2xl">
+          {t.notFound.message}
+        </p>
+        <Image
+          src={pingu}
+          alt={t.notFound.imageAlt}
+          loading="eager"
+          fetchpriority="high"
+          class="mt-6 rounded-3xl shadow-[var(--elevation-1)]"
+        />
+        <LinkButton
+          href={getRelativeLocaleUrl(locale, "")}
+          class="m3-pill bg-accent text-accent-foreground mt-8 px-6 py-3 text-sm font-semibold no-underline hover:brightness-105"
+        >
+          {t.notFound.goHome}
+        </LinkButton>
+      </div>
+    </m3e-card>
   </main>
 </Layout>

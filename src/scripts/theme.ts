@@ -46,7 +46,7 @@ function reflect(): void {
   root?.setAttribute("data-theme", themeValue);
   root?.classList.toggle("dark", isDark);
 
-  const btn = document.querySelector<HTMLButtonElement>("#theme-btn");
+  const btn = document.querySelector<HTMLElement>("#theme-btn");
   if (btn) {
     const label = isDark ? btn.dataset.labelToLight : btn.dataset.labelToDark;
     if (label) {

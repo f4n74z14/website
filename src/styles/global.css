@@ -8,79 +8,123 @@
 :root {
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-drawer: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* Use only on transform/opacity; never on border-radius (prevents <0px square clamp). */
-  --ease-expressive: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
-  --ease-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emphasized: var(--md-sys-motion-easing-emphasized);
+  --ease-emphasized-decel: var(--md-sys-motion-easing-emphasized-decelerate);
+  --ease-emphasized-accel: var(--md-sys-motion-easing-emphasized-accelerate);
+  --ease-standard: var(--md-sys-motion-easing-standard);
   --duration-ui: 160ms;
   --duration-shape: 240ms;
   --duration-enter: 260ms;
   --duration-transition: 320ms;
 
-  /* MD3 Expressive motion scheme: spatial springs may overshoot slightly; effects stay critically damped. */
-  --spring-spatial-fast: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --spring-spatial-default: cubic-bezier(0.22, 1.2, 0.36, 1);
+  /* Aliases to M3E expressive spring curves defined in theme.css */
+  --spring-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --spring-spatial-default: cubic-bezier(0.38, 1.21, 0.22, 1);
   --spring-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
-  --spring-effects-default: cubic-bezier(0.34, 0.88, 0.34, 1);
-  --duration-spatial-fast: 340ms;
-  --duration-spatial-default: 460ms;
+  --spring-effects-default: cubic-bezier(0.34, 0.8, 0.34, 1);
+  --duration-spatial-fast: 350ms;
+  --duration-spatial-default: 500ms;
   --duration-effects-fast: 150ms;
-  --duration-effects-default: 220ms;
+  --duration-effects-default: 200ms;
 }
 
-@supports (transition-timing-function: linear(0, 1)) {
-  :root {
-    /* Damped harmonic oscillator step responses (zeta=0.68 fast, zeta=0.74 default). */
-    --spring-spatial-fast: linear(
-      0,
-      0.0534,
-      0.1801,
-      0.3393,
-      0.5029,
-      0.6531,
-      0.78,
-      0.8801,
-      0.9538,
-      1.0038,
-      1.0342,
-      1.0497,
-      1.0543,
-      1.0517,
-      1.0451,
-      1.0365,
-      1.0276,
-      1.0194,
-      1.0124,
-      1.0068,
-      1
-    );
-    --spring-spatial-default: linear(
-      0,
-      0.0379,
-      0.1304,
-      0.2514,
-      0.3824,
-      0.5105,
-      0.6276,
-      0.7295,
-      0.8143,
-      0.8821,
-      0.9341,
-      0.9723,
-      0.9989,
-      1.0161,
-      1.0261,
-      1.0307,
-      1.0315,
-      1.0297,
-      1.0265,
-      1.0226,
-      1.0184,
-      1.0145,
-      1
-    );
+/* Prevent FOUC before @m3e/web custom elements upgrade on the client */
+m3e-card:not(:defined) {
+  display: block;
+  border-radius: var(--m3e-card-shape, 24px);
+  background-color: var(--m3e-filled-card-container-color);
+  color: var(--m3e-filled-card-text-color);
+  overflow: hidden;
+}
+
+m3e-divider:not(:defined) {
+  display: block;
+  height: var(--m3e-divider-thickness, 1px);
+  background-color: var(--m3e-divider-color);
+}
+
+m3e-chip-set:not(:defined) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m3e-chip-set-spacing, 0.75rem);
+}
+
+m3e-icon-button:not(:defined),
+m3e-button:not(:defined),
+m3e-fab:not(:defined),
+m3e-loading-indicator:not(:defined) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+m3e-card {
+  display: block;
+  width: 100%;
+  --m3e-card-padding: 0;
+}
+
+m3e-divider {
+  width: 100%;
+}
+
+/* Subtle gradient divider override for full-width section rules */
+m3e-divider.divider-fade {
+  --m3e-divider-color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--divider-line),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 1px;
+  height: 1px;
+}
+
+/* Semantic light-DOM interactive M3E card container */
+m3e-card.m3-card-host {
+  transition:
+    transform var(--duration-spatial-default) var(--spring-spatial-default),
+    box-shadow var(--duration-effects-default) var(--spring-effects-default),
+    border-radius var(--duration-shape) var(--ease-emphasized),
+    --m3e-filled-card-container-color var(--duration-effects-default)
+      var(--spring-effects-default);
+}
+
+@media (hover: hover) {
+  m3e-card.m3-card-host:hover {
+    --m3e-filled-card-container-color: var(--md-sys-color-surface-container);
+    --m3e-card-shape: 20px;
+    box-shadow: var(--md-sys-elevation-level1);
+    transform: translateY(-2px);
+  }
+}
+
+m3e-card.m3-card-host:has(:focus-visible) {
+  --m3e-filled-card-container-color: var(--md-sys-color-surface-container);
+  box-shadow: var(--md-sys-elevation-level1);
+}
+
+m3e-card.m3-card-host:active {
+  --m3e-card-shape: 16px;
+  transform: scale(0.985);
+  transition:
+    transform 100ms var(--ease-out-expo),
+    box-shadow var(--duration-effects-fast) var(--spring-effects-fast),
+    --m3e-filled-card-container-color var(--duration-effects-fast)
+      var(--spring-effects-fast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  m3e-card.m3-card-host {
+    transition: none !important;
+  }
+  m3e-card.m3-card-host:hover,
+  m3e-card.m3-card-host:active {
+    --m3e-card-shape: 24px !important;
+    transform: none !important;
   }
 }
 
@@ -488,37 +532,6 @@
   }
 }
 
-.m3-card {
-  border-radius: 24px;
-  transition:
-    background-color var(--duration-effects-default)
-      var(--spring-effects-default),
-    box-shadow var(--duration-effects-default) var(--spring-effects-default),
-    border-radius var(--duration-shape) var(--ease-emphasized),
-    transform var(--duration-spatial-default) var(--spring-spatial-default);
-}
-@media (hover: hover) {
-  .m3-card:hover {
-    background-color: var(--surface-container);
-    box-shadow: var(--elevation-1);
-    border-radius: 20px;
-    transform: translateY(-2px);
-  }
-}
-.m3-card:focus-visible {
-  background-color: var(--surface-container);
-  box-shadow: var(--elevation-1);
-}
-.m3-card:active {
-  border-radius: 16px;
-  transform: scale(0.982);
-  transition:
-    background-color var(--duration-effects-fast) var(--spring-effects-fast),
-    box-shadow var(--duration-effects-fast) var(--spring-effects-fast),
-    border-radius 140ms var(--ease-emphasized),
-    transform 100ms var(--ease-out-expo);
-}
-
 :target {
   scroll-margin-block: 5.5rem;
 }
@@ -626,7 +639,6 @@ abbr.custom-tooltip:focus-visible::after {
   button,
   .m3-pill,
   .m3-morph-icon,
-  .m3-card,
   abbr.custom-tooltip::after {
     transition: none !important;
   }
@@ -643,11 +655,6 @@ abbr.custom-tooltip:focus-visible::after {
       border-radius: 18px !important;
     }
   }
-  .m3-card:hover,
-  .m3-card:active {
-    border-radius: 24px !important;
-    transform: none !important;
-  }
   abbr.custom-tooltip::after {
     transform: none !important;
   }
@@ -663,18 +670,6 @@ abbr.custom-tooltip:focus-visible::after {
 :root {
   --divider-line: color-mix(in srgb, var(--outline-variant) 90%, transparent);
   --header-line: var(--divider-line);
-}
-
-.divider-top {
-  background-image: linear-gradient(
-    90deg,
-    transparent,
-    var(--divider-line),
-    transparent
-  );
-  background-repeat: no-repeat;
-  background-position: top center;
-  background-size: 100% 1px;
 }
 
 [data-site-header] > div {

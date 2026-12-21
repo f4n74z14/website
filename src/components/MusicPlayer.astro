@@ -2,7 +2,6 @@
 import IconPlay from "@/assets/icons/IconPlay.svg";
 import IconPause from "@/assets/icons/IconPause.svg";
 import IconRefresh from "@/assets/icons/IconRefresh.svg";
-import IconSpinner from "@/assets/icons/IconSpinner.svg";
 import IconExternalLink from "@/assets/icons/IconExternalLink.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import { getI18n } from "@/i18n";
@@ -50,10 +49,10 @@ const { t } = getI18n(Astro.currentLocale);
         role="status"
         aria-label={t.music.loading}
       >
-        <IconSpinner
-          class="size-4 animate-spin motion-reduce:animate-none"
+        <m3e-loading-indicator
+          class="music-player-loader"
           aria-hidden="true"
-        />
+        ></m3e-loading-indicator>
       </span>
     </button>
 
@@ -91,15 +90,16 @@ const { t } = getI18n(Astro.currentLocale);
             />
           </a>
 
-          <button
+          <m3e-icon-button
             id="music-close"
-            type="button"
+            variant="standard"
+            size="extra-small"
             aria-label={t.music.close}
             title={t.music.close}
-            class="music-icon-button"
+            class="music-close-button"
           >
             <IconX width={14} height={14} stroke-width="2" aria-hidden="true" />
-          </button>
+          </m3e-icon-button>
         </div>
       </div>
 
@@ -328,6 +328,14 @@ const { t } = getI18n(Astro.currentLocale);
     height: 18px;
   }
 
+  .music-player-loader {
+    --m3e-loading-indicator-container-size: 22px;
+    --m3e-loading-indicator-active-indicator-size: 18px;
+    --m3e-loading-indicator-active-indicator-color: var(
+      --md-sys-color-on-primary
+    );
+  }
+
   .music-shell[data-state="idle"] .music-glyph-play,
   .music-shell[data-state="paused"] .music-glyph-play,
   .music-shell[data-state="playing"] .music-glyph-pause,
@@ -395,6 +403,23 @@ const { t } = getI18n(Astro.currentLocale);
   .music-icon-button:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  .music-close-button {
+    --m3e-icon-button-extra-small-container-height: 28px;
+    --m3e-icon-button-extra-small-default-leading-space: 7px;
+    --m3e-icon-button-extra-small-default-trailing-space: 7px;
+    --m3e-icon-button-extra-small-icon-size: 14px;
+    --m3e-standard-icon-button-icon-color: var(
+      --md-sys-color-on-surface-variant
+    );
+    --m3e-standard-icon-button-hover-icon-color: var(--md-sys-color-primary);
+    --m3e-standard-icon-button-hover-state-layer-color: var(
+      --md-sys-color-primary
+    );
+    --m3e-standard-icon-button-focus-icon-color: var(--md-sys-color-primary);
+    --m3e-standard-icon-button-pressed-icon-color: var(--md-sys-color-primary);
+    flex: 0 0 auto;
   }
 
   /* ---- Compact timeline row ---- */

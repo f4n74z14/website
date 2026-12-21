@@ -58,12 +58,12 @@ const { t } = getI18n(Astro.currentLocale);
     line-height: 1.48;
   }
   [data-toc-nav] a:hover {
-    background-color: var(--surface-container);
-    color: var(--foreground);
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
   }
   [data-toc-nav] a[aria-current="true"] {
-    background-color: var(--primary-container);
-    color: var(--on-primary-container);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
     border-radius: 18px;
     font-weight: 600;
   }
@@ -131,8 +131,8 @@ const { t } = getI18n(Astro.currentLocale);
     top: 2rem;
     max-height: calc(100dvh - 4rem);
     padding: 1rem 0.875rem;
-    border-radius: 1.5rem;
-    background-color: var(--surface-container-low);
+    border-radius: var(--md-sys-shape-corner-extra-large, 1.5rem);
+    background-color: var(--md-sys-color-surface-container-low);
     font-size: 0.875rem;
     line-height: 1.45;
   }

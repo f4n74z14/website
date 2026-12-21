@@ -110,14 +110,14 @@ if (breadcrumbList[0] === "tags" && Number.isInteger(tagPage) && tagPage >= 1) {
   }
   @media (hover: hover) {
     .breadcrumb-link:hover {
-      background-color: var(--surface-container);
-      color: var(--foreground);
+      background-color: var(--md-sys-color-surface-container);
+      color: var(--md-sys-color-on-surface);
     }
   }
   .breadcrumb-link:active {
-    background-color: var(--surface-container);
-    color: var(--foreground);
-    border-radius: 10px;
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    border-radius: var(--md-sys-shape-corner-small, 10px);
     transform: scale(0.95);
     transition:
       background-color var(--duration-effects-fast) var(--spring-effects-fast),

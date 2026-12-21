@@ -31,48 +31,49 @@ const firstPostsAnchor =
     data-backurl={homePath}
     class="app-layout py-5 sm:py-7"
   >
-    <section
-      id="hero"
-      class="bg-surface-container-low rounded-[32px] p-6 sm:p-9"
-    >
-      <h1 class="text-foreground text-[clamp(2.125rem,1.45rem+2.5vw,3rem)] leading-[1.14] font-extrabold tracking-[-0.02em] text-balance">
-        {t.home.heroTitle}
-      </h1>
-      <div class="text-muted-foreground mt-4 max-w-prose space-y-3 text-base leading-relaxed [&_p]:[text-wrap:pretty] sm:text-lg">
-        {t.home.heroParagraphs.map(paragraph => (
-          <p>{paragraph}</p>
-        ))}
-      </div>
+    <section id="hero">
+      <m3e-card variant="filled" style="--m3e-card-shape: 32px">
+        <div class="p-6 sm:p-9">
+          <h1 class="text-foreground text-[clamp(2.125rem,1.45rem+2.5vw,3rem)] leading-[1.14] font-extrabold tracking-[-0.02em] text-balance">
+            {t.home.heroTitle}
+          </h1>
+          <div class="text-muted-foreground mt-4 max-w-prose space-y-3 text-base leading-relaxed [&_p]:[text-wrap:pretty] sm:text-lg">
+            {t.home.heroParagraphs.map(paragraph => (
+              <p>{paragraph}</p>
+            ))}
+          </div>
 
-      {sortedPosts.length > 0 && (
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-          <a
-            href={firstPostsAnchor}
-            class="m3-pill group bg-accent text-accent-foreground inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold hover:brightness-105"
-          >
-            <span>{t.home.readPosts}</span>
-            <IconArrowNarrowUp
-              aria-hidden="true"
-              class="size-4 rotate-180 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
-            />
-          </a>
-          <LinkButton
-            href={getRelativeLocaleUrl(locale, "posts")}
-            class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 px-5 py-2.5 text-center text-sm font-semibold"
-          >
-            <span>
-              {t.home.allPosts}
-              <span class="ms-1 font-mono text-xs tabular-nums opacity-75">
-                ({sortedPosts.length})
-              </span>
-            </span>
-            <IconArrowRight
-              aria-hidden="true"
-              class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180"
-            />
-          </LinkButton>
+          {sortedPosts.length > 0 && (
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+              <a
+                href={firstPostsAnchor}
+                class="m3-pill group bg-accent text-accent-foreground inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold hover:brightness-105"
+              >
+                <span>{t.home.readPosts}</span>
+                <IconArrowNarrowUp
+                  aria-hidden="true"
+                  class="size-4 rotate-180 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+                />
+              </a>
+              <LinkButton
+                href={getRelativeLocaleUrl(locale, "posts")}
+                class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 px-5 py-2.5 text-center text-sm font-semibold"
+              >
+                <span>
+                  {t.home.allPosts}
+                  <span class="ms-1 font-mono text-xs tabular-nums opacity-75">
+                    ({sortedPosts.length})
+                  </span>
+                </span>
+                <IconArrowRight
+                  aria-hidden="true"
+                  class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180"
+                />
+              </LinkButton>
+            </div>
+          )}
         </div>
-      )}
+      </m3e-card>
     </section>
 
     {featuredPosts.length > 0 && (

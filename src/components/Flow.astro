@@ -13,45 +13,49 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
 
 <figure
   data-cycle={cycleLabel ? "true" : undefined}
-  class:list={[
-    "m3-flow not-prose bg-surface-container-low my-6 rounded-[28px] p-4 shadow-[var(--elevation-1)] sm:p-6",
-    className,
-  ]}
+  class:list={["m3-flow not-prose my-6", className]}
 >
-  {title && (
-    <figcaption class="text-muted-foreground mb-3.5 px-1 text-xs font-semibold tracking-wide">
-      {title}
-    </figcaption>
-  )}
+  <m3e-card
+    variant="filled"
+    style="--m3e-card-shape: 28px; box-shadow: var(--md-sys-elevation-level1)"
+  >
+    <div class="p-4 sm:p-6">
+      {title && (
+        <figcaption class="text-muted-foreground mb-3.5 px-1 text-xs font-semibold tracking-wide">
+          {title}
+        </figcaption>
+      )}
 
-  <ol class="m3-flow-list m-0 list-none p-0">
-    <slot />
-  </ol>
+      <ol class="m3-flow-list m-0 list-none p-0">
+        <slot />
+      </ol>
 
-  {cycleLabel && (
-    <div class="m3-flow-cycle">
-      <div class="m3-flow-cycle-rail" aria-hidden="true">
-        <span class="m3-flow-cycle-node">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="size-4"
-          >
-            {loopPaths.map(d => (
-              <path d={d} />
-            ))}
-          </svg>
-        </span>
-      </div>
-      <p class="m3-flow-cycle-label m-0 text-xs font-semibold sm:text-sm">
-        {cycleLabel}
-      </p>
+      {cycleLabel && (
+        <div class="m3-flow-cycle">
+          <div class="m3-flow-cycle-rail" aria-hidden="true">
+            <span class="m3-flow-cycle-node">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="size-4"
+              >
+                {loopPaths.map(d => (
+                  <path d={d} />
+                ))}
+              </svg>
+            </span>
+          </div>
+          <p class="m3-flow-cycle-label m-0 text-xs font-semibold sm:text-sm">
+            {cycleLabel}
+          </p>
+        </div>
+      )}
     </div>
-  )}
+  </m3e-card>
 </figure>
 
 <style is:global>

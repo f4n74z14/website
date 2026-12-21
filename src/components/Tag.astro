@@ -14,27 +14,27 @@ const { tag, tagName, size = "lg" } = Astro.props;
 const locale = resolveLocale(Astro.currentLocale);
 ---
 
-<li class="list-none">
-  <a
-    href={getRelativeLocaleUrl(locale, `tags/${tag}/`)}
-    class:list={[
-      "tag-chip bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex items-center gap-0.5 font-medium",
-      size === "sm"
-        ? "min-h-8.5 px-3 py-1.5 text-sm"
-        : "min-h-10 px-3.5 py-2 text-base",
-    ]}
-  >
-    <IconHash
-      aria-hidden="true"
-      class:list={["opacity-75", size === "lg" ? "size-4" : "size-3.5"]}
-    />
-    <span>{tagName}</span>
-  </a>
-</li>
+<a
+  href={getRelativeLocaleUrl(locale, `tags/${tag}/`)}
+  class:list={[
+    "tag-chip inline-flex items-center gap-0.5 font-medium",
+    size === "sm"
+      ? "min-h-8.5 px-3 py-1.5 text-sm"
+      : "min-h-10 px-3.5 py-2 text-base",
+  ]}
+>
+  <IconHash
+    aria-hidden="true"
+    class:list={["opacity-75", size === "lg" ? "size-4" : "size-3.5"]}
+  />
+  <span>{tagName}</span>
+</a>
 
 <style is:global>
   .tag-chip {
-    border-radius: 12px;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-radius: var(--md-sys-shape-corner-medium, 12px);
     transition:
       background-color var(--duration-effects-fast) var(--spring-effects-fast),
       color var(--duration-effects-fast) var(--spring-effects-fast),
@@ -43,12 +43,14 @@ const locale = resolveLocale(Astro.currentLocale);
   }
   @media (hover: hover) {
     .tag-chip:hover {
+      background-color: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
       border-radius: 18px;
       transform: translateY(-1.5px);
     }
   }
   .tag-chip:active {
-    border-radius: 9px;
+    border-radius: var(--md-sys-shape-corner-small, 9px);
     transform: scale(0.95);
     transition:
       background-color var(--duration-effects-fast) var(--spring-effects-fast),
@@ -62,7 +64,7 @@ const locale = resolveLocale(Astro.currentLocale);
     }
     .tag-chip:hover,
     .tag-chip:active {
-      border-radius: 12px;
+      border-radius: var(--md-sys-shape-corner-medium, 12px);
       transform: none !important;
     }
   }

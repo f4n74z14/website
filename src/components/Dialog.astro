@@ -6,15 +6,15 @@ type Props = {
 const { class: className } = Astro.props;
 ---
 
-<div
-  class:list={[
-    "m3-dialog not-prose bg-surface-container-low my-6 rounded-[28px] p-3.5 sm:p-5",
-    className,
-  ]}
->
-  <ol class="m-0 flex list-none flex-col gap-2.5 p-0 sm:gap-3">
-    <slot />
-  </ol>
+<div class:list={["m3-dialog not-prose my-6", className]}>
+  <m3e-card
+    variant="filled"
+    style="--m3e-card-shape: 28px; box-shadow: var(--md-sys-elevation-level1)"
+  >
+    <ol class="m-0 flex list-none flex-col gap-2.5 p-3.5 sm:gap-3 sm:p-5">
+      <slot />
+    </ol>
+  </m3e-card>
 </div>
 
 <style is:global>
@@ -121,10 +121,6 @@ const { class: className } = Astro.props;
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
-  }
-
-  .m3-dialog {
-    box-shadow: var(--elevation-1);
   }
 
   .m3-dialog-bubble sup {

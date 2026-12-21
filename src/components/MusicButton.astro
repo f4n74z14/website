@@ -2,7 +2,6 @@
 import IconPause from "@/assets/icons/IconPause.svg";
 import IconPlay from "@/assets/icons/IconPlay.svg";
 import IconRefresh from "@/assets/icons/IconRefresh.svg";
-import IconSpinner from "@/assets/icons/IconSpinner.svg";
 
 interface Props {
   href: string;
@@ -30,7 +29,7 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     <IconPause class="music-button-glyph music-button-glyph-pause" />
     <IconRefresh class="music-button-glyph music-button-glyph-retry" />
     <span class="music-button-glyph music-button-glyph-loading">
-      <IconSpinner class="size-4 animate-spin motion-reduce:animate-none" />
+      <m3e-loading-indicator class="music-button-loader"></m3e-loading-indicator>
     </span>
   </span>
   <span class="music-button-meta">
@@ -48,9 +47,9 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     max-width: 100%;
     padding: 0.4375rem 1rem 0.4375rem 0.4375rem;
     border-radius: 24px;
-    background-color: var(--surface-container-low);
-    color: var(--foreground);
-    box-shadow: var(--elevation-1);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    box-shadow: var(--md-sys-elevation-level1);
     text-decoration: none;
     vertical-align: middle;
     transition:
@@ -94,6 +93,14 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
   .music-button-glyph svg {
     width: 1rem;
     height: 1rem;
+  }
+
+  .music-button-loader {
+    --m3e-loading-indicator-container-size: 20px;
+    --m3e-loading-indicator-active-indicator-size: 16px;
+    --m3e-loading-indicator-active-indicator-color: var(
+      --md-sys-color-on-primary
+    );
   }
 
   .music-button[data-music-state="idle"] .music-button-glyph-play,

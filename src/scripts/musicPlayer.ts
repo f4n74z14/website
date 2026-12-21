@@ -107,7 +107,7 @@ function createMusicPlayer(
   const currentLabel = $("music-current");
   const durationLabel = $("music-duration");
   const audiusLink = $<HTMLAnchorElement>("music-audius");
-  const closeButton = $<HTMLButtonElement>("music-close");
+  const closeButton = $<HTMLElement>("music-close");
   const loadingIndicator = player.querySelector("#music-loading");
 
   let userVolume = getSavedVolume();
@@ -218,8 +218,7 @@ function createMusicPlayer(
       } catch {
         continue;
       }
-      el.dataset.musicState =
-        activeUrl && elUrl === activeUrl ? state : "idle";
+      el.dataset.musicState = activeUrl && elUrl === activeUrl ? state : "idle";
     }
   };
 

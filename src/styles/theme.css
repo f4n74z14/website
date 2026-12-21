@@ -1,23 +1,19 @@
-/* Register nord color palette */
+/* Nord color palette — single source of truth for M3E system tokens */
 :root {
-  /* Polar Night */
   --nord-0: #2e3440;
   --nord-1: #3b4252;
   --nord-2: #434c5e;
   --nord-3: #4c566a;
 
-  /* Snow Storm */
   --nord-4: #d8dee9;
   --nord-5: #e5e9f0;
   --nord-6: #eceff4;
 
-  /* Frost */
   --nord-7: #8fbcbb;
   --nord-8: #88c0d0;
   --nord-9: #81a1c1;
   --nord-10: #5e81ac;
 
-  /* Aurora */
   --nord-11: #bf616a;
   --nord-12: #d08770;
   --nord-13: #ebcb8b;
@@ -30,38 +26,286 @@
   --app-font-mono:
     ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas,
     "Liberation Mono", "DejaVu Sans Mono", monospace;
+
+  /* M3E expressive motion tokens */
+  --md-sys-motion-spring-fast-spatial: 350ms cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --md-sys-motion-spring-default-spatial: 500ms
+    cubic-bezier(0.38, 1.21, 0.22, 1);
+  --md-sys-motion-spring-slow-spatial: 650ms
+    cubic-bezier(0.39, 1.29, 0.35, 0.98);
+  --md-sys-motion-spring-fast-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
+  --md-sys-motion-spring-default-effects: 200ms cubic-bezier(0.34, 0.8, 0.34, 1);
+  --md-sys-motion-spring-slow-effects: 300ms cubic-bezier(0.34, 0.88, 0.34, 1);
+
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --md-sys-motion-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* M3E shape scale */
+  --md-sys-shape-corner-none: 0px;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-large-increased: 20px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-extra-large-increased: 32px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* M3E state layer opacities */
+  --md-sys-state-hover-state-layer-opacity: 0.08;
+  --md-sys-state-focus-state-layer-opacity: 0.12;
+  --md-sys-state-pressed-state-layer-opacity: 0.12;
+
+  /* Component-level defaults tuned for M3E + Nord */
+  --md-sys-density-scale: 0;
+  --m3e-divider-color: color-mix(
+    in srgb,
+    var(--md-sys-color-outline-variant) 90%,
+    transparent
+  );
+  --m3e-divider-thickness: 1px;
+  --m3e-card-shape: 24px;
+  --m3e-filled-card-container-color: var(--md-sys-color-surface-container-low);
+  --m3e-filled-card-text-color: var(--md-sys-color-on-surface);
+  --m3e-chip-set-spacing: 0.75rem;
 }
 
-/* Register Material 3 Expressive tonal design tokens for Tailwind v4 */
-@theme inline {
-  /* Existing semantic aliases preserved for compatibility */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
+/* Light theme — Nord Snow Storm mapped to M3E --md-sys-color-* roles */
+:root,
+[data-theme="light"] {
+  --md-sys-color-primary: color-mix(
+    in srgb,
+    var(--nord-10) 62%,
+    var(--nord-0) 38%
+  );
+  --md-sys-color-on-primary: var(--nord-6);
+  --md-sys-color-primary-container: color-mix(
+    in srgb,
+    var(--nord-10) 15%,
+    var(--nord-6)
+  );
+  --md-sys-color-on-primary-container: var(--nord-0);
 
-  /* M3 Expressive surface & container hierarchy */
-  --color-surface: var(--surface);
-  --color-surface-container-low: var(--surface-container-low);
-  --color-surface-container: var(--surface-container);
-  --color-surface-container-high: var(--surface-container-high);
-  --color-surface-container-highest: var(--surface-container-highest);
-  --color-primary-container: var(--primary-container);
-  --color-on-primary-container: var(--on-primary-container);
-  --color-secondary-container: var(--secondary-container);
-  --color-on-secondary-container: var(--on-secondary-container);
-  --color-outline-variant: var(--outline-variant);
-  --color-error: var(--error);
-  --color-on-error: var(--on-error);
+  --md-sys-color-secondary: var(--nord-3);
+  --md-sys-color-on-secondary: var(--nord-6);
+  --md-sys-color-secondary-container: var(--nord-5);
+  --md-sys-color-on-secondary-container: var(--nord-0);
+
+  --md-sys-color-tertiary: var(--nord-15);
+  --md-sys-color-on-tertiary: var(--nord-6);
+  --md-sys-color-tertiary-container: color-mix(
+    in srgb,
+    var(--nord-15) 18%,
+    var(--nord-6)
+  );
+  --md-sys-color-on-tertiary-container: var(--nord-0);
+
+  --md-sys-color-error: color-mix(
+    in srgb,
+    var(--nord-11) 76%,
+    var(--nord-0) 24%
+  );
+  --md-sys-color-on-error: var(--nord-6);
+  --md-sys-color-error-container: color-mix(
+    in srgb,
+    var(--nord-11) 16%,
+    var(--nord-6)
+  );
+  --md-sys-color-on-error-container: color-mix(
+    in srgb,
+    var(--nord-11) 80%,
+    var(--nord-0)
+  );
+
+  --md-sys-color-background: var(--nord-6);
+  --md-sys-color-on-background: var(--nord-0);
+  --md-sys-color-surface: var(--nord-6);
+  --md-sys-color-on-surface: var(--nord-0);
+  --md-sys-color-surface-variant: var(--nord-5);
+  --md-sys-color-on-surface-variant: var(--nord-3);
+  --md-sys-color-surface-dim: var(--nord-4);
+  --md-sys-color-surface-bright: #f8fafc;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f5f7fa;
+  --md-sys-color-surface-container: var(--nord-5);
+  --md-sys-color-surface-container-high: var(--nord-4);
+  --md-sys-color-surface-container-highest: var(--nord-4);
+
+  --md-sys-color-outline: var(--nord-3);
+  --md-sys-color-outline-variant: color-mix(
+    in srgb,
+    var(--nord-4) 70%,
+    var(--nord-3) 30%
+  );
+  --md-sys-color-shadow: #181c24;
+  --md-sys-color-scrim: #181c24;
+  --md-sys-color-inverse-surface: var(--nord-0);
+  --md-sys-color-inverse-on-surface: var(--nord-6);
+  --md-sys-color-inverse-primary: var(--nord-8);
+
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1:
+    0 1px 2px rgb(46 52 64 / 0.06), 0 1px 3px 1px rgb(46 52 64 / 0.04);
+  --md-sys-elevation-level2:
+    0 12px 28px -8px rgb(46 52 64 / 0.14), 0 2px 8px -2px rgb(46 52 64 / 0.06);
+  --md-sys-elevation-level3: var(--md-sys-elevation-level2);
+
+  --image-tone: saturate(0.82) contrast(0.95);
+  --image-tone-hover: saturate(0.92) contrast(0.98);
+  --image-drop-shadow: drop-shadow(0 6px 16px rgb(46 52 64 / 0.14))
+    drop-shadow(0 2px 4px rgb(46 52 64 / 0.08));
+  --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(46 52 64 / 0.18))
+    drop-shadow(0 3px 6px rgb(46 52 64 / 0.11));
+}
+
+/* Dark theme — Nord Polar Night mapped to M3E --md-sys-color-* roles */
+[data-theme="dark"] {
+  --md-sys-color-primary: var(--nord-8);
+  --md-sys-color-on-primary: var(--nord-0);
+  --md-sys-color-primary-container: color-mix(
+    in srgb,
+    var(--nord-8) 20%,
+    var(--nord-1) 80%
+  );
+  --md-sys-color-on-primary-container: var(--nord-6);
+
+  --md-sys-color-secondary: var(--nord-9);
+  --md-sys-color-on-secondary: var(--nord-0);
+  --md-sys-color-secondary-container: var(--nord-1);
+  --md-sys-color-on-secondary-container: var(--nord-6);
+
+  --md-sys-color-tertiary: var(--nord-15);
+  --md-sys-color-on-tertiary: var(--nord-0);
+  --md-sys-color-tertiary-container: color-mix(
+    in srgb,
+    var(--nord-15) 22%,
+    var(--nord-1) 78%
+  );
+  --md-sys-color-on-tertiary-container: var(--nord-6);
+
+  --md-sys-color-error: color-mix(
+    in srgb,
+    var(--nord-11) 62%,
+    var(--nord-6) 38%
+  );
+  --md-sys-color-on-error: var(--nord-0);
+  --md-sys-color-error-container: color-mix(
+    in srgb,
+    var(--nord-11) 24%,
+    var(--nord-1)
+  );
+  --md-sys-color-on-error-container: color-mix(
+    in srgb,
+    var(--nord-11) 45%,
+    var(--nord-6)
+  );
+
+  --md-sys-color-background: var(--nord-0);
+  --md-sys-color-on-background: var(--nord-6);
+  --md-sys-color-surface: var(--nord-0);
+  --md-sys-color-on-surface: var(--nord-6);
+  --md-sys-color-surface-variant: var(--nord-1);
+  --md-sys-color-on-surface-variant: var(--nord-4);
+  --md-sys-color-surface-dim: #242933;
+  --md-sys-color-surface-bright: var(--nord-2);
+  --md-sys-color-surface-container-lowest: #232831;
+  --md-sys-color-surface-container-low: color-mix(
+    in srgb,
+    var(--nord-0) 50%,
+    var(--nord-1) 50%
+  );
+  --md-sys-color-surface-container: var(--nord-1);
+  --md-sys-color-surface-container-high: var(--nord-2);
+  --md-sys-color-surface-container-highest: var(--nord-3);
+
+  --md-sys-color-outline: var(--nord-4);
+  --md-sys-color-outline-variant: color-mix(
+    in srgb,
+    var(--nord-3) 75%,
+    transparent
+  );
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-inverse-surface: var(--nord-6);
+  --md-sys-color-inverse-on-surface: var(--nord-0);
+  --md-sys-color-inverse-primary: var(--nord-10);
+
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1:
+    0 1px 3px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
+  --md-sys-elevation-level2:
+    0 16px 36px -8px rgb(0 0 0 / 0.48), 0 4px 12px -4px rgb(0 0 0 / 0.28);
+  --md-sys-elevation-level3: var(--md-sys-elevation-level2);
+
+  --image-tone: brightness(0.87) saturate(0.8) contrast(0.96);
+  --image-tone-hover: brightness(0.94) saturate(0.9) contrast(0.98);
+  --image-drop-shadow: drop-shadow(0 6px 16px rgb(15 18 24 / 0.3))
+    drop-shadow(0 2px 4px rgb(15 18 24 / 0.18));
+  --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(15 18 24 / 0.38))
+    drop-shadow(0 3px 6px rgb(15 18 24 / 0.22));
+}
+
+/* Semantic aliases mapped 1:1 onto --md-sys-* so Tailwind and app CSS share one source of truth */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --surface: var(--md-sys-color-surface);
+  --surface-container-low: var(--md-sys-color-surface-container-low);
+  --surface-container: var(--md-sys-color-surface-container);
+  --surface-container-high: var(--md-sys-color-surface-container-high);
+  --surface-container-highest: var(--md-sys-color-surface-container-highest);
+
+  --accent: var(--md-sys-color-primary);
+  --accent-foreground: var(--md-sys-color-on-primary);
+  --primary-container: var(--md-sys-color-primary-container);
+  --on-primary-container: var(--md-sys-color-on-primary-container);
+  --secondary-container: var(--md-sys-color-secondary-container);
+  --on-secondary-container: var(--md-sys-color-on-secondary-container);
+  --outline-variant: var(--md-sys-color-outline-variant);
+  --error: var(--md-sys-color-error);
+  --on-error: var(--md-sys-color-on-error);
+
+  --background: var(--md-sys-color-background);
+  --foreground: var(--md-sys-color-on-background);
+  --muted: var(--md-sys-color-surface-container);
+  --muted-foreground: var(--md-sys-color-on-surface-variant);
+  --border: var(--md-sys-color-outline-variant);
+
+  --elevation-1: var(--md-sys-elevation-level1);
+  --elevation-2: var(--md-sys-elevation-level2);
+}
+
+/* Register M3E + Nord tokens for Tailwind v4 */
+@theme inline {
+  --color-background: var(--md-sys-color-background);
+  --color-foreground: var(--md-sys-color-on-background);
+  --color-accent: var(--md-sys-color-primary);
+  --color-accent-foreground: var(--md-sys-color-on-primary);
+  --color-muted: var(--md-sys-color-surface-container);
+  --color-muted-foreground: var(--md-sys-color-on-surface-variant);
+  --color-border: var(--md-sys-color-outline-variant);
+
+  --color-surface: var(--md-sys-color-surface);
+  --color-surface-container-low: var(--md-sys-color-surface-container-low);
+  --color-surface-container: var(--md-sys-color-surface-container);
+  --color-surface-container-high: var(--md-sys-color-surface-container-high);
+  --color-surface-container-highest: var(
+    --md-sys-color-surface-container-highest
+  );
+  --color-primary-container: var(--md-sys-color-primary-container);
+  --color-on-primary-container: var(--md-sys-color-on-primary-container);
+  --color-secondary-container: var(--md-sys-color-secondary-container);
+  --color-on-secondary-container: var(--md-sys-color-on-secondary-container);
+  --color-outline-variant: var(--md-sys-color-outline-variant);
+  --color-error: var(--md-sys-color-error);
+  --color-on-error: var(--md-sys-color-on-error);
 
   --font-app: var(--app-font-sans);
   --font-sans: var(--app-font-sans);
   --font-mono: var(--app-font-mono);
 
-  /* Nord Palette */
   --color-nord-0: var(--nord-0);
   --color-nord-1: var(--nord-1);
   --color-nord-2: var(--nord-2);
@@ -80,91 +324,9 @@
   --color-nord-15: var(--nord-15);
 }
 
-/* Light theme — Nord Snow Storm mapped to M3 Expressive tonal roles */
-:root,
-[data-theme="light"] {
-  --surface: var(--nord-6);
-  --surface-container-low: #f5f7fa;
-  --surface-container: var(--nord-5);
-  --surface-container-high: var(--nord-4);
-  --surface-container-highest: var(--nord-4);
-
-  --accent: color-mix(in srgb, var(--nord-10) 62%, var(--nord-0) 38%);
-  --accent-foreground: var(--nord-6);
-
-  --primary-container: color-mix(in srgb, var(--nord-10) 15%, var(--nord-6));
-  --on-primary-container: var(--nord-0);
-
-  --secondary-container: var(--surface-container);
-  --on-secondary-container: var(--nord-0);
-
-  --outline-variant: color-mix(in srgb, var(--nord-4) 70%, var(--nord-3) 30%);
-  --error: color-mix(in srgb, var(--nord-11) 76%, var(--nord-0) 24%);
-  --on-error: var(--nord-6);
-
-  --background: var(--surface);
-  --foreground: var(--nord-0);
-  --muted: var(--surface-container);
-  --muted-foreground: var(--nord-3);
-  --border: var(--outline-variant);
-
-  --elevation-1:
-    0 1px 2px rgb(46 52 64 / 0.06), 0 1px 3px 1px rgb(46 52 64 / 0.04);
-  --elevation-2:
-    0 12px 28px -8px rgb(46 52 64 / 0.14), 0 2px 8px -2px rgb(46 52 64 / 0.06);
-  --image-tone: saturate(0.82) contrast(0.95);
-  --image-tone-hover: saturate(0.92) contrast(0.98);
-  --image-drop-shadow: drop-shadow(0 6px 16px rgb(46 52 64 / 0.14))
-    drop-shadow(0 2px 4px rgb(46 52 64 / 0.08));
-  --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(46 52 64 / 0.18))
-    drop-shadow(0 3px 6px rgb(46 52 64 / 0.11));
-}
-
-/* Dark theme — Nord Polar Night mapped to M3 Expressive tonal roles */
-[data-theme="dark"] {
-  --surface: var(--nord-0);
-  --surface-container-low: color-mix(
-    in srgb,
-    var(--nord-0) 50%,
-    var(--nord-1) 50%
-  );
-  --surface-container: var(--nord-1);
-  --surface-container-high: var(--nord-2);
-  --surface-container-highest: var(--nord-3);
-
-  --accent: var(--nord-8);
-  --accent-foreground: var(--nord-0);
-
-  --primary-container: color-mix(in srgb, var(--nord-8) 20%, var(--nord-1) 80%);
-  --on-primary-container: var(--nord-6);
-
-  --secondary-container: var(--surface-container);
-  --on-secondary-container: var(--nord-6);
-
-  --outline-variant: color-mix(in srgb, var(--nord-3) 75%, transparent);
-  --error: color-mix(in srgb, var(--nord-11) 62%, var(--nord-6) 38%);
-  --on-error: var(--nord-0);
-
-  --background: var(--surface);
-  --foreground: var(--nord-6);
-  --muted: var(--surface-container);
-  --muted-foreground: var(--nord-4);
-  --border: var(--outline-variant);
-
-  --elevation-1: 0 1px 3px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
-  --elevation-2:
-    0 16px 36px -8px rgb(0 0 0 / 0.48), 0 4px 12px -4px rgb(0 0 0 / 0.28);
-  --image-tone: brightness(0.87) saturate(0.8) contrast(0.96);
-  --image-tone-hover: brightness(0.94) saturate(0.9) contrast(0.98);
-  --image-drop-shadow: drop-shadow(0 6px 16px rgb(15 18 24 / 0.3))
-    drop-shadow(0 2px 4px rgb(15 18 24 / 0.18));
-  --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(15 18 24 / 0.38))
-    drop-shadow(0 3px 6px rgb(15 18 24 / 0.22));
-}
-
 /* ==========================================
-    NORD CALLOUTS — rehype-callouts 2.2.0
-    ========================================== */
+   NORD CALLOUTS — rehype-callouts 2.2.0
+   ========================================== */
 
 :root {
   --callout-note-color-light: var(--nord-10);
@@ -215,16 +377,15 @@
   line-height: inherit !important;
   margin-block: 1.5rem !important;
   border: none !important;
-  border-radius: 1.75rem !important;
-  background-color: var(--surface-container-low) !important;
-  box-shadow: var(--elevation-1);
+  border-radius: var(--md-sys-shape-corner-extra-large) !important;
+  background-color: var(--md-sys-color-surface-container-low) !important;
+  box-shadow: var(--md-sys-elevation-level1);
   padding: 1rem 1.25rem !important;
 }
 
-/* Titles use the main theme foreground. */
 .callout-title,
 .callout-title-text {
-  color: var(--foreground);
+  color: var(--md-sys-color-on-surface);
 }
 
 .callout-title {
@@ -244,13 +405,11 @@
   margin-bottom: 0 !important;
 }
 
-/* Light theme: darker semantic icons. */
 .callout-title-icon,
 .callout-fold-icon {
   color: color-mix(in srgb, var(--rc-color-light) 60%, var(--nord-0));
 }
 
-/* Dark theme: lighter semantic icons. */
 .dark .callout-title-icon,
 .dark .callout-fold-icon {
   color: color-mix(in srgb, var(--rc-color-dark) 75%, var(--nord-6) 25%);
@@ -272,7 +431,7 @@
 }
 
 .callout[data-collapsible="true"] > .callout-title .callout-fold-icon svg {
-  transition: transform var(--duration-spatial-fast) var(--spring-spatial-fast);
+  transition: transform var(--md-sys-motion-spring-fast-spatial);
 }
 
 .callout[data-collapsible="true"][data-animating="close"]

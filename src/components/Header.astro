@@ -61,27 +61,30 @@ const getLanguageHref = (targetLocale: Locale) =>
       aria-label={t.a11y.mainNav}
       class="flex items-center justify-end sm:relative sm:ms-2 sm:flex-1"
     >
-      <button
+      <m3e-icon-button
         id="menu-btn"
-        type="button"
-        class="menu-btn m3-morph-icon focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex size-11 shrink-0 items-center justify-center rounded-[22px] sm:hidden"
+        variant="standard"
+        size="small"
+        class="menu-btn focus-outline shrink-0"
         aria-label={t.a11y.openMenu}
         aria-expanded="false"
         aria-controls="menu-items"
         data-label-open={t.a11y.openMenu}
         data-label-close={t.a11y.closeMenu}
       >
-        <IconMenuDeep
-          id="menu-icon"
-          class="menu-toggle-icon menu-icon-open size-5"
-          aria-hidden="true"
-        />
-        <IconX
-          id="close-icon"
-          class="menu-toggle-icon menu-icon-close size-5"
-          aria-hidden="true"
-        />
-      </button>
+        <span class="relative flex size-5 items-center justify-center">
+          <IconMenuDeep
+            id="menu-icon"
+            class="menu-toggle-icon menu-icon-open size-5"
+            aria-hidden="true"
+          />
+          <IconX
+            id="close-icon"
+            class="menu-toggle-icon menu-icon-close size-5"
+            aria-hidden="true"
+          />
+        </span>
+      </m3e-icon-button>
       <ul
         id="menu-items"
         data-open="false"
@@ -148,10 +151,9 @@ const getLanguageHref = (targetLocale: Locale) =>
             </LinkButton>
           </li>
         )}
-        <li
-          aria-hidden="true"
-          class="divider-top col-span-6 my-1 h-px sm:hidden"
-        />
+        <li aria-hidden="true" class="col-span-6 my-1 sm:hidden">
+          <m3e-divider class="divider-fade"></m3e-divider>
+        </li>
         {features.search !== false && (
           <li class="col-span-2 flex items-center justify-center sm:col-span-1">
             <LinkButton
@@ -173,33 +175,37 @@ const getLanguageHref = (targetLocale: Locale) =>
         )}
         {features.lightAndDarkMode && (
           <li class="col-span-2 flex items-center justify-center sm:col-span-1">
-            <button
+            <m3e-icon-button
               id="theme-btn"
-              type="button"
-              class="m3-morph-icon focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex size-11 items-center justify-center rounded-[22px] sm:size-9 sm:rounded-[18px]"
+              variant="standard"
+              size="small"
+              class="header-icon-btn focus-outline"
               title={t.a11y.toggleTheme}
               aria-label={t.a11y.toggleTheme}
               aria-pressed="false"
               data-label-to-dark={t.a11y.switchToDark}
               data-label-to-light={t.a11y.switchToLight}
             >
-              <IconMoon
-                aria-hidden="true"
-                class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-100 rotate-0 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] motion-reduce:transition-none dark:scale-0 dark:-rotate-90"
-              />
-              <IconSunHigh
-                aria-hidden="true"
-                class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-0 rotate-90 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] motion-reduce:transition-none dark:scale-100 dark:rotate-0"
-              />
-            </button>
+              <span class="relative flex size-5 items-center justify-center">
+                <IconMoon
+                  aria-hidden="true"
+                  class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-100 rotate-0 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] motion-reduce:transition-none dark:scale-0 dark:-rotate-90"
+                />
+                <IconSunHigh
+                  aria-hidden="true"
+                  class="absolute top-[50%] left-[50%] size-5 translate-[-50%] scale-0 rotate-90 transition-transform duration-[var(--duration-spatial-fast)] ease-[var(--spring-spatial-fast)] motion-reduce:transition-none dark:scale-100 dark:rotate-0"
+                />
+              </span>
+            </m3e-icon-button>
           </li>
         )}
         <li class="col-span-2 flex items-center justify-center sm:col-span-1">
           <div class="lang-switcher static sm:relative">
-            <button
+            <m3e-button
               id="lang-btn"
-              type="button"
-              class="lang-btn m3-morph-icon focus-outline text-foreground/85 hover:bg-surface-container hover:text-foreground relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[22px] px-2.5 py-1.5 text-xs font-bold tracking-wide sm:min-h-9 sm:min-w-0 sm:gap-1.5 sm:rounded-[18px] sm:px-3"
+              variant="text"
+              size="small"
+              class="lang-btn focus-outline"
               aria-haspopup="menu"
               aria-expanded="false"
               aria-controls="lang-menu"
@@ -207,13 +213,14 @@ const getLanguageHref = (targetLocale: Locale) =>
               title={`${t.a11y.switchLanguage} (${LOCALE_LABELS[locale].code})`}
             >
               <IconLanguage
-                class="lang-icon size-4.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none sm:size-4"
+                slot="icon"
+                class="lang-icon size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none"
                 aria-hidden="true"
               />
-              <span class="lang-code leading-none">
+              <span class="lang-code text-xs leading-none font-bold tracking-wide">
                 {LOCALE_LABELS[locale].code}
               </span>
-            </button>
+            </m3e-button>
             <ul
               id="lang-menu"
               role="menu"
@@ -274,10 +281,77 @@ const getLanguageHref = (targetLocale: Locale) =>
 </header>
 
 <style is:global>
+  .menu-btn,
+  .header-icon-btn {
+    --m3e-icon-button-small-container-height: 44px;
+    --m3e-icon-button-small-default-leading-space: 12px;
+    --m3e-icon-button-small-default-trailing-space: 12px;
+    --m3e-icon-button-small-icon-size: 20px;
+    --m3e-standard-icon-button-icon-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) 85%,
+      transparent
+    );
+    --m3e-standard-icon-button-hover-icon-color: var(--md-sys-color-on-surface);
+    --m3e-standard-icon-button-hover-state-layer-color: var(
+      --md-sys-color-on-surface
+    );
+    --m3e-standard-icon-button-focus-icon-color: var(--md-sys-color-on-surface);
+    --m3e-standard-icon-button-pressed-icon-color: var(
+      --md-sys-color-on-surface
+    );
+    border-radius: 22px;
+  }
+  @media (min-width: 640px) {
+    .menu-btn {
+      display: none;
+    }
+    .header-icon-btn {
+      --m3e-icon-button-small-container-height: 36px;
+      --m3e-icon-button-small-default-leading-space: 8px;
+      --m3e-icon-button-small-default-trailing-space: 8px;
+    }
+  }
   .menu-btn[aria-expanded="true"] {
-    background-color: var(--primary-container);
-    color: var(--on-primary-container);
+    --m3e-standard-icon-button-icon-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-standard-icon-button-hover-icon-color: var(
+      --md-sys-color-on-primary-container
+    );
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
     border-radius: 13px;
+  }
+  .lang-btn {
+    --m3e-button-small-container-height: 44px;
+    --m3e-button-small-leading-space: 10px;
+    --m3e-button-small-trailing-space: 10px;
+    --m3e-button-small-icon-label-space: 4px;
+    --m3e-button-small-icon-size: 18px;
+    --m3e-text-button-label-text-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) 85%,
+      transparent
+    );
+    --m3e-text-button-icon-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) 85%,
+      transparent
+    );
+    --m3e-text-button-hover-label-text-color: var(--md-sys-color-on-surface);
+    --m3e-text-button-hover-icon-color: var(--md-sys-color-on-surface);
+    --m3e-text-button-hover-state-layer-color: var(--md-sys-color-on-surface);
+    border-radius: 22px;
+  }
+  @media (min-width: 640px) {
+    .lang-btn {
+      --m3e-button-small-container-height: 36px;
+      --m3e-button-small-leading-space: 12px;
+      --m3e-button-small-trailing-space: 12px;
+      --m3e-button-small-icon-label-space: 6px;
+      --m3e-button-small-icon-size: 16px;
+    }
   }
   .menu-toggle-icon {
     position: absolute;
@@ -351,8 +425,18 @@ const getLanguageHref = (targetLocale: Locale) =>
     }
   }
   .lang-btn[aria-expanded="true"] {
-    background-color: var(--primary-container);
-    color: var(--on-primary-container);
+    --m3e-text-button-label-text-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-text-button-icon-color: var(--md-sys-color-on-primary-container);
+    --m3e-text-button-hover-label-text-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-text-button-hover-icon-color: var(
+      --md-sys-color-on-primary-container
+    );
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
     border-radius: 12px;
   }
   @media (min-width: 640px) {
@@ -361,7 +445,7 @@ const getLanguageHref = (targetLocale: Locale) =>
     }
   }
   .lang-btn[aria-expanded="true"] .lang-icon {
-    stroke: var(--on-primary-container);
+    stroke: var(--md-sys-color-on-primary-container);
     transform: scale(1.05);
   }
   .lang-btn[aria-expanded="true"] .lang-glyph-top {

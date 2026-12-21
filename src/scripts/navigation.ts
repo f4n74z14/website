@@ -92,7 +92,7 @@ document.addEventListener(
   event => {
     if (!(event.target instanceof Element)) return;
 
-    const langBtn = event.target.closest<HTMLButtonElement>("#lang-btn");
+    const langBtn = event.target.closest<HTMLElement>("#lang-btn");
     if (langBtn) {
       const isOpen = langBtn.getAttribute("aria-expanded") === "true";
       setLangMenuOpen(!isOpen);
@@ -106,7 +106,7 @@ document.addEventListener(
       setLangMenuOpen(false);
     }
 
-    const menuBtn = event.target.closest<HTMLButtonElement>("#menu-btn");
+    const menuBtn = event.target.closest<HTMLElement>("#menu-btn");
     if (menuBtn) {
       const isOpen = menuBtn.getAttribute("aria-expanded") === "true";
       setMobileMenuOpen(!isOpen);

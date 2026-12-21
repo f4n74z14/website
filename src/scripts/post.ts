@@ -76,7 +76,7 @@ function initPostPage(): void {
   const root = document.documentElement;
   const progressBar = document.getElementById("myBar");
   const fab = document.getElementById("post-fab");
-  const fabButton = fab?.querySelector<HTMLButtonElement>("button") ?? null;
+  const fabButton = fab?.querySelector<HTMLElement>("m3e-fab, button") ?? null;
   const fabProgress =
     fab?.querySelector<HTMLElement>(".post-fab-progress") ?? null;
   const popover = document.getElementById("toc-popover");
@@ -183,7 +183,11 @@ function initPostPage(): void {
   };
 
   const onFabClick = () => {
-    if (!opensToc) scrollToTop();
+    if (opensToc) {
+      popover?.togglePopover?.();
+    } else {
+      scrollToTop();
+    }
   };
 
   const onDocClick = (e: Event) => {
@@ -220,7 +224,11 @@ function initPostPage(): void {
   };
 
   const onPopoverToggle = (e: Event) => {
-    if ((e as ToggleEvent).newState !== "open") return;
+    const isOpen = (e as ToggleEvent).newState === "open";
+    if (opensToc) {
+      fabButton?.setAttribute("aria-expanded", String(isOpen));
+    }
+    if (!isOpen) return;
     centerActiveTocItem(
       popover?.querySelector<HTMLElement>("nav > ol") ?? null,
       false

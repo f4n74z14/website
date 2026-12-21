@@ -20,9 +20,9 @@ const tags = getUniqueTags(
   pageTitle={t.pages.tagsTitle}
   pageDesc={t.pages.tagsDesc}
 >
-  <ul class="flex flex-wrap gap-3">
+  <m3e-chip-set>
     {tags.map(({ tag, tagName }) => (
       <Tag {tag} {tagName} />
     ))}
-  </ul>
+  </m3e-chip-set>
 </PageLayout>

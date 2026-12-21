@@ -14,22 +14,26 @@ const withToc = items.length > 0;
 ---
 
 <div id="post-fab" class="post-fab" data-pagefind-ignore>
-  <button
-    type="button"
+  <span class="post-fab-progress" aria-hidden="true"></span>
+  <m3e-fab
+    variant="primary-container"
+    size="medium"
     class="post-fab-btn"
     aria-label={withToc ? t.post.tableOfContents : t.post.backToTop}
-    popovertarget={withToc ? "toc-popover" : undefined}
+    aria-expanded={withToc ? "false" : undefined}
+    aria-controls={withToc ? "toc-popover" : undefined}
     data-has-toc={withToc ? "" : undefined}
   >
-    <span class="post-fab-progress" aria-hidden="true"></span>
-    {withToc && (
-      <>
-        <IconListTree class="post-fab-icon-toc size-6" aria-hidden="true" />
-        <IconX class="post-fab-icon-close size-6" aria-hidden="true" />
-      </>
-    )}
-    <IconArrowNarrowUp class="post-fab-icon-top size-6" aria-hidden="true" />
-  </button>
+    <span class="relative flex size-6 items-center justify-center">
+      {withToc && (
+        <>
+          <IconListTree class="post-fab-icon-toc size-6" aria-hidden="true" />
+          <IconX class="post-fab-icon-close size-6" aria-hidden="true" />
+        </>
+      )}
+      <IconArrowNarrowUp class="post-fab-icon-top size-6" aria-hidden="true" />
+    </span>
+  </m3e-fab>
 </div>
 
 {withToc && (
@@ -79,20 +83,30 @@ const withToc = items.length > 0;
   }
   .post-fab-btn {
     position: relative;
-    display: flex;
+    display: inline-flex;
     width: 3.5rem;
     height: 3.5rem;
-    align-items: center;
-    justify-content: center;
     border-radius: 28px;
-    border: 3px solid transparent;
-    background: var(--primary-container) padding-box;
-    color: var(--on-primary-container);
-    box-shadow: var(--elevation-2);
-    transition:
-      color 160ms var(--ease-out-expo),
-      filter 160ms var(--ease-out-expo),
-      box-shadow 160ms var(--ease-out-expo);
+    --m3e-fab-medium-container-height: 56px;
+    --m3e-fab-medium-shape: 28px;
+    --m3e-fab-medium-leading-space: 16px;
+    --m3e-fab-medium-trailing-space: 16px;
+    --m3e-fab-medium-icon-size: 24px;
+    --m3e-primary-container-fab-container-color: var(
+      --md-sys-color-primary-container
+    );
+    --m3e-primary-container-fab-icon-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-primary-container-fab-hover-state-layer-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-primary-container-fab-pressed-state-layer-color: var(
+      --md-sys-color-on-primary-container
+    );
+    --m3e-primary-container-fab-container-elevation: var(
+      --md-sys-elevation-level2
+    );
   }
   /* Circular progress ring hugs the 28px-radius FAB without corner mismatch. */
   .post-fab-progress {
@@ -100,7 +114,8 @@ const withToc = items.length > 0;
     position: absolute;
     inset: -3px;
     z-index: -1;
-    border-radius: inherit;
+    border-radius: 9999px;
+    pointer-events: none;
     background:
       conic-gradient(var(--color-accent) var(--progress, 0%), transparent 0),
       radial-gradient(
