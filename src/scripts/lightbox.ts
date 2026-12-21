@@ -90,29 +90,39 @@ export function initLightbox(
     image.draggable = false;
     image.className = "lightbox-image";
 
-    const closeButton = document.createElement("button");
-    closeButton.type = "button";
-    closeButton.className = "lightbox-controls lightbox-close m3-morph-icon";
+    const closeButton = document.createElement(
+      "m3e-icon-button"
+    ) as HTMLElement & { disabled: boolean };
+    closeButton.setAttribute("variant", "standard");
+    closeButton.setAttribute("size", "small");
+    closeButton.className = "lightbox-controls lightbox-close";
     closeButton.setAttribute("aria-label", strings.closeImagePreview);
     closeButton.appendChild(createSvgIcon(["M18 6 6 18M6 6l12 12"]));
 
     const toolbar = document.createElement("div");
     toolbar.className = "lightbox-controls lightbox-toolbar";
 
-    const zoomOutBtn = document.createElement("button");
-    zoomOutBtn.type = "button";
-    zoomOutBtn.className = "lightbox-tool-btn";
+    const zoomOutBtn = document.createElement(
+      "m3e-icon-button"
+    ) as HTMLElement & { disabled: boolean };
+    zoomOutBtn.setAttribute("variant", "standard");
+    zoomOutBtn.setAttribute("size", "extra-small");
     zoomOutBtn.setAttribute("aria-label", strings.zoomOut);
     zoomOutBtn.appendChild(createSvgIcon(["M5 12h14"]));
 
-    const zoomResetBtn = document.createElement("button");
-    zoomResetBtn.type = "button";
-    zoomResetBtn.className = "lightbox-tool-btn min-w-14";
+    const zoomResetBtn = document.createElement("m3e-button") as HTMLElement & {
+      disabled: boolean;
+    };
+    zoomResetBtn.setAttribute("variant", "text");
+    zoomResetBtn.setAttribute("size", "extra-small");
+    zoomResetBtn.className = "lightbox-zoom-reset min-w-14";
     zoomResetBtn.setAttribute("aria-label", strings.resetZoom);
 
-    const zoomInBtn = document.createElement("button");
-    zoomInBtn.type = "button";
-    zoomInBtn.className = "lightbox-tool-btn";
+    const zoomInBtn = document.createElement(
+      "m3e-icon-button"
+    ) as HTMLElement & { disabled: boolean };
+    zoomInBtn.setAttribute("variant", "standard");
+    zoomInBtn.setAttribute("size", "extra-small");
     zoomInBtn.setAttribute("aria-label", strings.zoomIn);
     zoomInBtn.appendChild(createSvgIcon(["M12 5v14M5 12h14"]));
 
@@ -226,7 +236,7 @@ export function initLightbox(
 
     function trapFocus(e: KeyboardEvent) {
       const focusables = dialog.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        'm3e-button:not([disabled]), m3e-icon-button:not([disabled]), button:not(:disabled), [tabindex]:not([tabindex="-1"])'
       );
       if (focusables.length === 0) return;
       const first = focusables[0];
@@ -326,7 +336,11 @@ export function initLightbox(
 
     function onPointerDown(e: PointerEvent) {
       if (closing || e.pointerType === "touch") return;
-      if (e.button !== 0 || (e.target as Element).closest("button")) return;
+      if (
+        e.button !== 0 ||
+        (e.target as Element).closest("button, m3e-button, m3e-icon-button")
+      )
+        return;
 
       didDrag = false;
       dragStartX = e.clientX;
@@ -406,7 +420,11 @@ export function initLightbox(
     }
 
     function onDoubleClick(e: MouseEvent) {
-      if (closing || (e.target as Element).closest("button")) return;
+      if (
+        closing ||
+        (e.target as Element).closest("button, m3e-button, m3e-icon-button")
+      )
+        return;
       if (e.target !== image) return;
       toggleZoomAt(e.clientX, e.clientY);
     }
@@ -425,7 +443,11 @@ export function initLightbox(
     }
 
     function onTouchStart(e: TouchEvent) {
-      if (closing || (e.target as Element).closest("button")) return;
+      if (
+        closing ||
+        (e.target as Element).closest("button, m3e-button, m3e-icon-button")
+      )
+        return;
       const t = e.touches;
       if (t.length === 2) {
         isPanning = false;

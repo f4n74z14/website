@@ -18,8 +18,14 @@ const { t } = getI18n(Astro.currentLocale);
     {t.post.tableOfContents}
   </h2>
   <TocList {items} />
-  <button type="button" class="toc-back-to-top" data-back-to-top>
-    <IconArrowNarrowUp class="size-4" aria-hidden="true" />
-    {t.post.backToTop}
-  </button>
+  <m3e-button
+    variant="text"
+    size="small"
+    shape="square"
+    class="toc-back-to-top"
+    data-back-to-top
+  >
+    <IconArrowNarrowUp slot="icon" class="size-4" aria-hidden="true" />
+    <span>{t.post.backToTop}</span>
+  </m3e-button>
 </nav>

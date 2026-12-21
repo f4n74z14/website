@@ -45,19 +45,23 @@ const firstPostsAnchor =
 
           {sortedPosts.length > 0 && (
             <div class="mt-6 flex flex-wrap items-center gap-3">
-              <a
+              <m3e-button
+                variant="filled"
+                size="medium"
                 href={firstPostsAnchor}
-                class="m3-pill group bg-accent text-accent-foreground inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold hover:brightness-105"
+                class="group"
               >
                 <span>{t.home.readPosts}</span>
                 <IconArrowNarrowUp
+                  slot="trailing-icon"
                   aria-hidden="true"
                   class="size-4 rotate-180 transition-transform duration-(--duration-spatial-fast) ease-spring-fast group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
                 />
-              </a>
+              </m3e-button>
               <LinkButton
+                variant="tonal"
+                size="medium"
                 href={getRelativeLocaleUrl(locale, "posts")}
-                class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 px-5 py-2.5 text-center text-sm font-semibold"
               >
                 <span>
                   {t.home.allPosts}
@@ -66,6 +70,7 @@ const firstPostsAnchor =
                   </span>
                 </span>
                 <IconArrowRight
+                  slot="trailing-icon"
                   aria-hidden="true"
                   class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180"
                 />
@@ -104,11 +109,13 @@ const firstPostsAnchor =
 
     <div class="mt-9 mb-4 text-center">
       <LinkButton
+        variant="tonal"
+        size="medium"
         href={getRelativeLocaleUrl(locale, "posts")}
-        class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 px-6 py-3 text-sm font-semibold"
       >
-        {t.home.allPosts}
+        <span>{t.home.allPosts}</span>
         <IconArrowRight
+          slot="trailing-icon"
           aria-hidden="true"
           class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180"
         />

@@ -90,10 +90,19 @@ const { class: className } = Astro.props;
   }
 
   .m3-dialog-avatar {
-    background-color: var(--dialog-avatar-bg);
-    color: var(--foreground);
+    --m3e-avatar-size: 1.625rem;
+    --m3e-avatar-font-size: 0.6875rem;
+    --m3e-avatar-font-weight: 700;
+    --m3e-avatar-color: var(--dialog-avatar-bg);
+    --m3e-avatar-label-color: var(--foreground);
     transition: transform var(--duration-spatial-fast)
       var(--spring-spatial-fast);
+  }
+  @media (min-width: 640px) {
+    .m3-dialog-avatar {
+      --m3e-avatar-size: 1.75rem;
+      --m3e-avatar-font-size: 0.75rem;
+    }
   }
 
   .m3-dialog-speaker {

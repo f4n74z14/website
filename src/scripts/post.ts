@@ -1,4 +1,5 @@
 import { prefersReducedMotion, readDatasetJson } from "@/utils/client";
+import { bindSwipeToDismiss } from "@/scripts/motion";
 import { initLightbox, type LightboxStrings } from "./lightbox";
 
 type PostStrings = LightboxStrings & {
@@ -74,7 +75,8 @@ function initPostPage(): void {
   const cleanupLightbox = initLightbox(article, strings);
 
   const root = document.documentElement;
-  const progressBar = document.getElementById("myBar");
+  const progressBar = document.getElementById("myBar") as
+    (HTMLElement & { value?: number }) | null;
   const fab = document.getElementById("post-fab");
   const fabButton = fab?.querySelector<HTMLElement>("m3e-fab, button") ?? null;
   const fabProgress =
@@ -146,7 +148,7 @@ function initPostPage(): void {
     }
 
     if (progressBar) {
-      progressBar.style.transform = `scaleX(${ratio})`;
+      progressBar.value = ratio;
     }
 
     if (fab && fabProgress) {
@@ -182,9 +184,21 @@ function initPostPage(): void {
     if (!frame) frame = requestAnimationFrame(updateAll);
   };
 
+  let tocOpenOnPointerDown = false;
+
+  const onFabPointerDown = () => {
+    if (!opensToc) return;
+    tocOpenOnPointerDown = popover?.matches(":popover-open") ?? false;
+  };
+
   const onFabClick = () => {
     if (opensToc) {
-      popover?.togglePopover?.();
+      if (tocOpenOnPointerDown) {
+        tocOpenOnPointerDown = false;
+        closePopover();
+      } else {
+        popover?.togglePopover?.();
+      }
     } else {
       scrollToTop();
     }
@@ -240,6 +254,25 @@ function initPostPage(): void {
     schedule();
   };
 
+  const cleanupTocSwipe = popover
+    ? bindSwipeToDismiss(popover, {
+        onDismiss: closePopover,
+        ignoreSelector: "a, button, m3e-button, m3e-icon-button",
+        canStart: target => {
+          const list = target.closest<HTMLElement>("nav > ol");
+          return !list || list.scrollHeight <= list.clientHeight;
+        },
+      })
+    : undefined;
+
+  const onFabPointerCancel = () => {
+    tocOpenOnPointerDown = false;
+  };
+
+  fabButton?.addEventListener("pointerdown", onFabPointerDown, {
+    capture: true,
+  });
+  fabButton?.addEventListener("pointercancel", onFabPointerCancel);
   fabButton?.addEventListener("click", onFabClick);
   document.addEventListener("click", onDocClick);
   popover?.addEventListener("toggle", onPopoverToggle);
@@ -249,6 +282,11 @@ function initPostPage(): void {
 
   cleanupPost = () => {
     cleanupLightbox();
+    cleanupTocSwipe?.();
+    fabButton?.removeEventListener("pointerdown", onFabPointerDown, {
+      capture: true,
+    });
+    fabButton?.removeEventListener("pointercancel", onFabPointerCancel);
     fabButton?.removeEventListener("click", onFabClick);
     document.removeEventListener("click", onDocClick);
     popover?.removeEventListener("toggle", onPopoverToggle);

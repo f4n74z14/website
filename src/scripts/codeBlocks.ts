@@ -23,12 +23,14 @@ function initCodeBlocks(): void {
       code.setAttribute("tabindex", "0");
     }
 
-    const button = document.createElement("button");
-    button.type = "button";
+    const button = document.createElement("m3e-button");
+    button.setAttribute("variant", "tonal");
+    button.setAttribute("size", "extra-small");
     button.className = "code-copy-btn";
     button.setAttribute("aria-label", copyLabel);
 
     const iconWrap = document.createElement("span");
+    iconWrap.slot = "icon";
     iconWrap.className = "code-copy-icon";
     iconWrap.setAttribute("aria-hidden", "true");
     iconWrap.append(
@@ -82,6 +84,11 @@ function initCodeBlocks(): void {
 
     codeBlock.appendChild(button);
     syncReserve();
+    void customElements.whenDefined("m3e-button").then(() => {
+      requestAnimationFrame(() => {
+        if (button.isConnected) syncReserve();
+      });
+    });
   }
 }
 

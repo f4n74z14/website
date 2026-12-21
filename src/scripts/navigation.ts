@@ -1,8 +1,60 @@
+import { navigate } from "astro:transitions/client";
 import { safeStorageGet, safeStorageSet } from "@/utils/client";
 import { isSafeInternalPath } from "@/utils/withBase";
 
 const BACK_URL_KEY = "backUrl";
+const VT_GUARD_KEY = Symbol("view-transition-guard");
 const mobileMenuMedia = window.matchMedia("(max-width: 639px)");
+
+function createFallbackViewTransition(
+  updateCallback?: () => Promise<void> | void
+): ViewTransition {
+  const updateCallbackDone = Promise.resolve().then(() => updateCallback?.());
+  const settled = updateCallbackDone.catch(() => {});
+  return {
+    updateCallbackDone,
+    ready: settled,
+    finished: settled,
+    skipTransition: () => {},
+    types: new Set(),
+  } as ViewTransition;
+}
+
+function installViewTransitionGuard(): void {
+  if (typeof document.startViewTransition !== "function") return;
+  const doc = document as Document & { [VT_GUARD_KEY]?: boolean };
+  if (doc[VT_GUARD_KEY]) return;
+  doc[VT_GUARD_KEY] = true;
+
+  const nativeStart = document.startViewTransition.bind(document);
+  document.startViewTransition = ((
+    callbackOptions?:
+      ViewTransitionUpdateCallback | { update?: ViewTransitionUpdateCallback }
+  ): ViewTransition => {
+    const runUpdate =
+      typeof callbackOptions === "function"
+        ? callbackOptions
+        : callbackOptions?.update;
+    if (document.visibilityState === "hidden") {
+      return createFallbackViewTransition(runUpdate);
+    }
+    try {
+      const transition = nativeStart(
+        callbackOptions as ViewTransitionUpdateCallback
+      );
+      transition.ready.catch(() => {});
+      transition.finished.catch(() => {});
+      return transition;
+    } catch {
+      return createFallbackViewTransition(runUpdate);
+    }
+  }) as typeof document.startViewTransition;
+}
+
+installViewTransitionGuard();
+
+let pendingBackTransition = false;
+let backTransitionTimer: number | undefined;
 
 function getBackUrlKey(): string {
   const lang = document.documentElement.lang.trim();
@@ -21,24 +73,69 @@ function syncBackNavigation(): void {
     setBackUrl(pageBackUrl);
   }
 
-  const backButton = document.querySelector<HTMLAnchorElement>("#back-button");
+  const backButton = document.querySelector<HTMLElement & { href?: string }>(
+    "#back-button"
+  );
   if (!backButton) return;
 
   const stored = safeStorageGet(sessionStorage, getBackUrlKey());
   if (isSafeInternalPath(stored)) {
+    backButton.setAttribute("href", stored);
     backButton.href = stored;
   }
 }
 
-function setLangMenuOpen(open: boolean): void {
-  const btn = document.getElementById("lang-btn");
-  const menu = document.getElementById("lang-menu");
-  if (!btn || !menu) return;
+function closestAcrossShadow(
+  target: EventTarget | null,
+  selector: string
+): Element | null {
+  let node: Node | null = target instanceof Node ? target : null;
+  while (node) {
+    if (node instanceof Element) {
+      const match = node.closest(selector);
+      if (match) return match;
+      if (node.assignedSlot) {
+        node = node.assignedSlot;
+        continue;
+      }
+    }
+    const root = node.getRootNode();
+    if (root instanceof ShadowRoot) {
+      node = root.host;
+    } else {
+      break;
+    }
+  }
+  return null;
+}
 
-  btn.setAttribute("aria-expanded", String(open));
-  menu.dataset.open = String(open);
-  menu.setAttribute("aria-hidden", String(!open));
-  menu.inert = !open;
+function markPendingBackTransition(target: EventTarget | null): void {
+  const backTrigger = closestAcrossShadow(
+    target,
+    "#back-button, [data-transition-back]"
+  );
+  if (
+    !backTrigger ||
+    backTrigger.hasAttribute("disabled") ||
+    backTrigger.getAttribute("aria-disabled") === "true"
+  ) {
+    return;
+  }
+  pendingBackTransition = true;
+  if (backTransitionTimer !== undefined) {
+    window.clearTimeout(backTransitionTimer);
+  }
+  backTransitionTimer = window.setTimeout(() => {
+    pendingBackTransition = false;
+    backTransitionTimer = undefined;
+  }, 150);
+}
+
+function closeLangMenu(): void {
+  const menu = document.getElementById("lang-menu") as {
+    hide?: (restoreFocus?: boolean) => void;
+  } | null;
+  menu?.hide?.(false);
 }
 
 function setMobileMenuOpen(open: boolean): void {
@@ -64,7 +161,7 @@ function setMobileMenuOpen(open: boolean): void {
   }
 
   if (!open) {
-    setLangMenuOpen(false);
+    closeLangMenu();
   }
 }
 
@@ -86,24 +183,37 @@ function syncMobileMenuA11y(): void {
 
 mobileMenuMedia.addEventListener("change", syncMobileMenuA11y);
 
-// Single capture-phase listener handles mobile menu toggle, language dropdown, and skip-to-content before ClientRouter.
 document.addEventListener(
   "click",
   event => {
-    if (!(event.target instanceof Element)) return;
-
-    const langBtn = event.target.closest<HTMLElement>("#lang-btn");
-    if (langBtn) {
-      const isOpen = langBtn.getAttribute("aria-expanded") === "true";
-      setLangMenuOpen(!isOpen);
-      return;
+    if (
+      !event.defaultPrevented &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey &&
+      event.button === 0
+    ) {
+      markPendingBackTransition(event.target);
     }
 
-    if (
-      event.target.closest("#lang-menu a") ||
-      !event.target.closest(".lang-switcher")
-    ) {
-      setLangMenuOpen(false);
+    if (!(event.target instanceof Element)) return;
+
+    const langItem = event.target.closest<HTMLElement>(
+      "#lang-menu m3e-menu-item-radio[data-href]"
+    );
+    if (langItem) {
+      const href = langItem.dataset.href;
+      closeLangMenu();
+      setMobileMenuOpen(false);
+      if (
+        href &&
+        !langItem.hasAttribute("disabled") &&
+        !langItem.hasAttribute("checked")
+      ) {
+        void navigate(href);
+      }
+      return;
     }
 
     const menuBtn = event.target.closest<HTMLElement>("#menu-btn");
@@ -115,8 +225,11 @@ document.addEventListener(
 
     if (
       mobileMenuMedia.matches &&
-      (event.target.closest("#menu-items a") ||
-        !event.target.closest("#nav-menu"))
+      (event.target.closest(
+        "#menu-items a, #menu-items m3e-button, #menu-items m3e-icon-button"
+      ) ||
+        (!event.target.closest("#nav-menu") &&
+          !event.target.closest("#lang-menu")))
     ) {
       setMobileMenuOpen(false);
     }
@@ -138,9 +251,7 @@ document.addEventListener(
       target.addEventListener(
         "blur",
         () => target.removeAttribute("tabindex"),
-        {
-          once: true,
-        }
+        { once: true }
       );
       target.focus();
       target.scrollIntoView();
@@ -149,93 +260,44 @@ document.addEventListener(
   { capture: true }
 );
 
-document.addEventListener("keydown", event => {
-  const langMenu = document.getElementById("lang-menu");
-  const langBtn = document.getElementById("lang-btn");
-  const menuBtn = document.getElementById("menu-btn");
-
-  const isLangOpen = langMenu?.dataset.open === "true";
-  const isMobileOpen =
-    mobileMenuMedia.matches &&
-    menuBtn?.getAttribute("aria-expanded") === "true";
-
-  if (event.key === "Escape") {
-    if (isLangOpen && langBtn) {
-      setLangMenuOpen(false);
-      langBtn.focus();
-      return;
+document.addEventListener(
+  "keydown",
+  event => {
+    if (
+      (event.key === "Enter" || event.key === " ") &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey
+    ) {
+      markPendingBackTransition(event.target);
     }
-    if (isMobileOpen && menuBtn) {
-      setMobileMenuOpen(false);
-      menuBtn.focus();
-      return;
+
+    if (event.key === "Escape") {
+      const menuBtn = document.getElementById("menu-btn");
+      const isMobileOpen =
+        mobileMenuMedia.matches &&
+        menuBtn?.getAttribute("aria-expanded") === "true";
+      const langMenu = document.getElementById("lang-menu") as {
+        isOpen?: boolean;
+      } | null;
+
+      if (isMobileOpen && !langMenu?.isOpen && menuBtn) {
+        setMobileMenuOpen(false);
+        menuBtn.focus();
+      }
     }
-  }
-
-  if (!langMenu || !langBtn) return;
-
-  const inSwitcher =
-    event.target instanceof Element &&
-    Boolean(event.target.closest(".lang-switcher"));
-
-  if (!inSwitcher) return;
-
-  const items = Array.from(
-    langMenu.querySelectorAll<HTMLAnchorElement>('[role^="menuitem"]')
-  );
-  if (items.length === 0) return;
-
-  const isTrigger = document.activeElement === langBtn;
-  if (isTrigger && (event.key === "Enter" || event.key === " ")) {
-    if (!isLangOpen) {
-      event.preventDefault();
-      setLangMenuOpen(true);
-      const checked = items.find(
-        el => el.getAttribute("aria-checked") === "true"
-      );
-      (checked ?? items[0])?.focus();
-    }
-    return;
-  }
-
-  if (event.key === "Home" || event.key === "End") {
-    if (!isLangOpen) return;
-    event.preventDefault();
-    items[event.key === "Home" ? 0 : items.length - 1]?.focus();
-    return;
-  }
-
-  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-    event.preventDefault();
-    if (!isLangOpen) {
-      setLangMenuOpen(true);
-      items[event.key === "ArrowDown" ? 0 : items.length - 1]?.focus();
-      return;
-    }
-    const idx = items.indexOf(document.activeElement as HTMLAnchorElement);
-    const delta = event.key === "ArrowDown" ? 1 : -1;
-    const nextIdx =
-      idx === -1
-        ? delta > 0
-          ? 0
-          : items.length - 1
-        : (idx + delta + items.length) % items.length;
-    items[nextIdx]?.focus();
-  }
-});
+  },
+  { capture: true }
+);
 
 document.addEventListener("focusout", event => {
   const next = event.relatedTarget;
   if (!(next instanceof Node)) return;
 
-  const switcher = document.querySelector(".lang-switcher");
-  if (switcher && !switcher.contains(next)) {
-    setLangMenuOpen(false);
-  }
-
   if (mobileMenuMedia.matches) {
     const nav = document.getElementById("nav-menu");
-    if (nav && !nav.contains(next)) {
+    const langMenu = document.getElementById("lang-menu");
+    if (nav && !nav.contains(next) && !langMenu?.contains(next)) {
       setMobileMenuOpen(false);
     }
   }
@@ -275,9 +337,15 @@ document.addEventListener("astro:before-preparation", event => {
     signal?: AbortSignal;
   };
   if (
+    pendingBackTransition ||
     prepEvent.sourceElement?.closest("#back-button, [data-transition-back]")
   ) {
     prepEvent.direction = "back";
+  }
+  pendingBackTransition = false;
+  if (backTransitionTimer !== undefined) {
+    window.clearTimeout(backTransitionTimer);
+    backTransitionTimer = undefined;
   }
   syncHeaderTransitionPin();
   prepEvent.signal?.addEventListener("abort", clearHeaderTransitionPin, {
@@ -285,7 +353,8 @@ document.addEventListener("astro:before-preparation", event => {
   });
 });
 document.addEventListener("astro:before-swap", event => {
-  setLangMenuOpen(false);
+  pendingBackTransition = false;
+  closeLangMenu();
   setMobileMenuOpen(false);
   document.documentElement.dataset.navigated = "true";
   const swapEvent = event as Event & { newDocument?: Document };
@@ -295,11 +364,13 @@ document.addEventListener("astro:before-swap", event => {
   syncHeaderTransitionPin(swapEvent.newDocument);
 });
 document.addEventListener("astro:after-swap", () => {
+  pendingBackTransition = false;
   document.documentElement.dataset.navigated = "true";
   syncBackNavigation();
   syncMobileMenuA11y();
 });
 document.addEventListener("astro:page-load", () => {
+  pendingBackTransition = false;
   clearHeaderTransitionPin();
   syncMobileMenuA11y();
 });

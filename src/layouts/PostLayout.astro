@@ -84,16 +84,15 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
     />
   </Fragment>
 
-  <div
+  <m3e-linear-progress-indicator
+    id="myBar"
     slot="top"
     aria-hidden="true"
-    class="progress-container bg-surface-container-low/80 fixed top-0 z-10 h-1 w-full"
-  >
-    <div
-      class="progress-bar bg-accent h-1 w-full origin-left rounded-r-full [transform:scaleX(0)]"
-      id="myBar"
-    ></div>
-  </div>
+    max="1"
+    value="0"
+    class="fixed inset-x-0 top-0 z-10 w-full"
+    style="--m3e-linear-progress-indicator-thickness: 4px; --m3e-linear-progress-indicator-shape: 0px"
+  ></m3e-linear-progress-indicator>
 
   <BackButton />
 

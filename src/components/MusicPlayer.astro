@@ -21,40 +21,43 @@ const { t } = getI18n(Astro.currentLocale);
   inert
 >
   <div class="music-dock">
-    <button
+    <m3e-icon-button
       id="music-play"
-      type="button"
+      variant="filled"
+      size="small"
       disabled
       aria-label={t.music.play}
       class="music-play-button"
     >
-      <IconPlay
-        id="music-play-icon"
-        class="music-play-glyph music-glyph-play"
-        aria-hidden="true"
-      />
-      <IconPause
-        id="music-pause-icon"
-        class="music-play-glyph music-glyph-pause"
-        aria-hidden="true"
-      />
-      <IconRefresh
-        id="music-retry-icon"
-        class="music-play-glyph music-glyph-retry"
-        aria-hidden="true"
-      />
-      <span
-        id="music-loading"
-        class="music-play-glyph music-glyph-loading"
-        role="status"
-        aria-label={t.music.loading}
-      >
-        <m3e-loading-indicator
-          class="music-player-loader"
+      <span class="music-play-stack" aria-hidden="true">
+        <IconPlay
+          id="music-play-icon"
+          class="music-play-glyph music-glyph-play"
           aria-hidden="true"
-        ></m3e-loading-indicator>
+        />
+        <IconPause
+          id="music-pause-icon"
+          class="music-play-glyph music-glyph-pause"
+          aria-hidden="true"
+        />
+        <IconRefresh
+          id="music-retry-icon"
+          class="music-play-glyph music-glyph-retry"
+          aria-hidden="true"
+        />
+        <span
+          id="music-loading"
+          class="music-play-glyph music-glyph-loading"
+          role="status"
+          aria-label={t.music.loading}
+        >
+          <m3e-loading-indicator
+            class="music-player-loader"
+            aria-hidden="true"
+          ></m3e-loading-indicator>
+        </span>
       </span>
-    </button>
+    </m3e-icon-button>
 
     <div class="music-main">
       <div class="music-top-row">
@@ -62,25 +65,32 @@ const { t } = getI18n(Astro.currentLocale);
 
         <div class="music-actions">
           <div class="music-volume-wrap" dir="ltr">
-            <input
-              id="music-volume"
-              type="range"
+            <m3e-slider
+              id="music-volume-slider"
+              size="extra-small"
               min="0"
               max="1"
               step="0.01"
-              aria-label={t.music.volume}
-              class="music-range music-volume-range"
-            />
+              class="music-volume-slider"
+            >
+              <m3e-slider-thumb
+                id="music-volume"
+                value="0.7"
+                aria-label={t.music.volume}
+              ></m3e-slider-thumb>
+            </m3e-slider>
           </div>
 
-          <a
+          <m3e-icon-button
             id="music-audius"
+            variant="standard"
+            size="extra-small"
             href="https://audius.co/"
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t.music.openOnAudius}
             title={t.music.openOnAudius}
-            class="music-icon-button"
+            class="music-action-button"
           >
             <IconExternalLink
               width={14}
@@ -88,7 +98,7 @@ const { t } = getI18n(Astro.currentLocale);
               stroke-width="1.9"
               aria-hidden="true"
             />
-          </a>
+          </m3e-icon-button>
 
           <m3e-icon-button
             id="music-close"
@@ -96,7 +106,7 @@ const { t } = getI18n(Astro.currentLocale);
             size="extra-small"
             aria-label={t.music.close}
             title={t.music.close}
-            class="music-close-button"
+            class="music-action-button"
           >
             <IconX width={14} height={14} stroke-width="2" aria-hidden="true" />
           </m3e-icon-button>
@@ -108,43 +118,18 @@ const { t } = getI18n(Astro.currentLocale);
           0:00
         </span>
 
-        <div class="music-seek">
-          <div class="music-seek-visual" aria-hidden="true">
-            <span class="music-seek-inactive"></span>
-            <div class="music-seek-active">
-              <span class="music-seek-flat"></span>
-              <span class="music-seek-wave">
-                <svg
-                  class="music-wave-svg"
-                  height="12"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    id="music-wave-path"
-                    stroke="currentColor"
-                    stroke-width="4"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </span>
-            </div>
-            <span class="music-seek-thumb"></span>
-          </div>
-
-          <input
-            id="music-progress"
-            type="range"
-            min="0"
-            max="100"
-            step="any"
-            value="0"
-            disabled
-            aria-label={t.music.playbackPosition}
-            class="music-range music-progress-range"
-          />
-        </div>
+        <m3e-seekbar
+          id="music-progress"
+          variant="wavy"
+          for="music-audio"
+          min="0"
+          max="100"
+          step="0"
+          value="0"
+          disabled
+          aria-label={t.music.playbackPosition}
+          class="music-seekbar"
+        ></m3e-seekbar>
 
         <span id="music-duration" class="music-time">
           0:00
@@ -185,7 +170,6 @@ const { t } = getI18n(Astro.currentLocale);
       transparent
     );
     --player-shadow: var(--elevation-2);
-    --progress: 0%;
 
     padding-inline: 0.625rem;
     padding-block-end: calc(0.5rem + env(safe-area-inset-bottom));
@@ -229,6 +213,7 @@ const { t } = getI18n(Astro.currentLocale);
     background: var(--player-surface);
     color: var(--color-foreground);
     box-shadow: var(--player-shadow);
+    touch-action: pan-x;
   }
 
   .music-shell[data-open="true"] .music-dock {
@@ -252,77 +237,61 @@ const { t } = getI18n(Astro.currentLocale);
   }
 
   /* ---- Morphing primary Play / Pause / Retry / Loading button ---- */
-  /* Exact half-size radius + non-overshooting easing prevents square clamp frames. */
   .music-play-button {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
-    border: none;
-    border-radius: 19px;
-    background: var(--color-accent);
-    color: var(--color-accent-foreground);
-    overflow: hidden;
-    transition:
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      opacity var(--duration-effects-fast) var(--spring-effects-fast);
-  }
-
-  .music-shell[data-state="playing"] .music-play-button {
-    border-radius: 12px;
+    --m3e-icon-button-small-container-height: 40px;
+    --m3e-icon-button-small-default-leading-space: 11px;
+    --m3e-icon-button-small-default-trailing-space: 11px;
+    --m3e-icon-button-small-icon-size: 18px;
+    --m3e-filled-icon-button-disabled-container-color: var(
+      --md-sys-color-primary
+    );
+    /* M3E feeds these into color-mix(), so percentages are required. */
+    --m3e-filled-icon-button-disabled-container-opacity: 72%;
+    --m3e-filled-icon-button-disabled-icon-color: var(
+      --md-sys-color-on-primary
+    );
+    --m3e-filled-icon-button-disabled-icon-opacity: 100%;
+    flex: 0 0 auto;
   }
 
   .music-shell[data-state="error"] .music-play-button {
-    background: var(--error);
-    color: var(--on-error);
-    border-radius: 12px;
+    --m3e-filled-icon-button-container-color: var(--error);
+    --m3e-filled-icon-button-icon-color: var(--on-error);
+    --m3e-filled-icon-button-hover-icon-color: var(--on-error);
+    --m3e-filled-icon-button-hover-state-layer-color: var(--on-error);
+    --m3e-filled-icon-button-pressed-icon-color: var(--on-error);
+    --m3e-filled-icon-button-pressed-state-layer-color: var(--on-error);
   }
 
-  .music-play-button:hover:not(:disabled) {
-    filter: brightness(1.06);
+  .music-shell[data-state="loading"] .music-play-button {
+    --m3e-filled-icon-button-disabled-container-opacity: 92%;
   }
 
-  .music-play-button:active:not(:disabled) {
-    transform: scale(0.92);
-    transition:
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform 100ms var(--ease-out-expo),
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      opacity var(--duration-effects-fast) var(--spring-effects-fast);
-  }
-
-  .music-play-button:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-
-  .music-play-button:disabled {
-    cursor: wait;
-    opacity: 0.72;
-  }
-
-  .music-shell[data-state="loading"] .music-play-button:disabled {
-    opacity: 0.92;
+  .music-play-stack {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
   }
 
   .music-play-glyph {
     position: absolute;
+    inset: 0;
+    margin: auto;
     display: grid;
     place-items: center;
     opacity: 0;
+    visibility: hidden;
     transform: scale(0.6);
     pointer-events: none;
     transition:
       opacity var(--duration-effects-fast) var(--spring-effects-fast),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+      visibility 0s linear var(--duration-effects-fast);
   }
 
+  .music-play-glyph:is(svg),
   .music-play-glyph :global(svg) {
     width: 18px;
     height: 18px;
@@ -342,7 +311,12 @@ const { t } = getI18n(Astro.currentLocale);
   .music-shell[data-state="loading"] .music-glyph-loading,
   .music-shell[data-state="error"] .music-glyph-retry {
     opacity: 1;
+    visibility: visible;
     transform: scale(1);
+    transition:
+      opacity var(--duration-effects-fast) var(--spring-effects-fast),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+      visibility 0s;
   }
 
   .music-track-title {
@@ -370,45 +344,10 @@ const { t } = getI18n(Astro.currentLocale);
     flex: 0 0 auto;
   }
 
-  .music-icon-button {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
-    color: var(--color-muted-foreground);
-    border-radius: 14px;
-    transition:
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
-  }
-
-  .music-icon-button:hover:not(:disabled) {
-    color: var(--color-accent);
-    background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  }
-
-  .music-icon-button:active:not(:disabled) {
-    border-radius: 9px;
-    transform: scale(0.92);
-    transition:
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius 140ms var(--ease-emphasized),
-      transform 100ms var(--ease-out-expo);
-  }
-
-  .music-icon-button:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-
-  .music-close-button {
-    --m3e-icon-button-extra-small-container-height: 28px;
-    --m3e-icon-button-extra-small-default-leading-space: 7px;
-    --m3e-icon-button-extra-small-default-trailing-space: 7px;
+  .music-action-button {
+    --m3e-icon-button-extra-small-container-height: 30px;
+    --m3e-icon-button-extra-small-default-leading-space: 8px;
+    --m3e-icon-button-extra-small-default-trailing-space: 8px;
     --m3e-icon-button-extra-small-icon-size: 14px;
     --m3e-standard-icon-button-icon-color: var(
       --md-sys-color-on-surface-variant
@@ -422,12 +361,38 @@ const { t } = getI18n(Astro.currentLocale);
     flex: 0 0 auto;
   }
 
+  .music-volume-wrap {
+    display: flex;
+    align-items: center;
+    width: 56px;
+    min-height: 28px;
+    flex: 0 0 56px;
+    margin-inline-end: 0.25rem;
+  }
+
+  .music-volume-slider {
+    width: 100%;
+    --m3e-slider-min-width: 56px;
+    /* Match seekbar handle height; M3E keeps a 48px .touch target. */
+    --m3e-slider-small-height: 14px;
+    --m3e-slider-extra-small-track-height: 4px;
+    --m3e-slider-active-track-color: var(--color-accent);
+    --m3e-slider-inactive-track-color: var(--player-track-inactive);
+    --m3e-slider-thumb-color: var(--color-accent);
+    --m3e-slider-thumb-width: 4px;
+    --m3e-slider-thumb-pressed-width: 3px;
+    --m3e-slider-thumb-padding: 3px;
+    --m3e-slider-tick-size: 0px;
+    --m3e-slider-tick-inactive-color: transparent;
+    --m3e-slider-disabled-tick-inactive-color: transparent;
+  }
+
   /* ---- Compact timeline row ---- */
   .music-timeline {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 18px;
+    min-height: 20px;
   }
 
   .music-time {
@@ -449,243 +414,30 @@ const { t } = getI18n(Astro.currentLocale);
     text-align: start;
   }
 
-  .music-seek {
-    position: relative;
-    display: flex;
-    align-items: center;
-    height: 18px;
-    min-width: 44px;
+  .music-seekbar {
+    display: block;
     flex: 1 1 auto;
-    --progress: 0%;
-    --thumb-left: 0px;
-    --active-width: 0px;
-    --inactive-left: 8.5px;
-  }
-
-  .music-seek-visual {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    pointer-events: none;
-    transition: opacity var(--duration-effects-fast) var(--spring-effects-fast);
-  }
-
-  .music-seek:has(.music-progress-range:disabled) .music-seek-visual {
-    opacity: 0.55;
-  }
-
-  .music-seek-thumb {
-    position: absolute;
-    left: var(--thumb-left, 0px);
-    top: 50%;
-    translate: 0 -50%;
-    width: 4px;
-    height: 14px;
-    border-radius: 9999px;
-    background: var(--color-accent);
-    transition: transform var(--duration-spatial-fast)
-      var(--spring-spatial-fast);
-  }
-
-  .music-seek:has(.music-progress-range:hover:not(:disabled))
-    .music-seek-thumb {
-    transform: scaleY(1.15);
-  }
-
-  .music-seek:has(.music-progress-range:active:not(:disabled))
-    .music-seek-thumb,
-  .music-seek:has(.music-progress-range[data-seeking="true"]:not(:disabled))
-    .music-seek-thumb {
-    transform: scaleY(1.22);
-  }
-
-  .music-seek-inactive {
-    position: absolute;
-    left: var(--inactive-left);
-    right: 0;
-    height: 4px;
-    border-radius: 9999px;
-    background: var(--player-track-inactive);
-  }
-
-  .music-seek-active {
-    position: absolute;
-    inset-block: 0;
-    left: 0;
-    width: var(--active-width);
-    display: flex;
-    align-items: center;
-  }
-
-  .music-seek-flat {
-    width: 100%;
-    height: 4px;
-    border-radius: 9999px;
-    background: var(--color-accent);
-  }
-
-  .music-seek-wave {
-    position: absolute;
-    inset-block: 0;
-    left: 0;
-    right: 0;
-    display: none;
-    align-items: center;
-    color: var(--color-accent);
-  }
-
-  .music-wave-svg {
-    display: block;
-    width: 100%;
-    height: 12px;
-    overflow: visible;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .music-shell[data-wave-ready="true"] .music-seek-flat {
-      display: none;
-    }
-
-    .music-shell[data-wave-ready="true"] .music-seek-wave {
-      display: flex;
-    }
-  }
-
-  /* ---- Sliders (cross-browser border-box pill thumbs with box-shadow cutout) ---- */
-  .music-range {
-    position: relative;
-    z-index: 1;
-    display: block;
-    width: 100%;
-    height: 18px;
     min-width: 0;
-    margin: 0;
-    padding: 0;
-    appearance: none;
-    -webkit-appearance: none;
-    background: transparent;
-    cursor: pointer;
-    touch-action: none;
-    --progress: 0%;
-  }
-
-  .music-range:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-  }
-
-  .music-range:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-    border-radius: 9999px;
-  }
-
-  .music-progress-range::-webkit-slider-runnable-track {
-    height: 4px;
-    background: transparent;
-  }
-  .music-progress-range::-moz-range-track {
-    height: 4px;
-    border: none;
-    background: transparent;
-  }
-  .music-progress-range::-moz-range-progress {
-    background: transparent;
-  }
-
-  .music-volume-wrap {
-    display: flex;
-    align-items: center;
-    width: 56px;
-    flex: 0 0 56px;
-    margin-inline-end: 0.25rem;
-  }
-
-  .music-volume-range::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 9999px;
-    background: linear-gradient(
-      to right,
-      var(--color-accent) 0%,
-      var(--color-accent) var(--progress),
-      var(--player-track-inactive) var(--progress),
-      var(--player-track-inactive) 100%
+    block-size: 20px;
+    --m3e-seekbar-min-width: 44px;
+    --m3e-seekbar-track-height: 4px;
+    --m3e-seekbar-handle-width: 4px;
+    --m3e-seekbar-handle-pressed-width: 3px;
+    --m3e-seekbar-handle-height: 14px;
+    --m3e-seekbar-handle-gap: 4px;
+    --m3e-seekbar-wave-amplitude: 3px;
+    --m3e-seekbar-wave-wavelength: 20px;
+    --m3e-seekbar-active-color: var(--color-accent);
+    --m3e-seekbar-track-color: var(--player-track-inactive);
+    --m3e-seekbar-buffer-color: color-mix(
+      in srgb,
+      var(--color-accent) 28%,
+      var(--player-track-inactive)
     );
-  }
-  .music-volume-range::-moz-range-track {
-    height: 4px;
-    border: none;
-    border-radius: 9999px;
-    background: var(--player-track-inactive);
-  }
-  .music-volume-range::-moz-range-progress {
-    height: 4px;
-    border-radius: 9999px;
-    background: var(--color-accent);
-  }
-
-  /* Clean pill thumb separated by true transparent active/inactive track gaps */
-  .music-range::-webkit-slider-thumb {
-    appearance: none;
-    -webkit-appearance: none;
-    box-sizing: border-box;
-    width: 4px;
-    height: 14px;
-    margin-top: -5px;
-    border: none;
-    border-radius: 9999px;
-    background: var(--color-accent);
-    transition: transform var(--duration-spatial-fast)
-      var(--spring-spatial-fast);
-  }
-  .music-volume-range:hover:not(:disabled)::-webkit-slider-thumb {
-    transform: scaleY(1.15);
-  }
-  .music-volume-range:active:not(:disabled)::-webkit-slider-thumb {
-    transform: scaleY(1.22);
-  }
-
-  .music-range::-moz-range-thumb {
-    box-sizing: border-box;
-    width: 4px;
-    height: 14px;
-    border: none;
-    border-radius: 9999px;
-    background: var(--color-accent);
-    transition: transform var(--duration-spatial-fast)
-      var(--spring-spatial-fast);
-  }
-  .music-volume-range:hover:not(:disabled)::-moz-range-thumb {
-    transform: scaleY(1.15);
-  }
-  .music-volume-range:active:not(:disabled)::-moz-range-thumb {
-    transform: scaleY(1.22);
-  }
-
-  .music-progress-range::-webkit-slider-thumb {
-    background: transparent;
-    box-shadow: none;
-    transition: none;
-    transform: none;
-  }
-  .music-progress-range::-moz-range-thumb {
-    background: transparent;
-    box-shadow: none;
-    transition: none;
-    transform: none;
-  }
-
-  .music-volume-range::-webkit-slider-thumb {
-    width: 4px;
-    height: 12px;
-    margin-top: -4px;
-    box-shadow: 0 0 0 2px var(--player-surface);
-  }
-  .music-volume-range::-moz-range-thumb {
-    width: 4px;
-    height: 12px;
-    box-shadow: 0 0 0 2px var(--player-surface);
+    --m3e-seekbar-disabled-track-color: var(--player-track-inactive);
+    --m3e-seekbar-disabled-track-opacity: 55%;
+    --m3e-seekbar-disabled-active-color: var(--color-accent);
+    --m3e-seekbar-disabled-active-opacity: 55%;
   }
 
   @media (min-width: 640px) {
@@ -701,18 +453,6 @@ const { t } = getI18n(Astro.currentLocale);
     }
   }
 
-  @media (pointer: coarse) {
-    .music-icon-button {
-      width: 36px;
-      height: 36px;
-      flex-basis: 36px;
-      border-radius: 18px;
-    }
-    .music-icon-button:active:not(:disabled) {
-      border-radius: 11px;
-    }
-  }
-
   @media (max-width: 380px) {
     .music-shell {
       padding-inline: 0.5rem;
@@ -724,59 +464,22 @@ const { t } = getI18n(Astro.currentLocale);
     }
 
     .music-play-button {
-      width: 36px;
-      height: 36px;
-      flex-basis: 36px;
-      border-radius: 18px;
-    }
-
-    .music-shell[data-state="playing"] .music-play-button,
-    .music-shell[data-state="error"] .music-play-button {
-      border-radius: 10px;
+      --m3e-icon-button-small-container-height: 36px;
+      --m3e-icon-button-small-default-leading-space: 9px;
+      --m3e-icon-button-small-default-trailing-space: 9px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     :global(body:has(#music-player)),
     .music-shell,
-    .music-play-button,
-    .music-play-glyph,
-    .music-seek-visual,
-    .music-seek-thumb,
-    .music-seek-flat,
-    .music-seek-wave,
-    .music-icon-button,
-    .music-range::-webkit-slider-thumb,
-    .music-range::-moz-range-thumb {
+    .music-play-glyph {
       transition: none !important;
       animation: none !important;
     }
 
     .music-shell {
       transform: none;
-    }
-
-    .music-seek-wave,
-    .music-wave-svg {
-      display: none;
-    }
-
-    .music-play-button:active:not(:disabled),
-    .music-icon-button:active:not(:disabled),
-    .music-seek:has(.music-progress-range:hover:not(:disabled))
-      .music-seek-thumb,
-    .music-seek:has(.music-progress-range:active:not(:disabled))
-      .music-seek-thumb,
-    .music-seek:has(.music-progress-range[data-seeking="true"]:not(:disabled))
-      .music-seek-thumb,
-    .music-volume-range:hover:not(:disabled)::-webkit-slider-thumb,
-    .music-volume-range:active:not(:disabled)::-webkit-slider-thumb,
-    .music-volume-range:hover:not(:disabled)::-moz-range-thumb,
-    .music-volume-range:active:not(:disabled)::-moz-range-thumb {
-      transform: none;
-    }
-    .music-icon-button:active:not(:disabled) {
-      border-radius: 14px;
     }
   }
 </style>

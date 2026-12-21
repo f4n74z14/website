@@ -72,11 +72,8 @@
 @layer components {
   /* Prevent FOUC before @m3e/web custom elements upgrade on the client */
   m3e-card:not(:defined) {
-    display: block;
-    border-radius: var(--m3e-card-shape, 24px);
     background-color: var(--m3e-filled-card-container-color);
     color: var(--m3e-filled-card-text-color);
-    overflow: hidden;
   }
 
   m3e-divider:not(:defined) {
@@ -91,18 +88,61 @@
     gap: var(--m3e-chip-set-spacing, 0.75rem);
   }
 
+  m3e-menu:not(:defined),
+  m3e-tooltip:not(:defined) {
+    display: none;
+  }
+
+  m3e-linear-progress-indicator:not(:defined) {
+    display: block;
+    height: var(--m3e-linear-progress-indicator-thickness, 4px);
+  }
+
+  m3e-breadcrumb:not(:defined) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  m3e-breadcrumb-item:not(:defined),
+  m3e-assist-chip:not(:defined),
+  m3e-avatar:not(:defined),
   m3e-icon-button:not(:defined),
   m3e-button:not(:defined),
   m3e-fab:not(:defined),
-  m3e-loading-indicator:not(:defined) {
+  m3e-loading-indicator:not(:defined),
+  m3e-seekbar:not(:defined),
+  m3e-slider:not(:defined) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
 
+  m3e-button:not(:defined),
+  m3e-icon-button:not(:defined) {
+    border-radius: var(--md-sys-shape-corner-full);
+    min-height: var(--m3e-button-small-container-height, 40px);
+  }
+
+  m3e-button[variant="filled"]:not(:defined),
+  m3e-icon-button[variant="filled"]:not(:defined) {
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+
+  m3e-button[variant="tonal"]:not(:defined),
+  m3e-icon-button[variant="tonal"]:not(:defined) {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  /* Match host shape & clipping to --m3e-card-shape so shadows and rounded-[inherit] focus rings follow corners after upgrade. */
   m3e-card {
     display: block;
     width: 100%;
+    border-radius: var(--m3e-card-shape, 24px);
+    overflow: hidden;
     --m3e-card-padding: 0;
   }
 
@@ -130,7 +170,6 @@
     transition:
       transform var(--duration-spatial-default) var(--spring-spatial-default),
       box-shadow var(--duration-effects-default) var(--spring-effects-default),
-      border-radius var(--duration-shape) var(--ease-emphasized),
       --m3e-filled-card-container-color var(--duration-effects-default)
         var(--spring-effects-default);
   }
@@ -138,25 +177,15 @@
   @media (hover: hover) {
     m3e-card.m3-card-host:hover {
       --m3e-filled-card-container-color: var(--md-sys-color-surface-container);
-      --m3e-card-shape: 20px;
       box-shadow: var(--md-sys-elevation-level1);
       transform: translateY(-2px);
     }
   }
 
+  m3e-card.m3-card-host:focus-visible,
   m3e-card.m3-card-host:has(:focus-visible) {
     --m3e-filled-card-container-color: var(--md-sys-color-surface-container);
     box-shadow: var(--md-sys-elevation-level1);
-  }
-
-  m3e-card.m3-card-host:active {
-    --m3e-card-shape: 16px;
-    transform: scale(0.985);
-    transition:
-      transform 100ms var(--ease-out-expo),
-      box-shadow var(--duration-effects-fast) var(--spring-effects-fast),
-      --m3e-filled-card-container-color var(--duration-effects-fast)
-        var(--spring-effects-fast);
   }
 
   /* Nord callout overrides layered after rehype-callouts/theme/vitepress (zero !important) */
@@ -273,7 +302,6 @@
   }
   m3e-card.m3-card-host:hover,
   m3e-card.m3-card-host:active {
-    --m3e-card-shape: 24px !important;
     transform: none !important;
   }
   .callout[data-collapsible="true"] > .callout-title,
@@ -418,31 +446,6 @@
   @apply inline-block transition-transform duration-150 ease-out motion-reduce:transition-none motion-reduce:group-hover:translate-x-0;
 }
 
-@position-try --tooltip-left {
-  justify-self: start;
-}
-
-@position-try --tooltip-right {
-  justify-self: end;
-}
-
-@position-try --tooltip-bottom {
-  position-area: bottom;
-  margin-block: 6px 0;
-}
-
-@position-try --tooltip-bottom-left {
-  position-area: bottom;
-  justify-self: start;
-  margin-block: 6px 0;
-}
-
-@position-try --tooltip-bottom-right {
-  position-area: bottom;
-  justify-self: end;
-  margin-block: 6px 0;
-}
-
 @layer components {
   .lightbox-dialog {
     --lightbox-duration: 360ms;
@@ -502,17 +505,19 @@
   .lightbox-close {
     inset-block-start: max(1rem, env(safe-area-inset-top));
     inset-inline-end: max(1rem, env(safe-area-inset-right));
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
     border-radius: 22px;
     border: 1px solid rgb(236 239 244 / 0.16);
     background-color: rgb(30 35 45 / 0.62);
-    color: var(--nord-6);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+    --m3e-icon-button-icon-color: var(--nord-6);
+    --m3e-icon-button-hover-icon-color: var(--nord-6);
+    --m3e-icon-button-hover-state-layer-color: var(--nord-6);
+    --m3e-icon-button-focus-icon-color: var(--nord-6);
+    --m3e-icon-button-focus-state-layer-color: var(--nord-6);
+    --m3e-icon-button-pressed-icon-color: var(--nord-6);
+    --m3e-icon-button-pressed-state-layer-color: var(--nord-6);
+    --md-sys-color-secondary: var(--nord-8);
     transform: translateY(-6px) scale(0.94);
   }
 
@@ -529,6 +534,21 @@
     color: var(--nord-6);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+    --m3e-icon-button-icon-color: var(--nord-6);
+    --m3e-icon-button-hover-icon-color: var(--nord-6);
+    --m3e-icon-button-hover-state-layer-color: var(--nord-6);
+    --m3e-icon-button-focus-icon-color: var(--nord-6);
+    --m3e-icon-button-focus-state-layer-color: var(--nord-6);
+    --m3e-icon-button-pressed-icon-color: var(--nord-6);
+    --m3e-icon-button-pressed-state-layer-color: var(--nord-6);
+    --m3e-text-button-label-text-color: var(--nord-6);
+    --m3e-text-button-hover-label-text-color: var(--nord-6);
+    --m3e-text-button-hover-state-layer-color: var(--nord-6);
+    --m3e-text-button-focus-label-text-color: var(--nord-6);
+    --m3e-text-button-focus-state-layer-color: var(--nord-6);
+    --m3e-text-button-pressed-label-text-color: var(--nord-6);
+    --m3e-text-button-pressed-state-layer-color: var(--nord-6);
+    --md-sys-color-secondary: var(--nord-8);
     transform: translate(-50%, 6px) scale(0.94);
   }
 
@@ -546,145 +566,16 @@
     transform: translate(-50%, 0) scale(1);
   }
 
-  .lightbox-tool-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 2.25rem;
-    height: 2.25rem;
-    padding-inline: 0.5rem;
-    border-radius: 18px;
-    color: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
+  .lightbox-zoom-reset {
     font-variant-numeric: tabular-nums;
-    line-height: 1;
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      opacity var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
   }
 
-  @media (hover: hover) {
-    .lightbox-close:hover,
-    .lightbox-tool-btn:hover:not(:disabled) {
-      background-color: rgb(236 239 244 / 0.16);
-    }
-  }
-
-  .lightbox-close:active,
-  .lightbox-tool-btn:active:not(:disabled) {
-    border-radius: 10px;
-    transform: scale(0.92);
-  }
-
-  .lightbox-tool-btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  .lightbox-close:focus-visible,
-  .lightbox-tool-btn:focus-visible {
-    outline: 2px solid var(--nord-8);
-    outline-offset: 2px;
-  }
-
-  /* Exact half-height base radius lets border-radius morph smoothly from frame 1 (no 9999px clamp delay). */
-  .m3-pill {
-    border-radius: 22px;
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      filter var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
-  }
-  .m3-pill:active:not(:disabled):not([aria-disabled="true"]) {
-    border-radius: 12px;
-    transform: scale(0.95);
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      filter var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius 140ms var(--ease-emphasized),
-      transform 100ms var(--ease-out-expo);
-  }
-
-  .m3-morph-icon {
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
-  }
-  .m3-morph-icon:active:not(:disabled) {
-    border-radius: 12px;
-    transform: scale(0.92);
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius 140ms var(--ease-emphasized),
-      transform 100ms var(--ease-out-expo);
-  }
-  @media (min-width: 640px) {
-    .m3-morph-icon:active:not(:disabled) {
-      border-radius: 11px;
-    }
-  }
-
-  /* M3 Expressive Tooltip */
   abbr.custom-tooltip {
-    anchor-name: --tooltip-anchor;
-    anchor-scope: --tooltip-anchor;
-    position: relative;
     display: inline-block;
     cursor: help;
     text-decoration: underline dotted;
     text-decoration-color: color-mix(in srgb, var(--accent) 70%, transparent);
     text-underline-offset: 4px;
-  }
-
-  abbr.custom-tooltip::after {
-    content: attr(data-tooltip);
-    position: fixed;
-    position-anchor: --tooltip-anchor;
-    position-area: top;
-    justify-self: anchor-center;
-    margin: 0 12px 8px;
-    width: max-content;
-    max-width: min(260px, calc(100vw - 24px));
-    box-sizing: border-box;
-    padding: 0.45rem 0.75rem;
-    border-radius: 0.75rem;
-    background: var(--surface-container-highest);
-    color: var(--foreground);
-    font-size: 0.85rem;
-    line-height: 1.3;
-    text-align: center;
-    white-space: normal;
-    overflow-wrap: break-word;
-    box-shadow: var(--elevation-2);
-    z-index: 100;
-    position-try-fallbacks:
-      --tooltip-left, --tooltip-right, --tooltip-bottom, --tooltip-bottom-left,
-      --tooltip-bottom-right;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(4px) scale(0.96);
-    pointer-events: none;
-    transition:
-      opacity var(--duration-effects-fast) var(--spring-effects-fast),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
-      visibility var(--duration-effects-fast) linear;
-  }
-
-  abbr.custom-tooltip:hover::after,
-  abbr.custom-tooltip:focus-visible::after {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0) scale(1);
   }
 
   [data-site-header] > div {
@@ -1108,33 +999,18 @@
   }
   a,
   button,
-  .m3-pill,
-  .m3-morph-icon,
-  abbr.custom-tooltip::after,
   .lightbox-backdrop,
   .lightbox-controls,
-  .lightbox-image,
-  .lightbox-tool-btn {
+  .lightbox-image {
     transition: none !important;
   }
   .lightbox-close,
-  .lightbox-dialog[data-open="true"] .lightbox-close,
-  abbr.custom-tooltip::after {
+  .lightbox-dialog[data-open="true"] .lightbox-close {
     transform: none !important;
   }
   .lightbox-toolbar,
   .lightbox-dialog[data-open="true"] .lightbox-toolbar {
     transform: translate(-50%, 0) !important;
-  }
-  .m3-pill:active:not(:disabled):not([aria-disabled="true"]),
-  .m3-morph-icon:active:not(:disabled) {
-    border-radius: 22px !important;
-    transform: none !important;
-  }
-  @media (min-width: 640px) {
-    .m3-morph-icon:active:not(:disabled) {
-      border-radius: 18px !important;
-    }
   }
   ::view-transition-group(*),
   ::view-transition-old(*),

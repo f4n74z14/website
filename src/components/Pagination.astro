@@ -22,16 +22,14 @@ const { t } = getI18n(Astro.currentLocale);
   >
     <LinkButton
       disabled={!page.url.prev}
+      variant="tonal"
+      size="small"
       href={page.url.prev as string}
-      class:list={[
-        "m3-pill min-h-11 px-5 py-2.5 text-sm font-medium select-none",
-        page.url.prev
-          ? "bg-surface-container text-foreground hover:bg-primary-container hover:text-on-primary-container"
-          : "bg-surface-container-low text-muted-foreground opacity-45",
-      ]}
+      class="select-none"
       aria-label={t.a11y.goToPreviousPage}
     >
       <IconArrowLeft
+        slot="icon"
         aria-hidden="true"
         class="arrow-icon size-4 group-hover:-translate-x-1 rtl:rotate-180"
       />
@@ -42,17 +40,15 @@ const { t } = getI18n(Astro.currentLocale);
     </span>
     <LinkButton
       disabled={!page.url.next}
+      variant="tonal"
+      size="small"
       href={page.url.next as string}
-      class:list={[
-        "m3-pill min-h-11 px-5 py-2.5 text-sm font-medium select-none",
-        page.url.next
-          ? "bg-surface-container text-foreground hover:bg-primary-container hover:text-on-primary-container"
-          : "bg-surface-container-low text-muted-foreground opacity-45",
-      ]}
+      class="select-none"
       aria-label={t.a11y.goToNextPage}
     >
       {t.pagination.next}
       <IconArrowRight
+        slot="trailing-icon"
         aria-hidden="true"
         class="arrow-icon size-4 group-hover:translate-x-1 rtl:rotate-180"
       />

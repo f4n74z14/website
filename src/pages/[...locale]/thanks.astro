@@ -22,8 +22,7 @@ const localeAlternates = buildLocaleAlternates(
   () => "thanks"
 );
 
-const cardInteractiveClass =
-  "group flex h-full flex-col p-6 focus-visible:outline-accent focus-visible:outline-2 focus-visible:-outline-offset-2";
+const cardInteractiveClass = "flex h-full flex-col p-6";
 
 const cardStaticClass = "flex h-full flex-col p-6 sm:p-7";
 
@@ -155,20 +154,23 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                           </div>
                         </div>
 
-                        <a
+                        <m3e-button
+                          variant="tonal"
+                          size="small"
                           href={item.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex max-w-full shrink-0 items-center gap-2 self-start px-4 py-2 text-sm font-semibold"
+                          class="group max-w-full shrink-0 self-start"
                         >
                           <span class="font-mono text-xs font-normal">
                             {item.domain}
                           </span>
                           <IconExternalLink
+                            slot="trailing-icon"
                             aria-hidden="true"
                             class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
                           />
-                        </a>
+                        </m3e-button>
                       </div>
 
                       {/* Connected starter theme sub-row (M3E divider, no nested card box) */}
@@ -241,20 +243,23 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                           </div>
                         </div>
 
-                        <a
+                        <m3e-button
+                          variant="tonal"
+                          size="small"
                           href={item.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex max-w-full shrink-0 items-center gap-2 self-start px-4 py-2 text-sm font-semibold"
+                          class="group max-w-full shrink-0 self-start"
                         >
                           <span class="font-mono text-xs font-normal">
                             {item.domain}
                           </span>
                           <IconExternalLink
+                            slot="trailing-icon"
                             aria-hidden="true"
                             class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
                           />
-                        </a>
+                        </m3e-button>
                       </div>
 
                       {/* Interactive Nord chromatic wave palette */}
@@ -429,18 +434,21 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
 
                       <div class="mt-5 flex flex-wrap gap-2.5">
                         {item.links.map(link => (
-                          <a
+                          <m3e-button
+                            variant="tonal"
+                            size="small"
                             href={link.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="m3-pill group bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container inline-flex max-w-full items-center gap-1.5 px-4 py-2 text-center text-sm font-semibold"
+                            class="group max-w-full"
                           >
                             <span>{link.label}</span>
                             <IconExternalLink
+                              slot="trailing-icon"
                               aria-hidden="true"
                               class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
                             />
-                          </a>
+                          </m3e-button>
                         ))}
                       </div>
                     </article>
@@ -451,18 +459,17 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
               return (
                 <m3e-card
                   variant="filled"
+                  actionable
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   class:list={[
-                    "m3-card-host stagger-item",
+                    "m3-card-host stagger-item group",
                     item.featured && "md:col-span-2",
                   ]}
                   style={`--i:${staggerIndex}`}
                 >
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class={cardInteractiveClass}
-                  >
+                  <div class={cardInteractiveClass}>
                     <div class="flex items-start justify-between gap-3">
                       <div class="flex items-start gap-3.5">
                         <div
@@ -498,7 +505,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
                     <p class="text-accent mt-5 font-mono text-xs font-normal">
                       {item.domain}
                     </p>
-                  </a>
+                  </div>
                 </m3e-card>
               );
             })}
@@ -516,17 +523,22 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
           </p>
           <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:shrink-0 sm:flex-nowrap sm:justify-end">
             <LinkButton
+              variant="tonal"
+              size="medium"
               href={getRelativeLocaleUrl(locale, "about")}
-              class="m3-pill bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container min-h-11 shrink-0 justify-center px-5 py-2.5 text-center text-sm font-semibold whitespace-nowrap"
+              class="shrink-0 whitespace-nowrap"
             >
               {content.closingAbout}
             </LinkButton>
             <LinkButton
+              variant="filled"
+              size="medium"
               href={getRelativeLocaleUrl(locale, "posts")}
-              class="m3-pill bg-accent text-accent-foreground min-h-11 shrink-0 justify-center gap-2 px-5 py-2.5 text-center text-sm font-semibold whitespace-nowrap hover:brightness-105"
+              class="shrink-0 whitespace-nowrap"
             >
-              {content.closingPosts}
+              <span>{content.closingPosts}</span>
               <IconArrowRight
+                slot="trailing-icon"
                 aria-hidden="true"
                 class="arrow-icon size-4 group-hover:translate-x-0.5 rtl:-rotate-180"
               />

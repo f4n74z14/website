@@ -63,23 +63,14 @@ const withToc = items.length > 0;
     transition:
       opacity var(--duration-effects-default) var(--spring-effects-default),
       translate var(--duration-spatial-default) var(--spring-spatial-default),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
-      inset-block-end 280ms var(--ease-drawer),
+      transform var(--duration-spatial-default) var(--spring-spatial-default),
+      inset-block-end var(--duration-spatial-default) var(--ease-drawer),
       visibility var(--duration-effects-default) linear;
   }
   .post-fab[data-visible] {
     opacity: 1;
     translate: 0;
     visibility: visible;
-  }
-  .post-fab[data-visible]:has(.post-fab-btn:active) {
-    transform: scale(0.92);
-    transition:
-      opacity var(--duration-effects-default) var(--spring-effects-default),
-      translate var(--duration-spatial-default) var(--spring-spatial-default),
-      transform 100ms var(--ease-out-expo),
-      inset-block-end 280ms var(--ease-drawer),
-      visibility var(--duration-effects-default) linear;
   }
   .post-fab-btn {
     position: relative;
@@ -135,9 +126,6 @@ const withToc = items.length > 0;
     .post-fab[data-visible]:has(.post-fab-btn:hover) {
       transform: translateY(-2px);
     }
-    .post-fab[data-visible]:has(.post-fab-btn:hover:active) {
-      transform: scale(0.92);
-    }
     .post-fab-btn:hover {
       filter: brightness(0.96);
     }
@@ -186,7 +174,7 @@ const withToc = items.length > 0;
     padding: 0;
     border: 1px solid
       color-mix(in srgb, var(--outline-variant) 60%, transparent);
-    border-radius: 18px;
+    border-radius: 24px;
     background: var(--surface-container-high);
     color: var(--color-foreground);
     font-size: 0.9rem;
@@ -196,22 +184,19 @@ const withToc = items.length > 0;
     transform-origin: bottom right;
     transition:
       opacity var(--duration-effects-fast) var(--ease-emphasized-accel),
-      transform 200ms var(--ease-emphasized-accel),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      display 240ms allow-discrete,
-      overlay 240ms allow-discrete;
+      transform var(--duration-effects-default) var(--ease-emphasized-accel),
+      display var(--duration-spatial-fast) allow-discrete,
+      overlay var(--duration-spatial-fast) allow-discrete;
   }
   .toc-popover:popover-open {
     display: flex;
     opacity: 1;
-    border-radius: 24px;
     transform: translateY(0) scale(1);
     transition:
       opacity var(--duration-effects-default) var(--spring-effects-default),
       transform var(--duration-spatial-default) var(--spring-spatial-default),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      display 240ms allow-discrete,
-      overlay 240ms allow-discrete;
+      display var(--duration-spatial-fast) allow-discrete,
+      overlay var(--duration-spatial-fast) allow-discrete;
   }
   html[dir="rtl"] .toc-popover {
     transform-origin: bottom left;
@@ -219,7 +204,6 @@ const withToc = items.length > 0;
   @starting-style {
     .toc-popover:popover-open {
       opacity: 0;
-      border-radius: 18px;
       transform: translateY(10px) scale(0.94);
     }
   }

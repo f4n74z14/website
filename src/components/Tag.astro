@@ -14,58 +14,33 @@ const { tag, tagName, size = "lg" } = Astro.props;
 const locale = resolveLocale(Astro.currentLocale);
 ---
 
-<a
+<m3e-assist-chip
+  variant="elevated"
   href={getRelativeLocaleUrl(locale, `tags/${tag}/`)}
-  class:list={[
-    "tag-chip inline-flex items-center gap-0.5 font-medium",
-    size === "sm"
-      ? "min-h-8.5 px-3 py-1.5 text-sm"
-      : "min-h-10 px-3.5 py-2 text-base",
-  ]}
+  data-size={size}
+  class="tag-chip-m3e"
 >
   <IconHash
+    slot="icon"
     aria-hidden="true"
-    class:list={["opacity-75", size === "lg" ? "size-4" : "size-3.5"]}
+    class={size === "lg" ? "size-4" : "size-3.5"}
   />
   <span>{tagName}</span>
-</a>
+</m3e-assist-chip>
 
 <style is:global>
-  .tag-chip {
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-    border-radius: var(--md-sys-shape-corner-medium, 12px);
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
+  .tag-chip-m3e {
+    --m3e-chip-container-shape: var(--md-sys-shape-corner-medium, 12px);
+    --m3e-chip-container-height: 2.5rem;
+    --m3e-chip-label-text-font-size: 1rem;
+    --m3e-chip-label-text-font-weight: 500;
+    --m3e-chip-icon-size: 1rem;
+    --m3e-elevated-chip-elevation: none;
+    --m3e-elevated-chip-hover-elevation: var(--md-sys-elevation-level1);
   }
-  @media (hover: hover) {
-    .tag-chip:hover {
-      background-color: var(--md-sys-color-primary-container);
-      color: var(--md-sys-color-on-primary-container);
-      border-radius: 18px;
-      transform: translateY(-1.5px);
-    }
-  }
-  .tag-chip:active {
-    border-radius: var(--md-sys-shape-corner-small, 9px);
-    transform: scale(0.95);
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius 140ms var(--ease-emphasized),
-      transform 100ms var(--ease-out-expo);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tag-chip {
-      transition: none !important;
-    }
-    .tag-chip:hover,
-    .tag-chip:active {
-      border-radius: var(--md-sys-shape-corner-medium, 12px);
-      transform: none !important;
-    }
+  .tag-chip-m3e[data-size="sm"] {
+    --m3e-chip-container-height: 2.125rem;
+    --m3e-chip-label-text-font-size: 0.875rem;
+    --m3e-chip-icon-size: 0.875rem;
   }
 </style>

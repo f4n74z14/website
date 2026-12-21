@@ -1,8 +1,15 @@
 import "@m3e/web/core";
+import "@m3e/web/avatar";
+import "@m3e/web/breadcrumb";
 import "@m3e/web/button";
-import "@m3e/web/icon-button";
 import "@m3e/web/card";
 import "@m3e/web/chips";
 import "@m3e/web/divider";
 import "@m3e/web/fab";
+import "@m3e/web/icon-button";
 import "@m3e/web/loading-indicator";
+import "@m3e/web/menu";
+import "@m3e/web/progress-indicator";
+import "@m3e/web/seekbar";
+import "@m3e/web/slider";
+import "@m3e/web/tooltip";

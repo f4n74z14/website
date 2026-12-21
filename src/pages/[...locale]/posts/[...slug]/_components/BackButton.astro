@@ -12,10 +12,14 @@ const { locale, t } = getI18n(Astro.currentLocale);
   <div class="app-layout flex items-center justify-start">
     <LinkButton
       id="back-button"
+      variant="tonal"
+      size="small"
       href={getRelativeLocaleUrl(locale, "")}
-      class="m3-pill focus-outline bg-surface-container-low text-foreground hover:bg-surface-container mt-7 mb-4 min-h-10 px-4 py-2 text-sm font-medium"
+      class="mt-7 mb-4"
+      style="--m3e-tonal-button-container-color: var(--md-sys-color-surface-container-low); --m3e-tonal-button-label-text-color: var(--md-sys-color-on-surface); --m3e-tonal-button-icon-color: var(--md-sys-color-on-surface)"
     >
       <IconChevronLeft
+        slot="icon"
         aria-hidden="true"
         class="arrow-icon size-4 group-hover:-translate-x-0.5 rtl:rotate-180"
       />

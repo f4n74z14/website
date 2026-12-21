@@ -902,32 +902,34 @@
     padding: 1px 4px;
   }
 
-  /* Borderless tonal copy button concentrically nested inside the 20px block (20 - 6 = 14px). */
+  /* Borderless tonal M3E copy button concentrically nested inside the 20px block (20 - 6 = 14px). */
   .code-copy-btn {
     position: absolute;
     inset-block-start: 0.375rem;
     inset-inline-end: 0.375rem;
-    min-height: 1.75rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.3125rem;
-    padding: 0 0.6875rem;
-    border: none;
-    border-radius: 14px;
-    background-color: var(--code-btn-bg);
-    color: var(--code-btn-fg);
+    --m3e-button-extra-small-container-height: 1.75rem;
+    --m3e-button-extra-small-leading-space: 0.6875rem;
+    --m3e-button-extra-small-trailing-space: 0.6875rem;
+    --m3e-button-extra-small-icon-label-space: 0.3125rem;
+    --m3e-button-extra-small-icon-size: 0.875rem;
+    --m3e-button-extra-small-shape-round: 14px;
+    --m3e-button-extra-small-label-text-font-size: 0.75rem;
+    --m3e-button-extra-small-label-text-font-weight: 600;
+    --m3e-button-extra-small-label-text-line-height: 1;
+    --m3e-tonal-button-container-color: var(--code-btn-bg);
+    --m3e-tonal-button-label-text-color: var(--code-btn-fg);
+    --m3e-tonal-button-icon-color: var(--code-btn-fg);
+    --m3e-tonal-button-hover-label-text-color: var(--code-btn-fg);
+    --m3e-tonal-button-hover-icon-color: var(--code-btn-fg);
+    --m3e-tonal-button-hover-state-layer-color: var(--nord-6);
+    --m3e-tonal-button-focus-label-text-color: var(--code-btn-fg);
+    --m3e-tonal-button-focus-icon-color: var(--code-btn-fg);
+    --m3e-tonal-button-focus-state-layer-color: var(--nord-6);
+    --m3e-tonal-button-pressed-label-text-color: var(--code-btn-fg);
+    --m3e-tonal-button-pressed-icon-color: var(--code-btn-fg);
+    --m3e-tonal-button-pressed-state-layer-color: var(--nord-6);
+    --md-sys-color-secondary: var(--nord-8);
     font-family: var(--font-app);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
   }
 
   .code-copy-icon {
@@ -954,31 +956,10 @@
     transform: scale(0.65);
   }
 
-  @media (hover: hover) {
-    .code-copy-btn:hover {
-      background-color: var(--code-btn-bg-hover);
-    }
-  }
-
-  .code-copy-btn:active {
-    border-radius: 9px;
-    transform: scale(0.94);
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius 140ms var(--ease-emphasized),
-      transform 100ms var(--ease-out-expo);
-  }
-
-  .code-copy-btn:focus-visible {
-    outline: 2px solid var(--nord-8);
-    outline-offset: 2px;
-  }
-
   .code-copy-btn[data-copied] {
-    border-radius: 9px;
-    background-color: var(--code-copied-bg);
-    color: var(--code-copied-fg);
+    --m3e-tonal-button-container-color: var(--code-copied-bg);
+    --m3e-tonal-button-label-text-color: var(--code-copied-fg);
+    --m3e-tonal-button-hover-label-text-color: var(--code-copied-fg);
   }
 
   .code-copy-btn[data-copied] .code-copy-svg-copy {
@@ -997,20 +978,16 @@
       min-height: 2.75rem;
     }
     .code-copy-btn {
-      min-height: 2rem;
-      border-radius: 16px;
-      padding-inline: 0.75rem;
+      --m3e-button-extra-small-container-height: 2rem;
+      --m3e-button-extra-small-shape-round: 16px;
+      --m3e-button-extra-small-leading-space: 0.75rem;
+      --m3e-button-extra-small-trailing-space: 0.75rem;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .code-copy-btn,
     .code-copy-svg {
       transition: none !important;
-    }
-    .code-copy-btn:active {
-      border-radius: 14px !important;
-      transform: none !important;
     }
     .code-copy-btn[data-copied] .code-copy-svg-copy,
     .code-copy-svg-check {

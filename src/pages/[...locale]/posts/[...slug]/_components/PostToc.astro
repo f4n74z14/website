@@ -139,23 +139,21 @@ const { t } = getI18n(Astro.currentLocale);
 
   .toc-back-to-top {
     display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.5rem 0.625rem;
-    border-radius: 0.75rem;
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    transition:
-      background-color 160ms var(--ease-out-expo),
-      color 160ms var(--ease-out-expo);
+    width: 100%;
+    --m3e-button-small-container-height: 2.25rem;
+    --m3e-button-small-shape-square: 0.75rem;
+    --m3e-button-small-label-text-font-size: 0.8125rem;
+    --m3e-button-small-label-text-font-weight: 600;
+    --m3e-button-small-icon-size: 1rem;
+    --m3e-text-button-label-text-color: var(--muted-foreground);
+    --m3e-text-button-icon-color: var(--muted-foreground);
+    --m3e-text-button-hover-label-text-color: var(--accent);
+    --m3e-text-button-hover-icon-color: var(--accent);
+    --m3e-text-button-hover-state-layer-color: var(--surface-container);
   }
   .toc-back-to-top svg {
-    transition: transform 160ms var(--ease-out-expo);
-  }
-  .toc-back-to-top:hover {
-    background-color: var(--surface-container);
-    color: var(--accent);
+    transition: transform var(--duration-spatial-fast)
+      var(--spring-spatial-fast);
   }
   .toc-back-to-top:hover svg {
     transform: translateY(-2px);
@@ -163,7 +161,7 @@ const { t } = getI18n(Astro.currentLocale);
   :is(.toc-side, .toc-popover) .toc-back-to-top {
     flex-shrink: 0;
     margin-block-start: 0.625rem;
-    padding-block: 0.5rem;
+    padding-block-start: 0.375rem;
     background-image: linear-gradient(
       90deg,
       transparent,
@@ -173,8 +171,6 @@ const { t } = getI18n(Astro.currentLocale);
     background-repeat: no-repeat;
     background-position: top center;
     background-size: 100% 1px;
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
   }
 
   /* The layout TOC replaces an author-written one (deprecated, see rehypeInlineToc). */

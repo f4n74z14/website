@@ -4,8 +4,12 @@ interface Props {
 }
 
 const { term } = Astro.props;
+const tooltipId = `tooltip-${crypto.randomUUID().slice(0, 8)}`;
 ---
 
-<abbr data-tooltip={term} tabindex="0" class="custom-tooltip">
+<abbr id={tooltipId} tabindex="0" class="custom-tooltip">
   <slot />
 </abbr>
+<m3e-tooltip for={tooltipId} position="above">
+  {term}
+</m3e-tooltip>

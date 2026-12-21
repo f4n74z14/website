@@ -21,12 +21,14 @@ const { locale, t } = getI18n(Astro.currentLocale);
 
 <div data-pagefind-ignore class="my-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
   {prevPost && (
-    <m3e-card variant="filled" class="m3-card-host">
-      <a
-        href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
-        data-transition-back
-        class="group flex h-full w-full flex-col items-start p-5 focus-visible:-outline-offset-2 sm:p-6"
-      >
+    <m3e-card
+      variant="filled"
+      actionable
+      href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
+      data-transition-back
+      class="m3-card-host group"
+    >
+      <div class="flex h-full w-full flex-col items-start p-5 sm:p-6">
         <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-200">
           <IconArrowLeft
             aria-hidden="true"
@@ -37,15 +39,17 @@ const { locale, t } = getI18n(Astro.currentLocale);
         <div class="text-foreground group-hover:text-accent mt-2 text-base font-bold tracking-tight transition-colors duration-200">
           {prevPost.title}
         </div>
-      </a>
+      </div>
     </m3e-card>
   )}
   {nextPost && (
-    <m3e-card variant="filled" class="m3-card-host sm:col-start-2">
-      <a
-        href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
-        class="group flex h-full w-full flex-col items-end p-5 text-end focus-visible:-outline-offset-2 sm:p-6"
-      >
+    <m3e-card
+      variant="filled"
+      actionable
+      href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
+      class="m3-card-host group sm:col-start-2"
+    >
+      <div class="flex h-full w-full flex-col items-end p-5 text-end sm:p-6">
         <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-200">
           <span>{t.post.nextPost}</span>
           <IconArrowRight
@@ -56,7 +60,7 @@ const { locale, t } = getI18n(Astro.currentLocale);
         <div class="text-foreground group-hover:text-accent mt-2 text-base font-bold tracking-tight transition-colors duration-200">
           {nextPost.title}
         </div>
-      </a>
+      </div>
     </m3e-card>
   )}
 </div>

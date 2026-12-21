@@ -1,6 +1,5 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
-import IconChevronLeft from "@/assets/icons/IconChevronLeft.svg";
 import { getLocaleLogicalPath } from "@/utils/localeUrl";
 import { getI18n } from "@/i18n";
 
@@ -51,87 +50,35 @@ if (breadcrumbList[0] === "tags" && Number.isInteger(tagPage) && tagPage >= 1) {
 ---
 
 <nav class="app-layout mt-7 mb-2" aria-label={t.a11y.breadcrumb}>
-  <ol class="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-sm leading-snug">
-    <li class="flex items-center gap-x-1">
-      <a
-        href={getRelativeLocaleUrl(locale, "")}
-        data-transition-back
-        class="breadcrumb-link text-muted-foreground inline-flex min-h-8 items-center px-2.5 py-1 font-medium"
-      >
-        {t.nav.home}
-      </a>
-      <IconChevronLeft
-        aria-hidden="true"
-        class="text-muted-foreground/65 size-3.5 shrink-0 rotate-180 rtl:rotate-0"
-      />
-    </li>
-    {breadcrumbList.map((breadcrumb, index) =>
-      index + 1 === breadcrumbList.length ? (
-        <li class="min-w-0 max-w-full">
-          <span
-            class:list={[
-              "bg-primary-container text-on-primary-container inline-flex min-h-8 max-w-full items-center rounded-2xl px-3 py-1 font-semibold wrap-break-word capitalize",
-              { lowercase: index > 0 },
-            ]}
-            aria-current="page"
-          >
-            {/* make the last part lowercase in Home > Tags > some-tag */}
-            {navLabels[breadcrumb] ?? decodeSegment(breadcrumb)}
-          </span>
-        </li>
+  <m3e-breadcrumb
+    wrap
+    class="site-breadcrumb text-sm [--m3e-breadcrumb-separator-icon-size:18px]"
+  >
+    <m3e-breadcrumb-item
+      href={getRelativeLocaleUrl(locale, "")}
+      data-transition-back
+    >
+      {t.nav.home}
+    </m3e-breadcrumb-item>
+    {breadcrumbList.map((breadcrumb, index) => {
+      const isLast = index + 1 === breadcrumbList.length;
+      const label = navLabels[breadcrumb] ?? decodeSegment(breadcrumb);
+      return isLast ? (
+        <m3e-breadcrumb-item
+          current="page"
+          class:list={["capitalize", { lowercase: index > 0 }]}
+        >
+          {label}
+        </m3e-breadcrumb-item>
       ) : (
-        <li class="flex min-w-0 max-w-full items-center gap-x-1">
-          <a
-            href={getRelativeLocaleUrl(locale, breadcrumb)}
-            data-transition-back
-            class="breadcrumb-link text-muted-foreground inline-flex min-h-8 max-w-full items-center px-2.5 py-1 font-medium wrap-break-word capitalize"
-          >
-            {navLabels[breadcrumb] ?? decodeSegment(breadcrumb)}
-          </a>
-          <IconChevronLeft
-            aria-hidden="true"
-            class="text-muted-foreground/65 size-3.5 shrink-0 rotate-180 rtl:rotate-0"
-          />
-        </li>
-      )
-    )}
-  </ol>
+        <m3e-breadcrumb-item
+          href={getRelativeLocaleUrl(locale, breadcrumb)}
+          data-transition-back
+          class="capitalize"
+        >
+          {label}
+        </m3e-breadcrumb-item>
+      );
+    })}
+  </m3e-breadcrumb>
 </nav>
-
-<style is:global>
-  /* Half-height base radius avoids 9999px clamp delay during press morph. */
-  .breadcrumb-link {
-    border-radius: 16px;
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius var(--duration-shape) var(--ease-emphasized),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast);
-  }
-  @media (hover: hover) {
-    .breadcrumb-link:hover {
-      background-color: var(--md-sys-color-surface-container);
-      color: var(--md-sys-color-on-surface);
-    }
-  }
-  .breadcrumb-link:active {
-    background-color: var(--md-sys-color-surface-container);
-    color: var(--md-sys-color-on-surface);
-    border-radius: var(--md-sys-shape-corner-small, 10px);
-    transform: scale(0.95);
-    transition:
-      background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius 140ms var(--ease-emphasized),
-      transform 100ms var(--ease-out-expo);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .breadcrumb-link {
-      transition: none !important;
-    }
-    .breadcrumb-link:active {
-      border-radius: 16px !important;
-      transform: none !important;
-    }
-  }
-</style>

@@ -62,10 +62,10 @@
     --ease-emphasized-decel: var(--md-sys-motion-easing-emphasized-decelerate);
     --ease-emphasized-accel: var(--md-sys-motion-easing-emphasized-accelerate);
     --ease-standard: var(--md-sys-motion-easing-standard);
-    --duration-ui: 160ms;
-    --duration-shape: 240ms;
-    --duration-enter: 260ms;
-    --duration-transition: 320ms;
+    --duration-ui: var(--duration-effects-default);
+    --duration-shape: var(--duration-spatial-default);
+    --duration-enter: var(--duration-spatial-fast);
+    --duration-transition: var(--duration-spatial-fast);
     --spring-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
     --spring-spatial-default: cubic-bezier(0.38, 1.21, 0.22, 1);
     --spring-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
@@ -105,6 +105,40 @@
     );
     --m3e-filled-card-text-color: var(--md-sys-color-on-surface);
     --m3e-chip-set-spacing: 0.75rem;
+    --m3e-elevated-chip-container-color: var(
+      --md-sys-color-secondary-container
+    );
+    --m3e-chip-label-text-color: var(--md-sys-color-on-secondary-container);
+    --m3e-chip-icon-color: var(--md-sys-color-primary);
+    --m3e-menu-container-color: var(--md-sys-color-surface-container);
+    --m3e-menu-container-shape: var(--md-sys-shape-corner-large);
+    --m3e-menu-container-elevation: var(--md-sys-elevation-level2);
+    --m3e-tooltip-container-color: var(
+      --md-sys-color-surface-container-highest
+    );
+    --m3e-tooltip-supporting-text-color: var(--md-sys-color-on-surface);
+    --m3e-tooltip-shape: 0.75rem;
+    --m3e-tooltip-max-width: min(260px, calc(100vw - 24px));
+    --m3e-breadcrumb-item-label-color: var(--md-sys-color-on-surface-variant);
+    --m3e-breadcrumb-item-last-color: var(--md-sys-color-on-surface);
+    --m3e-progress-indicator-color: var(--md-sys-color-primary);
+    --m3e-progress-indicator-track-color: color-mix(
+      in srgb,
+      var(--md-sys-color-surface-container-low) 80%,
+      transparent
+    );
+    --m3e-button-extra-small-container-height: 32px;
+    --m3e-button-small-container-height: 40px;
+    --m3e-button-medium-container-height: 46px;
+    /* Match height/2 so M3E does not interpolate clamped 23px -> 9999px on press. */
+    --m3e-button-extra-small-shape-round: 16px;
+    --m3e-button-extra-small-shape-pressed-morph: 16px;
+    --m3e-button-small-shape-round: 20px;
+    --m3e-button-small-shape-pressed-morph: 20px;
+    --m3e-button-medium-shape-round: 23px;
+    --m3e-button-medium-shape-pressed-morph: 23px;
+    --m3e-icon-button-shape-round: 50%;
+    --m3e-icon-button-shape-pressed-morph: 50%;
   }
 
   /* Light theme — Nord Snow Storm mapped to M3E --md-sys-color-* roles */
