@@ -1,0 +1,37 @@
+{
+  "$schema": "https://unpkg.com/designspec-kit/schema.json",
+  "rules": {
+    "no-unknown-token": [
+      "warn",
+      {
+        "allow": [
+          "--i",
+          "--dx",
+          "--dy",
+          "--rot",
+          "--lightbox-backdrop-opacity",
+          "--copy-btn-reserve"
+        ]
+      }
+    ]
+  },
+  "presets": [
+    "tailwind-v4"
+  ],
+  "uiDir": "src/components",
+  "uiImport": "@/components",
+  "cssFiles": [
+    "src/styles/theme.css"
+  ],
+  "themeFiles": [
+    "src/constants/nord.ts"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/.astro/**",
+    "**/dist/**",
+    "**/public/pagefind/**",
+    "**/.playwright-cli/**",
+    "**/*.d.ts"
+  ]
+}

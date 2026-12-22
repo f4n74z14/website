@@ -39,6 +39,9 @@ jobs:
       - name: "🔎 Lint code"
         run: pnpm run lint
 
+      - name: "🎨 Check design spec"
+        run: pnpm run designspec
+
       - name: "📝 Checking code format"
         run: pnpm run format:check
 

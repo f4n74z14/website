@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import satori from "satori";
 import sharp from "sharp";
-import { nord } from "@/constants/nord";
+import { nordPalette, nordRgba, ogSurface } from "@/constants/nord";
 import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
@@ -215,15 +215,15 @@ export async function renderOgCard({
           alignItems: "center",
           padding: "10px 22px",
           borderRadius: 9999,
-          backgroundColor: "rgba(136, 192, 208, 0.14)",
-          border: "1px solid rgba(136, 192, 208, 0.34)",
+          backgroundColor: nordRgba(nordPalette[8], 0.14),
+          border: `1px solid ${nordRgba(nordPalette[8], 0.34)}`,
         },
         [
           el("div", {
             width: 10,
             height: 10,
             borderRadius: 9999,
-            backgroundColor: nord[8],
+            backgroundColor: nordPalette[8],
             marginRight: 12,
           }),
           el(
@@ -232,7 +232,7 @@ export async function renderOgCard({
               fontSize: 22,
               fontWeight: 700,
               letterSpacing: "0.01em",
-              color: nord[6],
+              color: nordPalette[6],
             },
             eyebrow
           ),
@@ -248,7 +248,7 @@ export async function renderOgCard({
         fontWeight: 700,
         lineHeight: 1.12,
         letterSpacing: "-0.025em",
-        color: nord[6],
+        color: nordPalette[6],
       },
       title
     ),
@@ -262,7 +262,7 @@ export async function renderOgCard({
           marginTop: 22,
           fontSize: 27,
           lineHeight: 1.4,
-          color: nord[4],
+          color: nordPalette[4],
         },
         trimmedDescription
       )
@@ -287,14 +287,14 @@ export async function renderOgCard({
   const footerChildren: SatoriNode[] = [];
   if (footerLeft) {
     footerChildren.push(
-      el("span", { fontSize: 23, color: nord[4] }, footerLeft)
+      el("span", { fontSize: 23, color: nordPalette[4] }, footerLeft)
     );
   }
   if (footerRight) {
     footerChildren.push(
       el(
         "span",
-        { fontFamily: "Ubuntu Mono", fontSize: 24, color: nord[8] },
+        { fontFamily: "Ubuntu Mono", fontSize: 24, color: nordPalette[8] },
         footerRight
       )
     );
@@ -308,11 +308,10 @@ export async function renderOgCard({
       display: "flex",
       padding: 36,
       boxSizing: "border-box",
-      backgroundColor: nord[0],
-      backgroundImage:
-        "linear-gradient(135deg, #2e3440 0%, #323947 60%, #2e3440 100%)",
+      backgroundColor: nordPalette[0],
+      backgroundImage: `linear-gradient(135deg, ${nordPalette[0]} 0%, ${ogSurface.bgMid} 60%, ${nordPalette[0]} 100%)`,
       fontFamily: "Inter",
-      color: nord[6],
+      color: nordPalette[6],
     },
     el(
       "div",
@@ -325,10 +324,9 @@ export async function renderOgCard({
         padding: "46px 52px 40px",
         boxSizing: "border-box",
         borderRadius: 36,
-        backgroundColor: "#353c4a",
-        backgroundImage:
-          "linear-gradient(145deg, rgba(67, 76, 94, 0.36) 0%, rgba(53, 60, 74, 0) 48%, rgba(136, 192, 208, 0.08) 100%)",
-        border: "1.5px solid rgba(136, 192, 208, 0.16)",
+        backgroundColor: ogSurface.card,
+        backgroundImage: `linear-gradient(145deg, ${nordRgba(nordPalette[2], 0.36)} 0%, ${nordRgba(ogSurface.card, 0)} 48%, ${nordRgba(nordPalette[8], 0.08)} 100%)`,
+        border: `1.5px solid ${nordRgba(nordPalette[8], 0.16)}`,
       },
       [
         el(
@@ -392,7 +390,7 @@ export async function renderOgCard({
             alignItems: "center",
             width: "100%",
             paddingTop: 22,
-            borderTop: "1.5px solid rgba(136, 192, 208, 0.22)",
+            borderTop: `1.5px solid ${nordRgba(nordPalette[8], 0.22)}`,
           },
           footerChildren
         ),

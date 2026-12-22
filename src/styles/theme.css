@@ -642,6 +642,34 @@
     --elevation-4: var(--md-sys-elevation-level4);
     --elevation-5: var(--md-sys-elevation-level5);
 
+    --lightbox-backdrop-bg: color-mix(
+      in srgb,
+      var(--md-sys-color-scrim) 80%,
+      transparent
+    );
+    --lightbox-control-bg: color-mix(
+      in srgb,
+      var(--nord-0) 64%,
+      var(--md-sys-color-scrim) 36%
+    );
+    --lightbox-control-surface: color-mix(
+      in srgb,
+      var(--lightbox-control-bg) 72%,
+      transparent
+    );
+    --lightbox-control-border: color-mix(
+      in srgb,
+      var(--nord-6) 22%,
+      transparent
+    );
+
+    --code-surface-dark: var(--md-sys-color-surface-dim);
+    --code-header-light: #363d4b;
+    --code-header-dark: #2c323f;
+    --code-label-light: #b4c0d4;
+    --code-label-dark: #a8b6cf;
+    --code-comment: #95a3bc;
+
     --divider-line: color-mix(in srgb, var(--outline-variant) 90%, transparent);
     --header-line: var(--divider-line);
   }

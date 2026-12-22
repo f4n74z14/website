@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "designspec": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "designspec-kit",
+        "mcp"
+      ]
+    }
+  }
+}

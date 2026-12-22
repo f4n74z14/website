@@ -183,13 +183,16 @@
       position: relative;
       background-color: var(--surface-container-low);
       border-radius: var(--md-sys-shape-corner-large-increased);
+      box-shadow: var(--md-sys-elevation-level1);
       margin: 0;
       padding: 0.75rem 3.5rem 0.75rem 2.75rem;
       min-height: 3.25rem;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      transition: background-color var(--duration-ui) var(--ease-out-expo);
+      transition:
+        background-color var(--duration-ui) var(--ease-out-expo),
+        box-shadow var(--duration-ui) var(--ease-out-expo);
     }
 
     section[data-footnotes] > ol > li::before {
@@ -799,20 +802,20 @@
 
   .astro-code {
     --code-bg: var(--nord-0);
-    --code-header-bg: #363d4b;
-    --code-label: #b4c0d4;
-    --code-btn-bg: rgb(216 222 233 / 0.11);
-    --code-btn-bg-hover: rgb(216 222 233 / 0.18);
-    --code-btn-fg: #e5e9f0;
-    --code-copied-bg: rgb(136 192 208 / 0.24);
-    --code-copied-fg: #eceff4;
-    --code-copied-icon: #88c0d0;
-    --code-diff-add-bg: rgb(163 190 140 / 0.13);
-    --code-diff-add-bar: #a3be8c;
-    --code-diff-remove-bg: rgb(191 97 106 / 0.14);
-    --code-diff-remove-bar: #bf616a;
-    --code-highlight-bg: rgb(136 192 208 / 0.11);
-    --code-highlight-bar: #88c0d0;
+    --code-header-bg: var(--code-header-light);
+    --code-label: var(--code-label-light);
+    --code-btn-bg: color-mix(in srgb, var(--nord-4) 11%, transparent);
+    --code-btn-bg-hover: color-mix(in srgb, var(--nord-4) 18%, transparent);
+    --code-btn-fg: var(--nord-5);
+    --code-copied-bg: color-mix(in srgb, var(--nord-8) 24%, transparent);
+    --code-copied-fg: var(--nord-6);
+    --code-copied-icon: var(--nord-8);
+    --code-diff-add-bg: color-mix(in srgb, var(--nord-14) 13%, transparent);
+    --code-diff-add-bar: var(--nord-14);
+    --code-diff-remove-bg: color-mix(in srgb, var(--nord-11) 14%, transparent);
+    --code-diff-remove-bar: var(--nord-11);
+    --code-highlight-bg: color-mix(in srgb, var(--nord-8) 11%, transparent);
+    --code-highlight-bar: var(--nord-8);
 
     position: relative;
     display: flex;
@@ -832,15 +835,15 @@
     }
 
     span[style*="#616E88"] {
-      --shiki-light: #95a3bc !important;
-      --shiki-dark: #95a3bc !important;
+      --shiki-light: var(--code-comment) !important;
+      --shiki-dark: var(--code-comment) !important;
     }
   }
 
   html[data-theme="dark"] .astro-code {
-    --code-bg: #242933;
-    --code-header-bg: #2c323f;
-    --code-label: #a8b6cf;
+    --code-bg: var(--code-surface-dark);
+    --code-header-bg: var(--code-header-dark);
+    --code-label: var(--code-label-dark);
     color: var(--shiki-dark);
 
     code span {
@@ -915,7 +918,8 @@
     font-size: 0.875rem;
     line-height: 1.65;
     scrollbar-width: thin;
-    scrollbar-color: rgb(148 163 190 / 0.3) transparent;
+    scrollbar-color: color-mix(in srgb, var(--code-label) 30%, transparent)
+      transparent;
   }
 
   .astro-code code:focus-visible {
@@ -968,9 +972,9 @@
   }
 
   .astro-code .highlighted-word {
-    border: 1px solid rgb(136 192 208 / 0.35);
+    border: 1px solid color-mix(in srgb, var(--nord-8) 35%, transparent);
     border-radius: 0.375rem;
-    background-color: rgb(136 192 208 / 0.12);
+    background-color: color-mix(in srgb, var(--nord-8) 12%, transparent);
     padding: 1px 4px;
   }
 
@@ -1109,15 +1113,18 @@
 @keyframes footnote-target-card {
   0% {
     background-color: var(--surface-container-low);
+    box-shadow: var(--md-sys-elevation-level1);
     animation-timing-function: var(--ease-emphasized-decel);
   }
   8%,
   30% {
     background-color: var(--primary-container);
+    box-shadow: var(--md-sys-elevation-level2);
     animation-timing-function: var(--ease-standard);
   }
   100% {
     background-color: var(--surface-container-low);
+    box-shadow: var(--md-sys-elevation-level1);
   }
 }
 

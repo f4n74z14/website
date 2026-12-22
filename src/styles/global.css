@@ -181,12 +181,17 @@
     transition:
       transform var(--duration-spatial-default) var(--spring-spatial-default),
       --m3e-filled-card-container-color var(--duration-effects-default)
+        var(--spring-effects-default),
+      --m3e-elevated-card-container-color var(--duration-effects-default)
         var(--spring-effects-default);
   }
 
   @media (hover: hover) {
     m3e-card.m3-card-host:hover {
       --m3e-filled-card-container-color: var(--md-sys-color-surface-container);
+      --m3e-elevated-card-container-color: var(
+        --md-sys-color-surface-container
+      );
       transform: translateY(-2px);
     }
   }
@@ -194,7 +199,9 @@
   m3e-card.m3-card-host:focus-visible,
   m3e-card.m3-card-host:has(:focus-visible) {
     --m3e-filled-card-container-color: var(--md-sys-color-surface-container);
+    --m3e-elevated-card-container-color: var(--md-sys-color-surface-container);
     --m3e-filled-card-container-elevation: var(--md-sys-elevation-level1);
+    --m3e-elevated-card-container-elevation: var(--md-sys-elevation-level2);
   }
 
   m3e-card.m3-card-panel {
@@ -518,7 +525,7 @@
   .lightbox-backdrop {
     position: absolute;
     inset: 0;
-    background-color: rgb(18 22 30 / 0.8);
+    background-color: var(--lightbox-backdrop-bg);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     opacity: 0;
@@ -560,8 +567,8 @@
     inset-block-start: max(1rem, env(safe-area-inset-top));
     inset-inline-end: max(1rem, env(safe-area-inset-right));
     border-radius: var(--md-sys-shape-corner-full);
-    border: 1px solid rgb(236 239 244 / 0.22);
-    background-color: rgb(30 35 45 / 0.72);
+    border: 1px solid var(--lightbox-control-border);
+    background-color: var(--lightbox-control-surface);
     box-shadow: var(--md-sys-elevation-level3);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -586,8 +593,8 @@
     gap: 0.25rem;
     padding: 0.25rem;
     border-radius: var(--md-sys-shape-corner-full);
-    border: 1px solid rgb(236 239 244 / 0.22);
-    background-color: rgb(30 35 45 / 0.72);
+    border: 1px solid var(--lightbox-control-border);
+    background-color: var(--lightbox-control-surface);
     color: var(--nord-6);
     box-shadow: var(--md-sys-elevation-level3);
     backdrop-filter: blur(12px);
@@ -708,14 +715,14 @@
     overflow: hidden;
     -webkit-mask-image: linear-gradient(
       to bottom,
-      #000 0%,
-      rgb(0 0 0 / 0.55) 45%,
+      var(--md-sys-color-scrim) 0%,
+      color-mix(in srgb, var(--md-sys-color-scrim) 55%, transparent) 45%,
       transparent 100%
     );
     mask-image: linear-gradient(
       to bottom,
-      #000 0%,
-      rgb(0 0 0 / 0.55) 45%,
+      var(--md-sys-color-scrim) 0%,
+      color-mix(in srgb, var(--md-sys-color-scrim) 55%, transparent) 45%,
       transparent 100%
     );
   }
@@ -904,7 +911,11 @@
   }
 
   html[data-theme="dark"] .limit-overlay {
-    background-color: color-mix(in srgb, #181c24 72%, transparent);
+    background-color: color-mix(
+      in srgb,
+      var(--md-sys-color-scrim) 72%,
+      transparent
+    );
   }
 
   .limit-flashlight {
@@ -913,8 +924,13 @@
     pointer-events: none;
     background: radial-gradient(
       circle at 50% 50%,
-      rgb(236 239 244 / 0.92) 0%,
-      color-mix(in srgb, var(--nord-8) 42%, rgb(236 239 244 / 0.45)) 18%,
+      color-mix(in srgb, var(--nord-6) 92%, transparent) 0%,
+      color-mix(
+          in srgb,
+          var(--nord-8) 42%,
+          color-mix(in srgb, var(--nord-6) 45%, transparent)
+        )
+        18%,
       color-mix(in srgb, var(--nord-13) 18%, transparent) 38%,
       transparent 68%
     );
@@ -924,7 +940,7 @@
   html[data-theme="dark"] .limit-flashlight {
     background: radial-gradient(
       circle at 50% 50%,
-      rgb(236 239 244 / 0.34) 0%,
+      color-mix(in srgb, var(--nord-6) 34%, transparent) 0%,
       color-mix(in srgb, var(--nord-8) 28%, transparent) 22%,
       color-mix(in srgb, var(--nord-15) 12%, transparent) 44%,
       transparent 70%
@@ -941,7 +957,7 @@
     letter-spacing: -0.02em;
     text-align: center;
     text-wrap: balance;
-    text-shadow: 0 2px 24px rgb(236 239 244 / 0.85);
+    text-shadow: 0 2px 24px color-mix(in srgb, var(--nord-6) 85%, transparent);
   }
 
   html[data-theme="dark"] .limit-message {

@@ -15,7 +15,7 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
 ---
 
 <m3e-card
-  variant="filled"
+  variant="elevated"
   inline
   actionable
   href={href}
@@ -57,12 +57,15 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     max-width: 100%;
     vertical-align: middle;
     text-decoration: none;
-    --m3e-filled-card-container-color: var(
+    --m3e-elevated-card-container-color: var(
       --md-sys-color-surface-container-low
     );
-    --m3e-filled-card-text-color: var(--md-sys-color-on-surface);
-    --m3e-filled-card-container-elevation: var(--md-sys-elevation-level0);
-    transition: --m3e-filled-card-container-color
+    --m3e-elevated-card-text-color: var(--md-sys-color-on-surface);
+    --m3e-elevated-card-container-elevation: var(--md-sys-elevation-level1);
+    --m3e-elevated-card-hover-container-elevation: var(
+      --md-sys-elevation-level2
+    );
+    transition: --m3e-elevated-card-container-color
       var(--duration-effects-default) var(--spring-effects-default);
   }
 
@@ -168,11 +171,13 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
 
   @media (hover: hover) {
     m3e-card.music-button:hover {
-      --m3e-filled-card-container-color: var(--md-sys-color-surface-container);
+      --m3e-elevated-card-container-color: var(
+        --md-sys-color-surface-container
+      );
     }
 
     html[data-theme="dark"] m3e-card.music-button:hover {
-      --m3e-filled-card-container-color: var(
+      --m3e-elevated-card-container-color: var(
         --md-sys-color-surface-container-high
       );
     }
@@ -186,10 +191,12 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
 
   m3e-card.music-button[data-music-state="playing"],
   m3e-card.music-button[data-music-state="loading"] {
-    --m3e-filled-card-container-color: var(--md-sys-color-primary-container);
-    --m3e-filled-card-text-color: var(--md-sys-color-on-primary-container);
-    --m3e-filled-card-container-elevation: var(--md-sys-elevation-level1);
-    --m3e-filled-card-hover-container-elevation: var(--md-sys-elevation-level2);
+    --m3e-elevated-card-container-color: var(--md-sys-color-primary-container);
+    --m3e-elevated-card-text-color: var(--md-sys-color-on-primary-container);
+    --m3e-elevated-card-container-elevation: var(--md-sys-elevation-level1);
+    --m3e-elevated-card-hover-container-elevation: var(
+      --md-sys-elevation-level2
+    );
   }
 
   .music-button[data-music-state="playing"] .music-button-title,

@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "designspec": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "designspec-kit", "mcp"]
+    }
+  }
+}

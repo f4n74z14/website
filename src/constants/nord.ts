@@ -1,4 +1,4 @@
-export const nord = {
+export const nordPalette = {
   // Polar Night
   0: "#2e3440",
   1: "#3b4252",
@@ -23,3 +23,16 @@ export const nord = {
   14: "#a3be8c",
   15: "#b48ead",
 } as const;
+
+export const ogSurface = {
+  card: "#353c4a",
+  bgMid: "#323947",
+} as const;
+
+export function nordRgba(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "");
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
