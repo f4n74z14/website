@@ -28,17 +28,216 @@
       ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas,
       "Liberation Mono", "DejaVu Sans Mono", monospace;
 
-    /* M3E expressive motion tokens */
-    --md-sys-motion-spring-fast-spatial: 350ms
-      cubic-bezier(0.42, 1.67, 0.21, 0.9);
-    --md-sys-motion-spring-default-spatial: 500ms
-      cubic-bezier(0.38, 1.21, 0.22, 1);
-    --md-sys-motion-spring-slow-spatial: 650ms
-      cubic-bezier(0.39, 1.29, 0.35, 0.98);
-    --md-sys-motion-spring-fast-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
-    --md-sys-motion-spring-default-effects: 200ms
-      cubic-bezier(0.34, 0.8, 0.34, 1);
-    --md-sys-motion-spring-slow-effects: 300ms cubic-bezier(0.34, 0.88, 0.34, 1);
+    /* Material 3 Expressive typescale tokens */
+    --md-sys-typescale-display-large-font-size: 3.5625rem;
+    --md-sys-typescale-display-large-font-weight: 400;
+    --md-sys-typescale-display-large-line-height: 4rem;
+    --md-sys-typescale-display-large-tracking: 0.015625rem;
+
+    --md-sys-typescale-display-medium-font-size: 2.8125rem;
+    --md-sys-typescale-display-medium-font-weight: 400;
+    --md-sys-typescale-display-medium-line-height: 3.25rem;
+    --md-sys-typescale-display-medium-tracking: 0;
+
+    --md-sys-typescale-display-small-font-size: 2.25rem;
+    --md-sys-typescale-display-small-font-weight: 400;
+    --md-sys-typescale-display-small-line-height: 2.75rem;
+    --md-sys-typescale-display-small-tracking: 0;
+
+    --md-sys-typescale-headline-large-font-size: 2rem;
+    --md-sys-typescale-headline-large-font-weight: 400;
+    --md-sys-typescale-headline-large-line-height: 2.5rem;
+    --md-sys-typescale-headline-large-tracking: 0;
+
+    --md-sys-typescale-headline-medium-font-size: 1.75rem;
+    --md-sys-typescale-headline-medium-font-weight: 400;
+    --md-sys-typescale-headline-medium-line-height: 2.25rem;
+    --md-sys-typescale-headline-medium-tracking: 0;
+
+    --md-sys-typescale-headline-small-font-size: 1.5rem;
+    --md-sys-typescale-headline-small-font-weight: 400;
+    --md-sys-typescale-headline-small-line-height: 2rem;
+    --md-sys-typescale-headline-small-tracking: 0;
+
+    --md-sys-typescale-title-large-font-size: 1.375rem;
+    --md-sys-typescale-title-large-font-weight: 400;
+    --md-sys-typescale-title-large-line-height: 1.75rem;
+    --md-sys-typescale-title-large-tracking: 0;
+
+    --md-sys-typescale-title-medium-font-size: 1rem;
+    --md-sys-typescale-title-medium-font-weight: 500;
+    --md-sys-typescale-title-medium-line-height: 1.5rem;
+    --md-sys-typescale-title-medium-tracking: 0.009375rem;
+
+    --md-sys-typescale-title-small-font-size: 0.875rem;
+    --md-sys-typescale-title-small-font-weight: 500;
+    --md-sys-typescale-title-small-line-height: 1.25rem;
+    --md-sys-typescale-title-small-tracking: 0.00625rem;
+
+    --md-sys-typescale-body-large-font-size: 1rem;
+    --md-sys-typescale-body-large-font-weight: 400;
+    --md-sys-typescale-body-large-line-height: 1.625rem;
+    --md-sys-typescale-body-large-tracking: 0.015625rem;
+
+    --md-sys-typescale-body-medium-font-size: 0.875rem;
+    --md-sys-typescale-body-medium-font-weight: 400;
+    --md-sys-typescale-body-medium-line-height: 1.25rem;
+    --md-sys-typescale-body-medium-tracking: 0.015625rem;
+
+    --md-sys-typescale-body-small-font-size: 0.75rem;
+    --md-sys-typescale-body-small-font-weight: 400;
+    --md-sys-typescale-body-small-line-height: 1rem;
+    --md-sys-typescale-body-small-tracking: 0.025rem;
+
+    --md-sys-typescale-label-large-font-size: 0.875rem;
+    --md-sys-typescale-label-large-font-weight: 500;
+    --md-sys-typescale-label-large-line-height: 1.25rem;
+    --md-sys-typescale-label-large-tracking: 0.00625rem;
+
+    --md-sys-typescale-label-medium-font-size: 0.75rem;
+    --md-sys-typescale-label-medium-font-weight: 500;
+    --md-sys-typescale-label-medium-line-height: 1rem;
+    --md-sys-typescale-label-medium-tracking: 0.03125rem;
+
+    --md-sys-typescale-label-small-font-size: 0.6875rem;
+    --md-sys-typescale-label-small-font-weight: 500;
+    --md-sys-typescale-label-small-line-height: 1rem;
+    --md-sys-typescale-label-small-tracking: 0.03125rem;
+
+    /* M3E emphasized typescale tokens */
+    --md-sys-typescale-emphasized-display-large-font-size: 3.5625rem;
+    --md-sys-typescale-emphasized-display-large-font-weight: 500;
+    --md-sys-typescale-emphasized-display-large-line-height: 4rem;
+    --md-sys-typescale-emphasized-display-large-tracking: -0.015625rem;
+
+    --md-sys-typescale-emphasized-display-medium-font-size: 2.8125rem;
+    --md-sys-typescale-emphasized-display-medium-font-weight: 500;
+    --md-sys-typescale-emphasized-display-medium-line-height: 3.25rem;
+    --md-sys-typescale-emphasized-display-medium-tracking: 0;
+
+    --md-sys-typescale-emphasized-display-small-font-size: 2.25rem;
+    --md-sys-typescale-emphasized-display-small-font-weight: 500;
+    --md-sys-typescale-emphasized-display-small-line-height: 2.75rem;
+    --md-sys-typescale-emphasized-display-small-tracking: 0;
+
+    --md-sys-typescale-emphasized-headline-large-font-size: 2rem;
+    --md-sys-typescale-emphasized-headline-large-font-weight: 700;
+    --md-sys-typescale-emphasized-headline-large-line-height: 2.5rem;
+    --md-sys-typescale-emphasized-headline-large-tracking: -0.015625rem;
+
+    --md-sys-typescale-emphasized-headline-medium-font-size: 1.75rem;
+    --md-sys-typescale-emphasized-headline-medium-font-weight: 700;
+    --md-sys-typescale-emphasized-headline-medium-line-height: 2.25rem;
+    --md-sys-typescale-emphasized-headline-medium-tracking: -0.0125rem;
+
+    --md-sys-typescale-emphasized-headline-small-font-size: 1.5rem;
+    --md-sys-typescale-emphasized-headline-small-font-weight: 700;
+    --md-sys-typescale-emphasized-headline-small-line-height: 2rem;
+    --md-sys-typescale-emphasized-headline-small-tracking: -0.009375rem;
+
+    --md-sys-typescale-emphasized-title-large-font-size: 1.375rem;
+    --md-sys-typescale-emphasized-title-large-font-weight: 700;
+    --md-sys-typescale-emphasized-title-large-line-height: 1.75rem;
+    --md-sys-typescale-emphasized-title-large-tracking: 0;
+
+    --md-sys-typescale-emphasized-title-medium-font-size: 1rem;
+    --md-sys-typescale-emphasized-title-medium-font-weight: 700;
+    --md-sys-typescale-emphasized-title-medium-line-height: 1.5rem;
+    --md-sys-typescale-emphasized-title-medium-tracking: 0.009375rem;
+
+    --md-sys-typescale-emphasized-title-small-font-size: 0.875rem;
+    --md-sys-typescale-emphasized-title-small-font-weight: 700;
+    --md-sys-typescale-emphasized-title-small-line-height: 1.25rem;
+    --md-sys-typescale-emphasized-title-small-tracking: 0.00625rem;
+
+    --md-sys-typescale-emphasized-body-large-font-size: 1rem;
+    --md-sys-typescale-emphasized-body-large-font-weight: 500;
+    --md-sys-typescale-emphasized-body-large-line-height: 1.625rem;
+    --md-sys-typescale-emphasized-body-large-tracking: 0.015625rem;
+
+    --md-sys-typescale-emphasized-body-medium-font-size: 0.875rem;
+    --md-sys-typescale-emphasized-body-medium-font-weight: 500;
+    --md-sys-typescale-emphasized-body-medium-line-height: 1.25rem;
+    --md-sys-typescale-emphasized-body-medium-tracking: 0.015625rem;
+
+    --md-sys-typescale-emphasized-body-small-font-size: 0.75rem;
+    --md-sys-typescale-emphasized-body-small-font-weight: 500;
+    --md-sys-typescale-emphasized-body-small-line-height: 1rem;
+    --md-sys-typescale-emphasized-body-small-tracking: 0.025rem;
+
+    --md-sys-typescale-emphasized-label-large-font-size: 0.875rem;
+    --md-sys-typescale-emphasized-label-large-font-weight: 700;
+    --md-sys-typescale-emphasized-label-large-line-height: 1.25rem;
+    --md-sys-typescale-emphasized-label-large-tracking: 0.00625rem;
+
+    --md-sys-typescale-emphasized-label-medium-font-size: 0.75rem;
+    --md-sys-typescale-emphasized-label-medium-font-weight: 700;
+    --md-sys-typescale-emphasized-label-medium-line-height: 1rem;
+    --md-sys-typescale-emphasized-label-medium-tracking: 0.03125rem;
+
+    --md-sys-typescale-emphasized-label-small-font-size: 0.6875rem;
+    --md-sys-typescale-emphasized-label-small-font-weight: 700;
+    --md-sys-typescale-emphasized-label-small-line-height: 1rem;
+    --md-sys-typescale-emphasized-label-small-tracking: 0.03125rem;
+
+    /* Material 3 Expressive animation speed & spring tokens (shared by app + @m3e/web) */
+    --duration-effects-fast: 150ms;
+    --duration-effects-default: 200ms;
+    --duration-effects-slow: 300ms;
+    --duration-spatial-fast: 350ms;
+    --duration-spatial-default: 460ms;
+    --duration-spatial-slow: 650ms;
+    --duration-spatial-exit: 220ms;
+
+    --duration-ui: var(--duration-effects-default);
+    --duration-shape: var(--duration-spatial-default);
+    --duration-enter: var(--duration-spatial-fast);
+    --duration-transition: var(--duration-spatial-fast);
+    --duration-sheet-open: var(--duration-spatial-fast);
+    --duration-sheet-close: var(--duration-spatial-exit);
+    --duration-details-open: var(--duration-spatial-fast);
+    --duration-details-close: var(--duration-spatial-exit);
+    --duration-lightbox: var(--duration-spatial-fast);
+    --duration-lightbox-zoom: var(--duration-effects-default);
+    --duration-tooltip: var(--duration-effects-slow);
+
+    --spring-spatial-fast: cubic-bezier(0.38, 1.56, 0.22, 1);
+    --spring-spatial-default: cubic-bezier(0.36, 1.42, 0.22, 1);
+    --spring-spatial-slow: cubic-bezier(0.39, 1.32, 0.35, 0.98);
+    --spring-spatial-exit: cubic-bezier(0.36, -0.22, 0.72, 0.25);
+    --spring-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
+    --spring-effects-default: cubic-bezier(0.34, 0.8, 0.34, 1);
+    --spring-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1);
+
+    --spring-sheet-open: var(--spring-spatial-fast);
+    --spring-sheet-close: var(--spring-spatial-exit);
+
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-drawer: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    --md-sys-motion-duration-short-1: 50ms;
+    --md-sys-motion-duration-short-2: 120ms;
+    --md-sys-motion-duration-short-3: var(--duration-effects-fast);
+    --md-sys-motion-duration-short-4: var(--duration-effects-default);
+    --md-sys-motion-duration-medium-1: var(--duration-spatial-exit);
+    --md-sys-motion-duration-medium-2: var(--duration-effects-slow);
+    --md-sys-motion-duration-medium-3: var(--duration-spatial-fast);
+    --md-sys-motion-duration-medium-4: 400ms;
+    --md-sys-motion-duration-long-1: var(--duration-spatial-default);
+    --md-sys-motion-duration-long-2: var(--duration-spatial-default);
+
+    --md-sys-motion-spring-fast-spatial: var(--duration-spatial-fast)
+      var(--spring-spatial-fast);
+    --md-sys-motion-spring-default-spatial: var(--duration-spatial-default)
+      var(--spring-spatial-default);
+    --md-sys-motion-spring-slow-spatial: var(--duration-spatial-slow)
+      var(--spring-spatial-slow);
+    --md-sys-motion-spring-fast-effects: var(--duration-effects-fast)
+      var(--spring-effects-fast);
+    --md-sys-motion-spring-default-effects: var(--duration-effects-default)
+      var(--spring-effects-default);
+    --md-sys-motion-spring-slow-effects: var(--duration-effects-slow)
+      var(--spring-effects-slow);
 
     --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
     --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(
@@ -55,25 +254,10 @@
     );
     --md-sys-motion-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
-    /* App motion aliases derived from the M3E curves above */
-    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --ease-drawer: cubic-bezier(0.2, 0.8, 0.2, 1);
     --ease-emphasized: var(--md-sys-motion-easing-emphasized);
     --ease-emphasized-decel: var(--md-sys-motion-easing-emphasized-decelerate);
     --ease-emphasized-accel: var(--md-sys-motion-easing-emphasized-accelerate);
     --ease-standard: var(--md-sys-motion-easing-standard);
-    --duration-ui: var(--duration-effects-default);
-    --duration-shape: var(--duration-spatial-default);
-    --duration-enter: var(--duration-spatial-fast);
-    --duration-transition: var(--duration-spatial-fast);
-    --spring-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
-    --spring-spatial-default: cubic-bezier(0.38, 1.21, 0.22, 1);
-    --spring-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
-    --spring-effects-default: cubic-bezier(0.34, 0.8, 0.34, 1);
-    --duration-spatial-fast: 350ms;
-    --duration-spatial-default: 500ms;
-    --duration-effects-fast: 150ms;
-    --duration-effects-default: 200ms;
 
     /* M3E shape scale */
     --md-sys-shape-corner-none: 0px;
@@ -99,26 +283,78 @@
       transparent
     );
     --m3e-divider-thickness: 1px;
+    /* Elevation & shadow defaults aligned with MD3 Expressive + @m3e/web */
+    --m3e-elevation-color: var(--md-sys-color-shadow);
+    --m3e-elevation-lift-duration: var(--duration-effects-default);
+    --m3e-elevation-lift-easing: var(--spring-effects-default);
+    --m3e-elevation-settle-duration: var(--duration-effects-fast);
+    --m3e-elevation-settle-easing: var(--ease-emphasized-accel);
     --m3e-card-shape: 24px;
     --m3e-filled-card-container-color: var(
       --md-sys-color-surface-container-low
     );
     --m3e-filled-card-text-color: var(--md-sys-color-on-surface);
+    --m3e-filled-card-container-elevation: var(--md-sys-elevation-level0);
+    --m3e-filled-card-hover-container-elevation: var(--md-sys-elevation-level1);
+    --m3e-filled-card-focus-container-elevation: var(--md-sys-elevation-level1);
+    --m3e-filled-card-pressed-container-elevation: var(
+      --md-sys-elevation-level0
+    );
+    --m3e-elevated-card-container-color: var(
+      --md-sys-color-surface-container-low
+    );
+    --m3e-elevated-card-text-color: var(--md-sys-color-on-surface);
+    --m3e-elevated-card-container-elevation: var(--md-sys-elevation-level1);
+    --m3e-elevated-card-hover-container-elevation: var(
+      --md-sys-elevation-level2
+    );
+    --m3e-elevated-card-focus-container-elevation: var(
+      --md-sys-elevation-level2
+    );
+    --m3e-elevated-card-pressed-container-elevation: var(
+      --md-sys-elevation-level1
+    );
     --m3e-chip-set-spacing: 0.75rem;
     --m3e-elevated-chip-container-color: var(
       --md-sys-color-secondary-container
     );
+    --m3e-elevated-chip-elevation: var(--md-sys-elevation-level1);
+    --m3e-elevated-chip-hover-elevation: var(--md-sys-elevation-level2);
     --m3e-chip-label-text-color: var(--md-sys-color-on-secondary-container);
     --m3e-chip-icon-color: var(--md-sys-color-primary);
-    --m3e-menu-container-color: var(--md-sys-color-surface-container);
-    --m3e-menu-container-shape: var(--md-sys-shape-corner-large);
-    --m3e-menu-container-elevation: var(--md-sys-elevation-level2);
-    --m3e-tooltip-container-color: var(
-      --md-sys-color-surface-container-highest
+    --m3e-menu-container-color: var(--md-sys-color-surface-container-lowest);
+    --m3e-menu-container-shape: var(--md-sys-shape-corner-large-increased);
+    --m3e-menu-active-container-shape: var(
+      --md-sys-shape-corner-large-increased
     );
-    --m3e-tooltip-supporting-text-color: var(--md-sys-color-on-surface);
-    --m3e-tooltip-shape: 0.75rem;
-    --m3e-tooltip-max-width: min(260px, calc(100vw - 24px));
+    --m3e-menu-container-padding-block: 0.375rem;
+    --m3e-menu-container-padding-inline: 0.375rem;
+    --m3e-menu-gap: 0.125rem;
+    --m3e-menu-item-shape: 14px;
+    --m3e-menu-item-selected-shape: 14px;
+    --m3e-menu-container-elevation: var(--md-sys-elevation-level2);
+    --m3e-primary-container-fab-container-elevation: var(
+      --md-sys-elevation-level3
+    );
+    --m3e-primary-container-fab-hover-container-elevation: var(
+      --md-sys-elevation-level4
+    );
+    --m3e-primary-container-fab-focus-container-elevation: var(
+      --md-sys-elevation-level3
+    );
+    --m3e-primary-container-fab-pressed-container-elevation: var(
+      --md-sys-elevation-level3
+    );
+    --m3e-rich-tooltip-container-color: var(
+      --md-sys-color-surface-container-lowest
+    );
+    --m3e-rich-tooltip-supporting-text-color: var(--md-sys-color-on-surface);
+    --m3e-rich-tooltip-shape: var(--md-sys-shape-corner-large);
+    --m3e-rich-tooltip-max-width: min(280px, calc(100vw - 24px));
+    --m3e-rich-tooltip-padding-top: 0.625rem;
+    --m3e-rich-tooltip-padding-bottom: 0.625rem;
+    --m3e-rich-tooltip-padding-inline: 0.875rem;
+    --m3e-rich-tooltip-supporting-text-line-height: 1.45;
     --m3e-breadcrumb-item-label-color: var(--md-sys-color-on-surface-variant);
     --m3e-breadcrumb-item-last-color: var(--md-sys-color-on-surface);
     --m3e-progress-indicator-color: var(--md-sys-color-primary);
@@ -208,7 +444,7 @@
       var(--nord-4) 70%,
       var(--nord-3) 30%
     );
-    --md-sys-color-shadow: #181c24;
+    --md-sys-color-shadow: var(--nord-0);
     --md-sys-color-scrim: #181c24;
     --md-sys-color-inverse-surface: var(--nord-0);
     --md-sys-color-inverse-on-surface: var(--nord-6);
@@ -218,8 +454,18 @@
     --md-sys-elevation-level1:
       0 1px 2px rgb(46 52 64 / 0.06), 0 1px 3px 1px rgb(46 52 64 / 0.04);
     --md-sys-elevation-level2:
-      0 12px 28px -8px rgb(46 52 64 / 0.14), 0 2px 8px -2px rgb(46 52 64 / 0.06);
-    --md-sys-elevation-level3: var(--md-sys-elevation-level2);
+      0 6px 16px -4px rgb(46 52 64 / 0.12), 0 2px 6px -1px rgb(46 52 64 / 0.06);
+    --md-sys-elevation-level3:
+      0 12px 28px -6px rgb(46 52 64 / 0.16),
+      0 4px 10px -2px rgb(46 52 64 / 0.08);
+    --md-sys-elevation-level4:
+      0 16px 36px -6px rgb(46 52 64 / 0.2), 0 6px 14px -2px rgb(46 52 64 / 0.1);
+    --md-sys-elevation-level5:
+      0 22px 44px -8px rgb(46 52 64 / 0.24),
+      0 8px 18px -2px rgb(46 52 64 / 0.12);
+
+    --mark-bg: color-mix(in srgb, var(--nord-13) 44%, var(--nord-6) 56%);
+    --mark-border: color-mix(in srgb, var(--nord-13) 82%, var(--nord-12) 18%);
 
     --image-tone: saturate(0.82) contrast(0.95);
     --image-tone-hover: saturate(0.92) contrast(0.98);
@@ -227,6 +473,7 @@
       drop-shadow(0 2px 4px rgb(46 52 64 / 0.08));
     --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(46 52 64 / 0.18))
       drop-shadow(0 3px 6px rgb(46 52 64 / 0.11));
+    --lightbox-drop-shadow: drop-shadow(0 16px 36px rgb(10 14 22 / 0.45));
 
     --callout-note-color-light: var(--nord-10);
     --callout-abstract-color-light: var(--nord-10);
@@ -319,17 +566,30 @@
 
     --md-sys-elevation-level0: none;
     --md-sys-elevation-level1:
-      0 1px 3px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
+      0 1px 3px rgb(0 0 0 / 0.28), 0 1px 2px 1px rgb(0 0 0 / 0.2);
     --md-sys-elevation-level2:
-      0 16px 36px -8px rgb(0 0 0 / 0.48), 0 4px 12px -4px rgb(0 0 0 / 0.28);
-    --md-sys-elevation-level3: var(--md-sys-elevation-level2);
+      0 8px 20px -4px rgb(0 0 0 / 0.42), 0 3px 8px -2px rgb(0 0 0 / 0.26);
+    --md-sys-elevation-level3:
+      0 14px 32px -6px rgb(0 0 0 / 0.5), 0 5px 12px -2px rgb(0 0 0 / 0.3);
+    --md-sys-elevation-level4:
+      0 18px 40px -6px rgb(0 0 0 / 0.58), 0 6px 16px -2px rgb(0 0 0 / 0.34);
+    --md-sys-elevation-level5:
+      0 24px 50px -8px rgb(0 0 0 / 0.66), 0 8px 20px -2px rgb(0 0 0 / 0.38);
+
+    --m3e-menu-container-color: var(--md-sys-color-surface-container-high);
+    --m3e-rich-tooltip-container-color: var(
+      --md-sys-color-surface-container-high
+    );
+    --mark-bg: color-mix(in srgb, var(--nord-13) 26%, transparent);
+    --mark-border: color-mix(in srgb, var(--nord-13) 50%, transparent);
 
     --image-tone: brightness(0.87) saturate(0.8) contrast(0.96);
     --image-tone-hover: brightness(0.94) saturate(0.9) contrast(0.98);
-    --image-drop-shadow: drop-shadow(0 6px 16px rgb(15 18 24 / 0.3))
-      drop-shadow(0 2px 4px rgb(15 18 24 / 0.18));
-    --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(15 18 24 / 0.38))
-      drop-shadow(0 3px 6px rgb(15 18 24 / 0.22));
+    --image-drop-shadow: drop-shadow(0 6px 16px rgb(0 0 0 / 0.32))
+      drop-shadow(0 2px 4px rgb(0 0 0 / 0.2));
+    --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(0 0 0 / 0.4))
+      drop-shadow(0 3px 6px rgb(0 0 0 / 0.24));
+    --lightbox-drop-shadow: drop-shadow(0 18px 40px rgb(0 0 0 / 0.52));
 
     --callout-note-color-dark: var(--nord-8);
     --callout-abstract-color-dark: var(--nord-8);
@@ -374,8 +634,13 @@
     --muted-foreground: var(--md-sys-color-on-surface-variant);
     --border: var(--md-sys-color-outline-variant);
 
+    --shadow-color: var(--md-sys-color-shadow);
+    --elevation-0: var(--md-sys-elevation-level0);
     --elevation-1: var(--md-sys-elevation-level1);
     --elevation-2: var(--md-sys-elevation-level2);
+    --elevation-3: var(--md-sys-elevation-level3);
+    --elevation-4: var(--md-sys-elevation-level4);
+    --elevation-5: var(--md-sys-elevation-level5);
 
     --divider-line: color-mix(in srgb, var(--outline-variant) 90%, transparent);
     --header-line: var(--divider-line);
@@ -411,11 +676,136 @@
   --font-sans: var(--app-font-sans);
   --font-mono: var(--app-font-mono);
 
+  /* M3E typescale font utilities for Tailwind v4 */
+  --text-display-large: var(--md-sys-typescale-display-large-font-size);
+  --text-display-large--line-height: var(
+    --md-sys-typescale-display-large-line-height
+  );
+  --text-display-large--letter-spacing: var(
+    --md-sys-typescale-display-large-tracking
+  );
+
+  --text-display-medium: var(--md-sys-typescale-display-medium-font-size);
+  --text-display-medium--line-height: var(
+    --md-sys-typescale-display-medium-line-height
+  );
+  --text-display-medium--letter-spacing: var(
+    --md-sys-typescale-display-medium-tracking
+  );
+
+  --text-display-small: var(--md-sys-typescale-display-small-font-size);
+  --text-display-small--line-height: var(
+    --md-sys-typescale-display-small-line-height
+  );
+  --text-display-small--letter-spacing: var(
+    --md-sys-typescale-display-small-tracking
+  );
+
+  --text-headline-large: var(--md-sys-typescale-headline-large-font-size);
+  --text-headline-large--line-height: var(
+    --md-sys-typescale-headline-large-line-height
+  );
+  --text-headline-large--letter-spacing: var(
+    --md-sys-typescale-headline-large-tracking
+  );
+
+  --text-headline-medium: var(--md-sys-typescale-headline-medium-font-size);
+  --text-headline-medium--line-height: var(
+    --md-sys-typescale-headline-medium-line-height
+  );
+  --text-headline-medium--letter-spacing: var(
+    --md-sys-typescale-headline-medium-tracking
+  );
+
+  --text-headline-small: var(--md-sys-typescale-headline-small-font-size);
+  --text-headline-small--line-height: var(
+    --md-sys-typescale-headline-small-line-height
+  );
+  --text-headline-small--letter-spacing: var(
+    --md-sys-typescale-headline-small-tracking
+  );
+
+  --text-title-large: var(--md-sys-typescale-title-large-font-size);
+  --text-title-large--line-height: var(
+    --md-sys-typescale-title-large-line-height
+  );
+  --text-title-large--letter-spacing: var(
+    --md-sys-typescale-title-large-tracking
+  );
+
+  --text-title-medium: var(--md-sys-typescale-title-medium-font-size);
+  --text-title-medium--line-height: var(
+    --md-sys-typescale-title-medium-line-height
+  );
+  --text-title-medium--letter-spacing: var(
+    --md-sys-typescale-title-medium-tracking
+  );
+
+  --text-title-small: var(--md-sys-typescale-title-small-font-size);
+  --text-title-small--line-height: var(
+    --md-sys-typescale-title-small-line-height
+  );
+  --text-title-small--letter-spacing: var(
+    --md-sys-typescale-title-small-tracking
+  );
+
+  --text-body-large: var(--md-sys-typescale-body-large-font-size);
+  --text-body-large--line-height: var(
+    --md-sys-typescale-body-large-line-height
+  );
+  --text-body-large--letter-spacing: var(
+    --md-sys-typescale-body-large-tracking
+  );
+
+  --text-body-medium: var(--md-sys-typescale-body-medium-font-size);
+  --text-body-medium--line-height: var(
+    --md-sys-typescale-body-medium-line-height
+  );
+  --text-body-medium--letter-spacing: var(
+    --md-sys-typescale-body-medium-tracking
+  );
+
+  --text-body-small: var(--md-sys-typescale-body-small-font-size);
+  --text-body-small--line-height: var(
+    --md-sys-typescale-body-small-line-height
+  );
+  --text-body-small--letter-spacing: var(
+    --md-sys-typescale-body-small-tracking
+  );
+
+  --text-label-large: var(--md-sys-typescale-label-large-font-size);
+  --text-label-large--line-height: var(
+    --md-sys-typescale-label-large-line-height
+  );
+  --text-label-large--letter-spacing: var(
+    --md-sys-typescale-label-large-tracking
+  );
+
+  --text-label-medium: var(--md-sys-typescale-label-medium-font-size);
+  --text-label-medium--line-height: var(
+    --md-sys-typescale-label-medium-line-height
+  );
+  --text-label-medium--letter-spacing: var(
+    --md-sys-typescale-label-medium-tracking
+  );
+
+  --text-label-small: var(--md-sys-typescale-label-small-font-size);
+  --text-label-small--line-height: var(
+    --md-sys-typescale-label-small-line-height
+  );
+  --text-label-small--letter-spacing: var(
+    --md-sys-typescale-label-small-tracking
+  );
+
   /* MD3 Expressive canonical single-column body cap (840px). */
   --container-app: 52.5rem;
 
+  --shadow-elevation-0: var(--md-sys-elevation-level0);
   --shadow-elevation-1: var(--md-sys-elevation-level1);
   --shadow-elevation-2: var(--md-sys-elevation-level2);
+  --shadow-elevation-3: var(--md-sys-elevation-level3);
+  --shadow-elevation-4: var(--md-sys-elevation-level4);
+  --shadow-elevation-5: var(--md-sys-elevation-level5);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-drawer: cubic-bezier(0.2, 0.8, 0.2, 1);

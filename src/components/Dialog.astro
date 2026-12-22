@@ -7,10 +7,7 @@ const { class: className } = Astro.props;
 ---
 
 <div class:list={["m3-dialog not-prose my-6", className]}>
-  <m3e-card
-    variant="filled"
-    style="--m3e-card-shape: 28px; box-shadow: var(--md-sys-elevation-level1)"
-  >
+  <m3e-card variant="elevated" class="m3-card-panel">
     <ol class="m-0 flex list-none flex-col gap-2.5 p-3.5 sm:gap-3 sm:p-5">
       <slot />
     </ol>

@@ -46,8 +46,7 @@ const { href, title, artist, loop = false } = Astro.props;
     -webkit-box-decoration-break: clone;
     transition:
       background-color var(--duration-effects-fast) var(--spring-effects-fast),
-      color var(--duration-effects-fast) var(--spring-effects-fast),
-      border-radius var(--duration-shape) var(--ease-emphasized);
+      color var(--duration-effects-fast) var(--spring-effects-fast);
   }
 
   .music-link-icon {
@@ -72,7 +71,6 @@ const { href, title, artist, loop = false } = Astro.props;
   }
 
   .music-link:active {
-    border-radius: 0.35em;
     background-color: color-mix(
       in srgb,
       var(--accent) 18%,

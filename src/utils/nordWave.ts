@@ -319,6 +319,76 @@ function samplePulseWave(
   };
 }
 
+function evaluateSwatchPulses(
+  pulses: NordWavePulse[],
+  target: SwatchTargetInput,
+  fallbackColor: string
+) {
+  let waveY = 0;
+  let waveScale = 0;
+  let crestGlow = 0;
+  let dominantGlow = 0;
+  let dominantColor = fallbackColor;
+  let weightSum = 0;
+  let weightedStiff = 0;
+  let weightedDamp = 0;
+
+  for (const pulse of pulses) {
+    const dx = target.normX - pulse.gridX;
+    const dy = (target.normY - pulse.gridY) * 0.45;
+    const { crest, lift } = samplePulseWave(
+      Math.hypot(dx, dy),
+      pulse.age,
+      pulse.profile.swatchWaveSpeed,
+      1.15,
+      0.24
+    );
+    waveY += lift * pulse.profile.swatchLift * pulse.strength;
+    waveScale += crest * 0.085 * pulse.strength;
+    if (crest > dominantGlow) {
+      dominantGlow = crest;
+      dominantColor = pulse.colorHex;
+    }
+    crestGlow = Math.max(crestGlow, crest * 0.9);
+    const w = Math.max(0.05, crest);
+    weightedStiff += pulse.profile.springStiffness * w;
+    weightedDamp += pulse.profile.springDamping * w;
+    weightSum += w;
+  }
+
+  return {
+    waveY,
+    waveScale,
+    crestGlow,
+    dominantColor,
+    stiffness: weightSum > 0 ? weightedStiff / weightSum : 280,
+    damping: weightSum > 0 ? weightedDamp / weightSum : 17,
+  };
+}
+
+function integrateSwatchSpring(
+  sw: SwatchSpringState,
+  targetY: number,
+  targetScale: number,
+  stiffness: number,
+  damping: number,
+  dt: number
+): void {
+  // Sub-step spring integration for silky stability across refresh rates.
+  const substeps = dt > 0 ? Math.max(1, Math.ceil(dt / (1 / 120))) : 0;
+  const h = substeps > 0 ? dt / substeps : 0;
+  for (let s = 0; s < substeps; s++) {
+    sw.vy += (stiffness * (targetY - sw.y) - damping * sw.vy) * h;
+    sw.y += sw.vy * h;
+
+    sw.vScale +=
+      (stiffness * 1.15 * (targetScale - sw.scale) -
+        (damping + 2) * sw.vScale) *
+      h;
+    sw.scale += sw.vScale * h;
+  }
+}
+
 export function stepNordSimulation(
   state: NordSimulationState,
   targets: SwatchTargetInput[],
@@ -347,71 +417,21 @@ export function stepNordSimulation(
       pressed: false,
     };
 
-    let waveY = 0;
-    let waveScale = 0;
-    let crestGlow = 0;
-    let dominantGlow = 0;
-    let dominantColor = sw.crestColor;
-    let stiffness = 280;
-    let damping = 17;
-
-    if (state.pulses.length > 0) {
-      let weightSum = 0;
-      let weightedStiff = 0;
-      let weightedDamp = 0;
-
-      for (const pulse of state.pulses) {
-        const dx = target.normX - pulse.gridX;
-        const dy = (target.normY - pulse.gridY) * 0.45;
-        const dist = Math.hypot(dx, dy);
-        const { crest, lift } = samplePulseWave(
-          dist,
-          pulse.age,
-          pulse.profile.swatchWaveSpeed,
-          1.15,
-          0.24
-        );
-        waveY += lift * pulse.profile.swatchLift * pulse.strength;
-        waveScale += crest * 0.085 * pulse.strength;
-
-        if (crest > dominantGlow) {
-          dominantGlow = crest;
-          dominantColor = pulse.colorHex;
-        }
-        crestGlow = Math.max(crestGlow, crest * 0.9);
-        const w = Math.max(0.05, crest);
-        weightedStiff += pulse.profile.springStiffness * w;
-        weightedDamp += pulse.profile.springDamping * w;
-        weightSum += w;
-      }
-
-      if (weightSum > 0) {
-        stiffness = weightedStiff / weightSum;
-        damping = weightedDamp / weightSum;
-      }
-    }
-
+    const wave = evaluateSwatchPulses(state.pulses, target, sw.crestColor);
     const interactionY = target.pressed ? 1.5 : target.hovered ? -2.5 : 0;
     const interactionScale = target.pressed ? 0.92 : target.hovered ? 1.035 : 1;
-    const targetY = waveY + interactionY;
-    const targetScale = clamp(interactionScale + waveScale, 0.88, 1.14);
 
-    // Sub-step spring integration for silky stability across refresh rates.
-    const substeps = dt > 0 ? Math.max(1, Math.ceil(dt / (1 / 120))) : 0;
-    const h = substeps > 0 ? dt / substeps : 0;
-    for (let s = 0; s < substeps; s++) {
-      const accelY = stiffness * (targetY - sw.y) - damping * sw.vy;
-      sw.vy += accelY * h;
-      sw.y += sw.vy * h;
+    integrateSwatchSpring(
+      sw,
+      wave.waveY + interactionY,
+      clamp(interactionScale + wave.waveScale, 0.88, 1.14),
+      wave.stiffness,
+      wave.damping,
+      dt
+    );
 
-      const accelS =
-        stiffness * 1.15 * (targetScale - sw.scale) - (damping + 2) * sw.vScale;
-      sw.vScale += accelS * h;
-      sw.scale += sw.vScale * h;
-    }
-
-    sw.crestGlow = clamp(crestGlow, 0, 1);
-    sw.crestColor = dominantColor;
+    sw.crestGlow = clamp(wave.crestGlow, 0, 1);
+    sw.crestColor = wave.dominantColor;
 
     const settledHere =
       !target.hovered &&

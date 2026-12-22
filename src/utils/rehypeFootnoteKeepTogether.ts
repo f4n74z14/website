@@ -75,10 +75,30 @@ function getTextLength(node: HastNode): number {
   );
 }
 
-function extractTrailingUnit(node: HastNode): {
+type ExtractResult = {
   remain: HastNode | null;
   glued: HastNode[];
-} {
+};
+
+function splitInlineNode(node: HastNode): ExtractResult {
+  const children = node.children ?? [];
+  const lastIndex = children.length - 1;
+  const sub = extractTrailingUnit(children[lastIndex]);
+  if (sub.glued.length === 0) return { remain: node, glued: [] };
+
+  const remainChildren = children.slice(0, lastIndex);
+  if (sub.remain) remainChildren.push(sub.remain);
+  if (remainChildren.length === 0) return { remain: null, glued: [node] };
+
+  const clonedProps = { ...(node.properties ?? {}) };
+  delete clonedProps.id;
+  return {
+    remain: { ...node, children: remainChildren },
+    glued: [{ ...node, properties: clonedProps, children: sub.glued }],
+  };
+}
+
+function extractTrailingUnit(node: HastNode): ExtractResult {
   if (node.type === "text" && typeof node.value === "string") {
     const match = TRAILING_TOKEN_RE.exec(node.value);
     if (!match) return { remain: node, glued: [] };
@@ -91,39 +111,52 @@ function extractTrailingUnit(node: HastNode): {
     };
   }
 
-  if (node.type === "element" && node.children?.length) {
-    const tag = node.tagName ?? "";
+  if (node.type !== "element" || !node.children?.length) {
+    return { remain: node, glued: [] };
+  }
 
-    if (SPLITTABLE_INLINE_TAGS.has(tag)) {
-      const lastIndex = node.children.length - 1;
-      const sub = extractTrailingUnit(node.children[lastIndex]);
-      if (sub.glued.length === 0) return { remain: node, glued: [] };
+  const tag = node.tagName ?? "";
+  if (SPLITTABLE_INLINE_TAGS.has(tag)) return splitInlineNode(node);
 
-      const remainChildren = node.children.slice(0, lastIndex);
-      if (sub.remain) remainChildren.push(sub.remain);
-
-      if (remainChildren.length === 0) {
-        return { remain: null, glued: [node] };
-      }
-
-      const clonedProps = { ...(node.properties ?? {}) };
-      delete clonedProps.id;
-
-      return {
-        remain: { ...node, children: remainChildren },
-        glued: [{ ...node, properties: clonedProps, children: sub.glued }],
-      };
-    }
-
-    if (ATOMIC_INLINE_TAGS.has(tag)) {
-      const len = getTextLength(node);
-      if (len > 0 && len <= MAX_ATOMIC_GLUE_CHARS) {
-        return { remain: null, glued: [node] };
-      }
+  if (ATOMIC_INLINE_TAGS.has(tag)) {
+    const len = getTextLength(node);
+    if (len > 0 && len <= MAX_ATOMIC_GLUE_CHARS) {
+      return { remain: null, glued: [node] };
     }
   }
 
   return { remain: node, glued: [] };
+}
+
+function consumeTrailingPunct(
+  children: HastNode[],
+  index: number
+): { punctNode: HastNode | null; nextIndex: number } {
+  const node = children[index];
+  if (!node || node.type !== "text" || typeof node.value !== "string") {
+    return { punctNode: null, nextIndex: index };
+  }
+
+  const punctMatch = TRAILING_PUNCT_RE.exec(node.value);
+  if (!punctMatch) return { punctNode: null, nextIndex: index };
+
+  const punctNode: HastNode = { type: "text", value: punctMatch[0] };
+  const rest = node.value.slice(punctMatch[0].length);
+  if (rest) {
+    children[index] = { ...node, value: rest };
+    return { punctNode, nextIndex: index };
+  }
+  return { punctNode, nextIndex: index + 1 };
+}
+
+function popPrevGluedUnit(out: HastNode[]): HastNode[] {
+  if (out.length === 0) return [];
+  const extracted = extractTrailingUnit(out[out.length - 1]);
+  if (extracted.glued.length === 0) return [];
+
+  if (extracted.remain) out[out.length - 1] = extracted.remain;
+  else out.pop();
+  return extracted.glued;
 }
 
 function transformChildren(children: HastNode[]): HastNode[] {
@@ -144,39 +177,10 @@ function transformChildren(children: HastNode[]): HastNode[] {
       i += 1;
     }
 
-    let punctNode: HastNode | null = null;
-    if (
-      i < children.length &&
-      children[i].type === "text" &&
-      typeof children[i].value === "string"
-    ) {
-      const textVal = children[i].value ?? "";
-      const punctMatch = TRAILING_PUNCT_RE.exec(textVal);
-      if (punctMatch) {
-        punctNode = { type: "text", value: punctMatch[0] };
-        const rest = textVal.slice(punctMatch[0].length);
-        if (rest) {
-          children[i] = { ...children[i], value: rest };
-        } else {
-          i += 1;
-        }
-      }
-    }
+    const { punctNode, nextIndex } = consumeTrailingPunct(children, i);
+    i = nextIndex;
 
-    let glued: HastNode[] = [];
-    if (out.length > 0) {
-      const prev = out[out.length - 1];
-      const extracted = extractTrailingUnit(prev);
-      if (extracted.glued.length > 0) {
-        glued = extracted.glued;
-        if (extracted.remain) {
-          out[out.length - 1] = extracted.remain;
-        } else {
-          out.pop();
-        }
-      }
-    }
-
+    const glued = popPrevGluedUnit(out);
     if (glued.length === 0 && !punctNode) {
       out.push(...sups);
       continue;

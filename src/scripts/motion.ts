@@ -283,7 +283,7 @@ export function bindSwipeToDismiss(
 }
 
 // ---- Desktop Header FLIP Active Nav Indicator ----
-const desktopNavMedia = window.matchMedia("(min-width: 640px)");
+const desktopNavMedia = window.matchMedia("(min-width: 768px)");
 let prevNavRect: { x: number; y: number; w: number; h: number } | null = null;
 let navDriver: SpringDriver<"x" | "y" | "w" | "h" | "o"> | null = null;
 

@@ -4,6 +4,7 @@ import {
   SPRING_PRESETS,
   computeFlipDelta,
   isSpringSettled,
+  parseCssDurationMs,
   rubberBand,
   shouldDismissGesture,
   stepSpring,
@@ -57,4 +58,13 @@ test("computeFlipDelta computes center delta and scale safely", () => {
   );
   assert.equal(zero.sx, 1);
   assert.equal(zero.sy, 1);
+});
+
+test("parseCssDurationMs converts ms/s strings and falls back safely", () => {
+  assert.equal(parseCssDurationMs(" 350ms ", 200), 350);
+  assert.equal(parseCssDurationMs("0.22s", 200), 220);
+  assert.equal(parseCssDurationMs("0", 200), 0);
+  assert.equal(parseCssDurationMs("", 200), 200);
+  assert.equal(parseCssDurationMs("-50ms", 200), 200);
+  assert.equal(parseCssDurationMs("invalid", 200), 200);
 });

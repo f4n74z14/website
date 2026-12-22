@@ -40,6 +40,22 @@ Similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et d
   Plain right-aligned paragraph via `TextRight`, useful for signatures or short side notes.
 </TextRight>
 
+Inline semantics & wrapping: <kbd>Ctrl</kbd>+<kbd>K</kbd>, <mark>highlighted phrase</mark>, H<sub>2</sub>O, E = mc<sup>2</sup>, tabular figures <span class="tabular-nums">123456.78</span> vs `123456.78`, hyphenated word `anti-disestablishmentarianism-super-extra-long`, and raw URL https://example.com/documentation/very/long/path/without/spaces/for/wrap-check.
+
+### M3E Heading Component Matrix
+
+<div class="not-prose text-foreground my-6 space-y-2 rounded-2xl bg-surface-container-low p-5">
+  <m3e-heading variant="display" size="small">Display Small (standard)</m3e-heading>
+  <m3e-heading variant="headline" size="large" emphasized>Headline Large (emphasized)</m3e-heading>
+  <m3e-heading variant="headline" size="medium" emphasized>Headline Medium (emphasized)</m3e-heading>
+  <m3e-heading variant="headline" size="small" emphasized>Headline Small (emphasized)</m3e-heading>
+  <m3e-heading variant="title" size="large" emphasized>Title Large (emphasized)</m3e-heading>
+  <m3e-heading variant="title" size="medium" emphasized>Title Medium (emphasized)</m3e-heading>
+  <m3e-heading variant="title" size="small" emphasized>Title Small (emphasized)</m3e-heading>
+  <m3e-heading variant="label" size="large">Label Large (standard)</m3e-heading>
+  <m3e-heading variant="label" size="small" emphasized>Label Small (emphasized)</m3e-heading>
+</div>
+
 ## Lists, Blockquotes & Details
 
 Unordered nested list:
@@ -64,13 +80,18 @@ Ordered list passing double digits:
 10. Tenth item verifying double-digit marker alignment
 11. Eleventh item with a nested blockquote:
 
-> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante.
+    > Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante.
 
 Task list:
 
 - [x] Verify MD3 Expressive single-column measure
 - [x] Check borderless tonal surfaces in light and dark themes
 - [ ] Inspect horizontal scroll behavior on mobile viewports
+- [x] Task item with **bold**, `inlineCode()`, and a [section link](#tooltips--music-links)
+- [x] Multi-line task item designed to wrap across two or three lines so the checkbox and centered checkmark stay aligned with the first line of prose rather than drifting to the middle of the block
+- [x] Parent task with nested checklist:
+  - [x] Nested checked item
+  - [ ] Nested unchecked item
 
 Standard multi-paragraph blockquote:
 
@@ -126,6 +147,17 @@ Standard multi-paragraph blockquote:
 ## Tooltips & Music Links
 
 <Tooltip term="Start of line tooltip checking viewport edge clamping">Edge-start tooltip</Tooltip> sits right at the left edge, while this middle paragraph tests a <Tooltip term="A longer tooltip explanation that should wrap neatly within its maximum width without clipping off-screen or breaking layout flow">longer definition tooltip</Tooltip> and another <Tooltip term="Проверка кириллицы внутри всплывающей подсказки">Cyrillic tooltip</Tooltip>, finishing with a <Tooltip term="End of line edge tooltip">trailing tooltip</Tooltip>.
+
+Tooltip edge cases: punctuation-adjacent (<Tooltip term="No stray spacing before comma">API</Tooltip>, <Tooltip term="No stray spacing before period">DOM</Tooltip>.), back-to-back <Tooltip term="First adjacent tooltip">one</Tooltip> <Tooltip term="Second adjacent tooltip">two</Tooltip>, inside **<Tooltip term="Tooltip inside strong emphasis">bold text</Tooltip>**, *<Tooltip term="Tooltip inside italic emphasis">italic text</Tooltip>*, and special characters: <Tooltip term='Escaped chars: <T> & "quotes"'>generics</Tooltip>.
+
+- List item containing a <Tooltip term="Tap or hover inside an unordered list item">list tooltip</Tooltip> on mobile and desktop.
+
+> Blockquote containing a <Tooltip term="Tooltip anchored inside a tonal blockquote">quoted tooltip</Tooltip> near a [link](#typography--prose).
+
+<details>
+  <summary>Collapsible details with tooltip</summary>
+  <p>Revealed <Tooltip term="Tooltip inside a collapsed details block">hidden tooltip</Tooltip> verifying dynamic positioning after open.</p>
+</details>
 
 Standalone left-aligned music link with loop enabled:
 
@@ -307,6 +339,16 @@ Plain text snippet without a language attribute.
 Second line verifying header spacing and copy button alignment.
 ```
 
+Code block with blank lines and Cyrillic/emoji content:
+
+```text
+First line
+
+Middle line after blank line (проверка)
+
+Final line
+```
+
 ## Tables
 
 Plain Markdown table (auto-wrapped by `rehypeTableWrapper`) with mixed alignment:
@@ -361,6 +403,14 @@ Wide Markdown table forcing horizontal scroll:
 | 4 | Four | 1.00 | Works cleanly in light and dark themes |
 
 </ResponsiveTable>
+
+Empty/dash cell and long identifier table edge case:
+
+| Key | Value |
+| :--- | ---: |
+| Empty cell | |
+| Dash | — |
+| Long | Unbroken_identifier_inside_table_cell_1234567890 |
 
 ## Footnotes
 

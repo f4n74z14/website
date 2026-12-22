@@ -105,123 +105,112 @@ function readIsDark(): boolean {
   return document.documentElement.getAttribute("data-theme") === "dark";
 }
 
-function createParticle(season: SeasonId, initial: boolean): Particle {
-  const palette = SEASON_CONFIG[season];
-  const rising = season === "valentine" || season === "halloween";
-  const baseY = initial
-    ? rand(0, height)
-    : rising
-      ? height + rand(12, 48)
-      : -rand(12, 48);
+type ParticleBuilder = (baseY: number, colorCount: number) => Particle;
 
-  if (season === "new-year") {
-    return {
-      x: rand(0, width),
-      y: baseY,
-      vx: rand(-6, 6),
-      vy: rand(16, 40),
+function makeParticle(
+  baseY: number,
+  colorCount: number,
+  overrides: Partial<Particle>
+): Particle {
+  return {
+    x: rand(0, width),
+    y: baseY,
+    vx: rand(-6, 6),
+    vy: rand(16, 40),
+    size: rand(2, 6),
+    rotation: rand(0, Math.PI * 2),
+    spin: rand(-0.6, 0.6),
+    swayPhase: rand(0, Math.PI * 2),
+    swaySpeed: rand(0.7, 1.5),
+    swayAmp: rand(8, 22),
+    alpha: rand(0.24, 0.58),
+    colorIndex: Math.floor(rand(0, colorCount)),
+    variant: 0,
+    ...overrides,
+  };
+}
+
+const PARTICLE_BUILDERS: Record<SeasonId, ParticleBuilder> = {
+  "new-year": (baseY, count) =>
+    makeParticle(baseY, count, {
       size: rand(2, 6.2),
-      rotation: rand(0, Math.PI * 2),
-      spin: rand(-0.6, 0.6),
-      swayPhase: rand(0, Math.PI * 2),
-      swaySpeed: rand(0.7, 1.5),
-      swayAmp: rand(8, 22),
       alpha: rand(0.28, 0.72),
-      colorIndex: Math.floor(rand(0, palette.light.length)),
       variant: Math.random() < 0.28 ? 1 : 0,
-    };
-  }
-
-  if (season === "valentine") {
-    return {
-      x: rand(0, width),
-      y: baseY,
+    }),
+  valentine: (baseY, count) =>
+    makeParticle(baseY, count, {
       vx: rand(-4, 4),
       vy: -rand(12, 26),
       size: rand(4, 9),
       rotation: rand(-0.35, 0.35),
       spin: rand(-0.25, 0.25),
-      swayPhase: rand(0, Math.PI * 2),
       swaySpeed: rand(0.8, 1.4),
       swayAmp: rand(8, 20),
       alpha: rand(0.18, 0.42),
-      colorIndex: Math.floor(rand(0, palette.light.length)),
       variant: Math.random() < 0.55 ? 1 : 0,
-    };
-  }
-
-  if (season === "spring") {
-    return {
-      x: rand(0, width),
-      y: baseY,
+    }),
+  spring: (baseY, count) =>
+    makeParticle(baseY, count, {
       vx: rand(6, 18),
       vy: rand(16, 32),
       size: rand(4.5, 8.5),
-      rotation: rand(0, Math.PI * 2),
       spin: rand(-0.9, 0.9),
-      swayPhase: rand(0, Math.PI * 2),
       swaySpeed: rand(1, 1.8),
       swayAmp: rand(12, 26),
       alpha: rand(0.24, 0.52),
-      colorIndex: Math.floor(rand(0, palette.light.length)),
-      variant: 0,
-    };
-  }
-
-  if (season === "easter") {
+    }),
+  easter: (baseY, count) => {
     const isEgg = Math.random() < 0.38;
-    return {
-      x: rand(0, width),
-      y: baseY,
+    return makeParticle(baseY, count, {
       vx: rand(-5, 9),
       vy: isEgg ? rand(11, 20) : rand(16, 30),
       size: isEgg ? rand(6, 9.5) : rand(4, 7.5),
       rotation: isEgg ? rand(-0.25, 0.25) : rand(0, Math.PI * 2),
       spin: isEgg ? rand(-0.3, 0.3) : rand(-0.9, 0.9),
-      swayPhase: rand(0, Math.PI * 2),
       swaySpeed: rand(0.7, 1.3),
-      swayAmp: rand(10, 22),
       alpha: isEgg ? rand(0.28, 0.5) : rand(0.22, 0.46),
-      colorIndex: Math.floor(rand(0, palette.light.length)),
       variant: isEgg ? 1 : 0,
-    };
-  }
-
-  if (season === "halloween") {
+    });
+  },
+  halloween: (baseY, count) => {
     const isBat = Math.random() < 0.2;
-    return {
-      x: rand(0, width),
+    return makeParticle(baseY, count, {
       y: isBat ? rand(24, Math.min(220, height * 0.34)) : baseY,
       vx: isBat ? rand(14, 28) * (Math.random() < 0.5 ? 1 : -1) : rand(-6, 6),
       vy: isBat ? rand(-4, 4) : -rand(14, 32),
       size: isBat ? rand(9, 13) : rand(2, 4.5),
       rotation: 0,
       spin: 0,
-      swayPhase: rand(0, Math.PI * 2),
       swaySpeed: isBat ? rand(3.2, 4.5) : rand(0.9, 1.8),
       swayAmp: isBat ? rand(6, 12) : rand(8, 18),
       alpha: isBat ? rand(0.18, 0.32) : rand(0.24, 0.58),
       colorIndex: isBat ? 2 : Math.floor(rand(0, 2)),
       variant: isBat ? 1 : 0,
-    };
-  }
+    });
+  },
+  spark: (baseY, count) => {
+    const isStar = Math.random() < 0.34;
+    return makeParticle(baseY, count, {
+      vx: rand(-10, 10),
+      vy: isStar ? rand(10, 22) : rand(22, 46),
+      size: isStar ? rand(4, 7.5) : rand(4.5, 8.5),
+      spin: rand(-2.2, 2.2),
+      swaySpeed: rand(1.1, 2.2),
+      swayAmp: rand(10, 24),
+      alpha: isStar ? rand(0.32, 0.72) : rand(0.3, 0.62),
+      variant: isStar ? 1 : 0,
+    });
+  },
+};
 
-  const isStar = Math.random() < 0.34;
-  return {
-    x: rand(0, width),
-    y: baseY,
-    vx: rand(-10, 10),
-    vy: isStar ? rand(10, 22) : rand(22, 46),
-    size: isStar ? rand(4, 7.5) : rand(4.5, 8.5),
-    rotation: rand(0, Math.PI * 2),
-    spin: rand(-2.2, 2.2),
-    swayPhase: rand(0, Math.PI * 2),
-    swaySpeed: rand(1.1, 2.2),
-    swayAmp: rand(10, 24),
-    alpha: isStar ? rand(0.32, 0.72) : rand(0.3, 0.62),
-    colorIndex: Math.floor(rand(0, palette.light.length)),
-    variant: isStar ? 1 : 0,
-  };
+function createParticle(season: SeasonId, initial: boolean): Particle {
+  const rising = season === "valentine" || season === "halloween";
+  const baseY = initial
+    ? rand(0, height)
+    : rising
+      ? height + rand(12, 48)
+      : -rand(12, 48);
+  return PARTICLE_BUILDERS[season](baseY, SEASON_CONFIG[season].light.length);
 }
 
 function drawSnowflake(c: CanvasRenderingContext2D, r: number): void {
@@ -302,6 +291,51 @@ function drawSparkle(c: CanvasRenderingContext2D, r: number): void {
   c.fill();
 }
 
+function drawDot(c: CanvasRenderingContext2D, r: number): void {
+  c.beginPath();
+  c.arc(0, 0, r, 0, Math.PI * 2);
+  c.fill();
+}
+
+type ParticleDrawer = (
+  c: CanvasRenderingContext2D,
+  p: Particle,
+  eggBand: string
+) => void;
+
+const PARTICLE_DRAWERS: Record<SeasonId, ParticleDrawer> = {
+  "new-year": (c, p) => {
+    if (p.variant === 1) drawSnowflake(c, p.size);
+    else drawDot(c, p.size * 0.45);
+  },
+  valentine: (c, p) => {
+    if (p.variant === 1) drawHeart(c, p.size);
+    else drawDot(c, p.size * 0.42);
+  },
+  spring: (c, p) => drawPetal(c, p.size * 0.65),
+  easter: (c, p, eggBand) => {
+    if (p.variant === 1) drawEgg(c, p.size, eggBand);
+    else drawPetal(c, p.size * 0.6);
+  },
+  halloween: (c, p) => {
+    if (p.variant === 1) drawBat(c, p.size, p.swayPhase);
+    else drawDot(c, p.size * 0.55);
+  },
+  spark: (c, p) => {
+    if (p.variant === 1) {
+      drawSparkle(c, p.size);
+      return;
+    }
+    const tumble = Math.max(0.28, Math.abs(Math.cos(p.swayPhase * 1.6)));
+    c.fillRect(
+      -p.size * 0.55,
+      -p.size * 0.24 * tumble,
+      p.size * 1.1,
+      p.size * 0.48 * tumble
+    );
+  },
+};
+
 function renderFrame(): void {
   if (!ctx || !activeSeason) return;
   const c = ctx;
@@ -311,6 +345,7 @@ function renderFrame(): void {
   const eggBand = isDark
     ? "rgba(46, 52, 64, 0.35)"
     : "rgba(236, 239, 244, 0.55)";
+  const drawParticle = PARTICLE_DRAWERS[activeSeason];
 
   c.clearRect(0, 0, width, height);
 
@@ -326,53 +361,7 @@ function renderFrame(): void {
     c.globalAlpha = rawAlpha * PARTICLE_ALPHA_SCALE;
     c.fillStyle = color;
     c.strokeStyle = color;
-
-    if (activeSeason === "new-year") {
-      if (p.variant === 1) {
-        drawSnowflake(c, p.size);
-      } else {
-        c.beginPath();
-        c.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
-        c.fill();
-      }
-    } else if (activeSeason === "valentine") {
-      if (p.variant === 1) {
-        drawHeart(c, p.size);
-      } else {
-        c.beginPath();
-        c.arc(0, 0, p.size * 0.42, 0, Math.PI * 2);
-        c.fill();
-      }
-    } else if (activeSeason === "spring") {
-      drawPetal(c, p.size * 0.65);
-    } else if (activeSeason === "easter") {
-      if (p.variant === 1) {
-        drawEgg(c, p.size, eggBand);
-      } else {
-        drawPetal(c, p.size * 0.6);
-      }
-    } else if (activeSeason === "halloween") {
-      if (p.variant === 1) {
-        drawBat(c, p.size, p.swayPhase);
-      } else {
-        c.beginPath();
-        c.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
-        c.fill();
-      }
-    } else {
-      if (p.variant === 1) {
-        drawSparkle(c, p.size);
-      } else {
-        const tumble = Math.max(0.28, Math.abs(Math.cos(p.swayPhase * 1.6)));
-        c.fillRect(
-          -p.size * 0.55,
-          -p.size * 0.24 * tumble,
-          p.size * 1.1,
-          p.size * 0.48 * tumble
-        );
-      }
-    }
-
+    drawParticle(c, p, eggBand);
     c.restore();
   }
 }

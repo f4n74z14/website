@@ -1,20 +1,10 @@
 /**
- * CustomShiki transformer that adds file name labels to code blocks.
+ * Custom Shiki transformer that adds file name labels to code blocks.
  *
- * This transformer looks for the `file="filename"` meta attribute in code blocks
- * and creates a styled label showing the filename. It supports two different
- * styling options and can optionally hide the green dot indicator.
- *
- * @param {Object} options - Configuration options for the transformer
- * @param {string} [options.style="v2"] - The styling variant to use
- *   - `"v1"`: Tab-style with rounded top corners, positioned at top-left
- *   - `"v2"`: Badge-style with border, positioned at top-left with offset
- * @param {boolean} [options.hideDot=false] - Whether to hide the green dot indicator
+ * Looks for the `file="filename"` meta attribute in code blocks and creates
+ * a styled badge showing the filename.
  */
-export const transformerFileName = ({
-  style = "v2",
-  hideDot = false,
-} = {}) => ({
+export const transformerFileName = () => ({
   pre(node) {
     const raw = this.options.meta?.__raw?.split(" ");
 

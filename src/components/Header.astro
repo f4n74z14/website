@@ -42,28 +42,28 @@ const navItems = [
 <a
   id="skip-to-content"
   href="#main-content"
-  class="bg-primary-container text-on-primary-container fixed inset-s-6 -top-full z-70 rounded-full px-4 py-2 text-sm font-semibold shadow-elevation-2 transition-all focus:top-4 motion-reduce:transition-none"
+  class="bg-primary-container text-on-primary-container shadow-elevation-3 fixed inset-s-6 -top-full z-70 rounded-full px-4 py-2 text-sm font-semibold transition-all focus:top-4 motion-reduce:transition-none"
 >
   {t.a11y.skipToContent}
 </a>
 
 <header
   data-site-header
-  class="app-layout relative z-30 flex items-center justify-between"
+  class="app-layout relative z-50 flex items-center justify-between"
 >
-  <div class="relative flex w-full items-center justify-between gap-4 py-3 sm:py-4">
+  <div class="relative flex w-full items-center justify-between gap-4 py-3 md:py-4">
     <a
       href={getRelativeLocaleUrl(locale, "")}
       data-site-brand
       data-limit-message={t.a11y.limitReached}
-      class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-[color,transform] duration-(--duration-spatial-fast) ease-spring-fast active:scale-[0.97] active:duration-100 active:ease-out-expo motion-reduce:transition-none motion-reduce:active:scale-100 sm:shrink-0 sm:px-2"
+      class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-[color,transform] duration-(--duration-spatial-fast) ease-spring-fast active:scale-[0.97] active:duration-100 active:ease-out-expo motion-reduce:transition-none motion-reduce:active:scale-100 md:shrink-0 md:px-2"
     >
       {t.site.title}
     </a>
     <nav
       id="nav-menu"
       aria-label={t.a11y.mainNav}
-      class="flex items-center justify-end sm:relative sm:ms-2 sm:flex-1"
+      class="flex items-center justify-end md:relative md:ms-2 md:flex-1"
     >
       <m3e-icon-button
         id="menu-btn"
@@ -92,7 +92,7 @@ const navItems = [
       <ul
         id="menu-items"
         data-open="false"
-        class="mobile-menu-sheet bg-surface-container-low border-outline-variant/50 grid w-64 grid-cols-6 gap-1 rounded-[28px] border p-2.5 shadow-elevation-2 sm:flex sm:w-auto sm:items-center sm:gap-1 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
+        class="mobile-menu-sheet m3-floating-sheet grid w-64 grid-cols-6 gap-1 p-2.5 md:flex md:w-auto md:items-center md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none"
       >
         {navItems.map(item => (
           <li class="col-span-6">
@@ -101,20 +101,20 @@ const navItems = [
               size="small"
               href={getRelativeLocaleUrl(locale, item.slug)}
               aria-current={isActive(item.path) ? "page" : undefined}
-              class="nav-pill-btn w-full sm:w-auto"
+              class="nav-pill-btn w-full md:w-auto"
             >
               {item.label}
             </m3e-button>
           </li>
         ))}
         {features.showArchives && (
-          <li class="col-span-6 sm:ms-1">
+          <li class="col-span-6 md:ms-1">
             <m3e-button
               variant={isActive("/archives") ? "tonal" : "text"}
               size="small"
               href={getRelativeLocaleUrl(locale, "archives")}
               aria-current={isActive("/archives") ? "page" : undefined}
-              class="nav-pill-btn w-full sm:hidden"
+              class="nav-pill-btn w-full md:hidden"
             >
               {t.nav.archives}
             </m3e-button>
@@ -123,7 +123,7 @@ const navItems = [
               size="small"
               href={getRelativeLocaleUrl(locale, "archives")}
               aria-current={isActive("/archives") ? "page" : undefined}
-              class="header-icon-btn focus-outline hidden sm:inline-flex"
+              class="header-icon-btn focus-outline hidden md:inline-flex"
               title={t.nav.archives}
               aria-label={t.nav.archives}
             >
@@ -131,11 +131,11 @@ const navItems = [
             </m3e-icon-button>
           </li>
         )}
-        <li aria-hidden="true" class="col-span-6 my-1 sm:hidden">
+        <li aria-hidden="true" class="col-span-6 my-1 md:hidden">
           <m3e-divider class="divider-fade"></m3e-divider>
         </li>
         {features.search !== false && (
-          <li class="col-span-2 flex items-center justify-center sm:col-span-1">
+          <li class="col-span-2 flex items-center justify-center md:col-span-1">
             <m3e-icon-button
               variant={isActive("/search") ? "tonal" : "standard"}
               size="small"
@@ -150,7 +150,7 @@ const navItems = [
           </li>
         )}
         {features.lightAndDarkMode && (
-          <li class="col-span-2 flex items-center justify-center sm:col-span-1">
+          <li class="col-span-2 flex items-center justify-center md:col-span-1">
             <m3e-icon-button
               id="theme-btn"
               variant="standard"
@@ -175,8 +175,8 @@ const navItems = [
             </m3e-icon-button>
           </li>
         )}
-        <li class="col-span-2 flex items-center justify-center sm:col-span-1">
-          <div class="lang-switcher static sm:relative">
+        <li class="col-span-2 flex items-center justify-center md:col-span-1">
+          <div class="lang-switcher static md:relative">
             <m3e-button
               id="lang-btn"
               variant="text"
@@ -301,7 +301,7 @@ const navItems = [
   .nav-flip-indicator {
     display: none;
   }
-  @media (min-width: 640px) {
+  @media (min-width: 768px) {
     .menu-btn {
       display: none;
     }
@@ -372,13 +372,13 @@ const navItems = [
     --m3e-text-button-hover-label-text-color: var(--md-sys-color-on-surface);
     --m3e-text-button-hover-icon-color: var(--md-sys-color-on-surface);
     --m3e-text-button-hover-state-layer-color: var(--md-sys-color-on-surface);
-    border-radius: 22px;
+    border-radius: var(--md-sys-shape-corner-full);
     transition:
       background-color var(--duration-effects-default)
         var(--spring-effects-default),
       color var(--duration-effects-default) var(--spring-effects-default);
   }
-  @media (min-width: 640px) {
+  @media (min-width: 768px) {
     .lang-btn {
       --m3e-button-small-container-height: 36px;
       --m3e-button-small-leading-space: 12px;
@@ -387,7 +387,6 @@ const navItems = [
       --m3e-button-small-icon-size: 16px;
       --m3e-button-small-shape-round: 18px;
       --m3e-button-small-shape-pressed-morph: 18px;
-      border-radius: 18px;
     }
   }
   .menu-toggle-icon {
@@ -414,38 +413,38 @@ const navItems = [
   }
 
   /* Float mobile menu below the toggle so opening never stretches the navbar or shifts content. */
-  @media (max-width: 639px) {
+  @media (max-width: 767px) {
     .mobile-menu-sheet {
       position: absolute;
       inset-block-start: calc(100% + 0.5rem);
       inset-inline-end: 0;
       z-index: 50;
-      background-color: var(--surface-container-low);
-      transform-origin: top right;
+      --sheet-origin: top right;
+      --sheet-offset-y: -12px;
+      --sheet-closed-scale: 0.88;
+      transform-origin: var(--sheet-origin);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transform: translateY(-8px) scale(0.95);
+      transform: translate3d(0, var(--sheet-offset-y), 0)
+        scale(var(--sheet-closed-scale));
       transition:
         opacity var(--duration-effects-fast) var(--ease-emphasized-accel),
-        transform 220ms var(--ease-emphasized-accel),
-        visibility 0s linear 220ms;
-    }
-    html[data-theme="dark"] .mobile-menu-sheet {
-      background-color: var(--surface-container);
+        transform var(--duration-sheet-close) var(--spring-sheet-close),
+        visibility 0s linear var(--duration-sheet-close);
     }
     .mobile-menu-sheet[data-open="true"] {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      transform: translateY(0) scale(1);
+      transform: translate3d(0, 0, 0) scale(1);
       transition:
         opacity var(--duration-effects-default) var(--spring-effects-default),
-        transform var(--duration-spatial-default) var(--spring-spatial-default),
+        transform var(--duration-sheet-open) var(--spring-sheet-open),
         visibility 0s;
     }
     [dir="rtl"] .mobile-menu-sheet {
-      transform-origin: top left;
+      --sheet-origin: top left;
     }
   }
 
@@ -494,6 +493,9 @@ const navItems = [
     );
     --m3e-menu-item-selected-color: var(--md-sys-color-on-primary-container);
     --m3e-menu-item-label-text-font-size: 0.875rem;
+    --m3e-focus-ring-color: var(--md-sys-color-primary);
+    --m3e-focus-ring-thickness: 2px;
+    --md-sys-motion-duration-short-2: var(--duration-sheet-close);
   }
 
   @media (prefers-reduced-motion: reduce) {

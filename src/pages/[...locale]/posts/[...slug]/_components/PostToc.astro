@@ -53,6 +53,12 @@ const { t } = getI18n(Astro.currentLocale);
       color 160ms var(--ease-out-expo),
       border-radius var(--duration-shape) var(--ease-emphasized);
   }
+  :is(.toc-side, .toc-popover) nav a > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
   :is(.toc-side, .toc-popover) ol ol a {
     font-size: 0.8125rem;
     line-height: 1.48;
@@ -84,9 +90,10 @@ const { t } = getI18n(Astro.currentLocale);
     flex-shrink: 0;
     padding-inline: 0.625rem;
     padding-block-end: 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-size: var(--md-sys-typescale-label-small-font-size);
+    font-weight: var(--md-sys-typescale-emphasized-label-small-font-weight);
+    line-height: var(--md-sys-typescale-label-small-line-height);
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--muted-foreground);
   }
@@ -133,6 +140,7 @@ const { t } = getI18n(Astro.currentLocale);
     padding: 1rem 0.875rem;
     border-radius: var(--md-sys-shape-corner-extra-large, 1.5rem);
     background-color: var(--md-sys-color-surface-container-low);
+    box-shadow: var(--md-sys-elevation-level1);
     font-size: 0.875rem;
     line-height: 1.45;
   }

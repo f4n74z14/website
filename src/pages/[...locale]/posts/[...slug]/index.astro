@@ -149,7 +149,7 @@ const clientStrings = getPostClientStrings(t);
     class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
     data-pagefind-body
   >
-    <h1 class="text-foreground inline-block text-[clamp(1.75rem,1.35rem+1.6vw,2.4rem)] leading-[1.18] font-extrabold tracking-[-0.02em] text-balance wrap-break-word max-w-full">
+    <h1 class="text-foreground text-headline-large sm:text-display-small inline-block font-extrabold tracking-tight text-balance wrap-break-word max-w-full">
       {title}
     </h1>
 
@@ -184,7 +184,7 @@ const clientStrings = getPostClientStrings(t);
 
     <div class="sm:my-8 sm:flex sm:items-start sm:justify-between sm:gap-8">
       <div class="mt-4 mb-8 flex flex-wrap items-center justify-between gap-4 sm:my-0">
-        <m3e-chip-set style="--m3e-chip-set-spacing: 0.625rem">
+        <m3e-chip-set class="m3-chip-set-compact">
           {tags.map(tag => (
             <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />
           ))}

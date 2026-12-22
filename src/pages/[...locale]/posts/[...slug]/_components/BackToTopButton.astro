@@ -37,14 +37,19 @@ const withToc = items.length > 0;
 </div>
 
 {withToc && (
-  <div id="toc-popover" class="toc-popover" popover data-pagefind-ignore>
+  <div
+    id="toc-popover"
+    class="toc-popover m3-floating-sheet"
+    popover
+    data-pagefind-ignore
+  >
     <TocNav {items} labelId="toc-popover-label" />
   </div>
 )}
 
 <style is:global>
   :root {
-    --post-fab-bottom: 2rem;
+    --post-fab-bottom: calc(1.5rem + env(safe-area-inset-bottom));
   }
 
   /* Player is open: move FAB above it. */
@@ -56,7 +61,7 @@ const withToc = items.length > 0;
     position: fixed;
     inset-block-end: var(--post-fab-bottom);
     inset-inline-end: 1rem;
-    z-index: 50;
+    z-index: 40;
     opacity: 0;
     translate: 0 2.5rem;
     visibility: hidden;
@@ -64,7 +69,8 @@ const withToc = items.length > 0;
       opacity var(--duration-effects-default) var(--spring-effects-default),
       translate var(--duration-spatial-default) var(--spring-spatial-default),
       transform var(--duration-spatial-default) var(--spring-spatial-default),
-      inset-block-end var(--duration-spatial-default) var(--ease-drawer),
+      inset-block-end var(--duration-spatial-default)
+        var(--spring-spatial-default),
       visibility var(--duration-effects-default) linear;
   }
   .post-fab[data-visible] {
@@ -94,9 +100,6 @@ const withToc = items.length > 0;
     );
     --m3e-primary-container-fab-pressed-state-layer-color: var(
       --md-sys-color-on-primary-container
-    );
-    --m3e-primary-container-fab-container-elevation: var(
-      --md-sys-elevation-level2
     );
   }
   /* Circular progress ring hugs the 28px-radius FAB without corner mismatch. */
@@ -169,42 +172,42 @@ const withToc = items.length > 0;
     inset-inline-end: 1rem;
     margin: 0;
     width: min(20rem, calc(100vw - 2rem));
-    max-height: min(60dvh, 28rem);
+    max-height: min(calc(100dvh - var(--post-fab-bottom) - 6rem), 28rem);
     flex-direction: column;
     padding: 0;
-    border: 1px solid
-      color-mix(in srgb, var(--outline-variant) 60%, transparent);
-    border-radius: 24px;
-    background: var(--surface-container-high);
     color: var(--color-foreground);
     font-size: 0.9rem;
-    box-shadow: var(--elevation-2);
+    --sheet-origin: bottom right;
+    --sheet-offset-y: 12px;
+    --sheet-closed-scale: 0.88;
     opacity: 0;
-    transform: translateY(10px) scale(0.94);
-    transform-origin: bottom right;
+    transform: translate3d(0, var(--sheet-offset-y), 0)
+      scale(var(--sheet-closed-scale));
+    transform-origin: var(--sheet-origin);
     transition:
       opacity var(--duration-effects-fast) var(--ease-emphasized-accel),
-      transform var(--duration-effects-default) var(--ease-emphasized-accel),
-      display var(--duration-spatial-fast) allow-discrete,
-      overlay var(--duration-spatial-fast) allow-discrete;
+      transform var(--duration-sheet-close) var(--spring-sheet-close),
+      display var(--duration-sheet-close) allow-discrete,
+      overlay var(--duration-sheet-close) allow-discrete;
   }
   .toc-popover:popover-open {
     display: flex;
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
     transition:
       opacity var(--duration-effects-default) var(--spring-effects-default),
-      transform var(--duration-spatial-default) var(--spring-spatial-default),
-      display var(--duration-spatial-fast) allow-discrete,
-      overlay var(--duration-spatial-fast) allow-discrete;
+      transform var(--duration-sheet-open) var(--spring-sheet-open),
+      display var(--duration-sheet-close) allow-discrete,
+      overlay var(--duration-sheet-close) allow-discrete;
   }
   html[dir="rtl"] .toc-popover {
-    transform-origin: bottom left;
+    --sheet-origin: bottom left;
   }
   @starting-style {
     .toc-popover:popover-open {
       opacity: 0;
-      transform: translateY(10px) scale(0.94);
+      transform: translate3d(0, var(--sheet-offset-y), 0)
+        scale(var(--sheet-closed-scale));
     }
   }
   .toc-popover nav {
@@ -235,9 +238,6 @@ const withToc = items.length > 0;
     }
     .post-fab {
       translate: none;
-    }
-    .toc-popover:popover-open {
-      border-radius: 24px;
     }
     .post-fab[data-visible]:has(.post-fab-btn:hover),
     .post-fab[data-visible]:has(.post-fab-btn:active) {

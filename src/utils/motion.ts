@@ -104,3 +104,16 @@ export function computeFlipDelta(first: RectLike, last: RectLike): FlipDelta {
     sy: last.height > 0 ? first.height / last.height : 1,
   };
 }
+
+export function parseCssDurationMs(
+  raw: string | null | undefined,
+  fallbackMs: number
+): number {
+  const trimmed = raw?.trim();
+  if (!trimmed) return fallbackMs;
+  const match = /^(-?\d+(?:\.\d+)?|\.\d+)\s*(ms|s)?$/i.exec(trimmed);
+  if (!match) return fallbackMs;
+  const value = Number.parseFloat(match[1]);
+  if (!Number.isFinite(value) || value < 0) return fallbackMs;
+  return match[2]?.toLowerCase() === "s" ? value * 1000 : value;
+}

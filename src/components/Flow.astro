@@ -15,10 +15,7 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
   data-cycle={cycleLabel ? "true" : undefined}
   class:list={["m3-flow not-prose my-6", className]}
 >
-  <m3e-card
-    variant="filled"
-    style="--m3e-card-shape: 28px; box-shadow: var(--md-sys-elevation-level1)"
-  >
+  <m3e-card variant="elevated" class="m3-card-panel">
     <div class="p-4 sm:p-6">
       {title && (
         <figcaption class="text-muted-foreground mb-3.5 px-1 text-xs font-semibold tracking-wide">
@@ -232,7 +229,6 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
     font-variant-numeric: tabular-nums;
     user-select: none;
     transition:
-      border-radius var(--duration-shape) var(--ease-emphasized),
       transform var(--duration-spatial-fast) var(--spring-spatial-fast),
       box-shadow var(--duration-effects-fast) var(--spring-effects-fast);
   }
@@ -292,7 +288,7 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
 
   .m3-flow-card {
     min-width: 0;
-    border-radius: 20px;
+    border-radius: var(--md-sys-shape-corner-large-increased);
     background-color: var(--flow-card-bg);
     color: var(--foreground);
     padding: 0.75rem 1rem;
@@ -418,7 +414,7 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
 
   .m3-flow-cycle-label {
     min-width: 0;
-    border-radius: 16px;
+    border-radius: var(--md-sys-shape-corner-large);
     background-color: var(--surface-container);
     color: var(--muted-foreground);
     padding: 0.5rem 1rem;
@@ -458,7 +454,6 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .m3-flow-step:hover .m3-flow-node,
     .m3-flow:has(.m3-flow-cycle:hover) .m3-flow-step:first-child .m3-flow-node {
-      border-radius: 18px;
       transform: scale(1.06);
     }
 

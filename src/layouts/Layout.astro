@@ -136,7 +136,9 @@ const defaultAlt =
         try {
           const val = localStorage.getItem("theme");
           if (val === "light" || val === "dark") stored = val;
-        } catch {}
+        } catch {
+          // Ignore storage access errors in restricted contexts.
+        }
         const prefersDark = window.matchMedia(
           "(prefers-color-scheme: dark)"
         ).matches;
@@ -163,6 +165,7 @@ const defaultAlt =
     {withMusicPlayer && <MusicPlayer />}
     <script>
       import "@/scripts/m3e";
+      import "@/scripts/tooltips";
       import "@/scripts/theme";
       import "@/scripts/navigation";
       import "@/scripts/motion";

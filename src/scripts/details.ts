@@ -1,8 +1,9 @@
-import { EASE_DRAWER, prefersReducedMotion } from "@/utils/client";
-
-const DETAILS_EASE = EASE_DRAWER;
-const OPEN_MS = 320;
-const CLOSE_MS = 260;
+import {
+  EASE_DRAWER,
+  prefersReducedMotion,
+  readCssDurationMs,
+  readCssMotionVar,
+} from "@/utils/client";
 
 const activeAnimations = new WeakMap<HTMLDetailsElement, Animation[]>();
 
@@ -53,12 +54,20 @@ function toggleDetails(
   const endHeight = opening
     ? details.scrollHeight
     : getClosedHeight(details, summary);
-  const duration = opening ? OPEN_MS : CLOSE_MS;
+  const duration = opening
+    ? readCssDurationMs("--duration-details-open", 350, details)
+    : readCssDurationMs("--duration-details-close", 220, details);
+  const easing = opening
+    ? readCssMotionVar("--spring-spatial-fast", EASE_DRAWER, details)
+    : readCssMotionVar("--spring-sheet-close", EASE_DRAWER, details);
+  const contentEasing = opening
+    ? easing
+    : readCssMotionVar("--ease-emphasized-accel", EASE_DRAWER, details);
   const contentNodes = getContentNodes(details, summary);
 
   const heightAnim = details.animate(
     { height: [`${startHeight}px`, `${endHeight}px`] },
-    { duration, easing: DETAILS_EASE, fill: "both" }
+    { duration, easing, fill: "both" }
   );
 
   const contentAnims = contentNodes.map(node =>
@@ -66,13 +75,13 @@ function toggleDetails(
       opening
         ? {
             opacity: [0, 1],
-            transform: ["translateY(-4px)", "translateY(0)"],
+            transform: ["translateY(-6px)", "translateY(0)"],
           }
         : {
             opacity: [parseFloat(getComputedStyle(node).opacity) || 1, 0],
-            transform: ["translateY(0)", "translateY(-4px)"],
+            transform: ["translateY(0)", "translateY(-6px)"],
           },
-      { duration, easing: DETAILS_EASE, fill: "both" }
+      { duration, easing: contentEasing, fill: "both" }
     )
   );
 

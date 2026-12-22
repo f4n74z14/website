@@ -2,6 +2,8 @@ import {
   EASE_DRAWER,
   createSvgIcon,
   prefersReducedMotion,
+  readCssDurationMs,
+  readCssMotionVar,
 } from "@/utils/client";
 import {
   LIGHTBOX_DOUBLE_TAP_SCALE,
@@ -30,9 +32,10 @@ export type LightboxStrings = {
   resetZoom: string;
 };
 
-const LIGHTBOX_DURATION_MS = 360;
-const LIGHTBOX_ZOOM_DURATION_MS = 240;
-const LIGHTBOX_EASE = EASE_DRAWER;
+const DEFAULT_OPEN_MS = 350;
+const DEFAULT_CLOSE_MS = 220;
+const DEFAULT_ZOOM_MS = 200;
+const DEFAULT_PAN_MS = 150;
 const ZOOM_STEP = 0.5;
 const KEY_PAN_STEP = 72;
 
@@ -152,6 +155,30 @@ export function initLightbox(
     let lastTapX = 0;
     let lastTapY = 0;
 
+    const openDurationMs = readCssDurationMs(
+      "--duration-lightbox",
+      DEFAULT_OPEN_MS
+    );
+    const closeDurationMs = readCssDurationMs(
+      "--duration-sheet-close",
+      DEFAULT_CLOSE_MS
+    );
+    const zoomDurationMs = readCssDurationMs(
+      "--duration-lightbox-zoom",
+      DEFAULT_ZOOM_MS
+    );
+    const panDurationMs = readCssDurationMs(
+      "--duration-effects-fast",
+      DEFAULT_PAN_MS
+    );
+    const openEase = readCssMotionVar("--spring-spatial-fast", EASE_DRAWER);
+    const closeFlyEase = readCssMotionVar("--ease-emphasized", EASE_DRAWER);
+    const closeFallbackEase = readCssMotionVar(
+      "--spring-sheet-close",
+      EASE_DRAWER
+    );
+    const zoomEase = readCssMotionVar("--spring-spatial-default", EASE_DRAWER);
+
     function computeAndApplyTargetSize() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -185,16 +212,19 @@ export function initLightbox(
       }
     }
 
-    function setImageTransition(durationMs: number | null) {
+    function setImageTransition(
+      durationMs: number | null,
+      easing: string = zoomEase
+    ) {
       if (durationMs === null || prefersReducedMotion()) {
         image.style.transition = "none";
         return;
       }
-      image.style.transition = `transform ${durationMs}ms ${LIGHTBOX_EASE}, border-radius ${durationMs}ms ${LIGHTBOX_EASE}, opacity ${durationMs}ms ${LIGHTBOX_EASE}`;
+      image.style.transition = `transform ${durationMs}ms ${easing}, border-radius ${durationMs}ms ${easing}, opacity ${durationMs}ms ${easing}`;
     }
 
-    function applyState(durationMs: number | null = null) {
-      setImageTransition(durationMs);
+    function applyState(durationMs: number | null = null, easing = zoomEase) {
+      setImageTransition(durationMs, easing);
       backdrop.style.transition = "";
       image.style.transform = toTransformCss(state);
       dialog.style.setProperty("--lightbox-backdrop-opacity", "1");
@@ -206,7 +236,7 @@ export function initLightbox(
       nextScale: number,
       clientX = window.innerWidth / 2,
       clientY = window.innerHeight / 2,
-      durationMs: number | null = LIGHTBOX_ZOOM_DURATION_MS
+      durationMs: number | null = zoomDurationMs
     ) {
       state = zoomAroundPoint(
         state,
@@ -221,7 +251,7 @@ export function initLightbox(
       applyState(durationMs);
     }
 
-    function resetZoom(durationMs: number | null = LIGHTBOX_ZOOM_DURATION_MS) {
+    function resetZoom(durationMs: number | null = zoomDurationMs) {
       state = { scale: 1, x: 0, y: 0 };
       applyState(durationMs);
     }
@@ -302,7 +332,7 @@ export function initLightbox(
             window.innerHeight
           );
           state = { scale: state.scale, x: next.x, y: next.y };
-          applyState(140);
+          applyState(panDurationMs);
           break;
         }
       }
@@ -414,7 +444,7 @@ export function initLightbox(
         if (shouldDismissSwipe(dy, swipeVelocityY)) {
           close();
         } else {
-          applyState(LIGHTBOX_ZOOM_DURATION_MS);
+          applyState(zoomDurationMs);
         }
       }
     }
@@ -553,10 +583,10 @@ export function initLightbox(
         if (shouldDismissSwipe(dy, swipeVelocityY)) {
           close();
         } else {
-          applyState(LIGHTBOX_ZOOM_DURATION_MS);
+          applyState(zoomDurationMs);
         }
       } else if (state.scale < 1.04) {
-        resetZoom(LIGHTBOX_ZOOM_DURATION_MS);
+        resetZoom(zoomDurationMs);
       } else {
         syncControls();
       }
@@ -618,14 +648,15 @@ export function initLightbox(
       backdrop.style.transition = "";
       dialog.setAttribute("data-open", "false");
       dialog.style.setProperty("--lightbox-backdrop-opacity", "0");
-      setImageTransition(LIGHTBOX_DURATION_MS);
 
       if (canFlyBack) {
+        setImageTransition(closeDurationMs, closeFlyEase);
         const flip = computeFlipTransform(liveSourceRect, targetRect);
         image.style.transform = toTransformCss(flip);
         image.style.borderRadius = `${sourceRadius / flip.scale}px`;
       } else {
-        image.style.transform = `${toTransformCss(state)} scale(0.92)`;
+        setImageTransition(closeDurationMs, closeFallbackEase);
+        image.style.transform = `${toTransformCss(state)} scale(0.86)`;
         image.style.opacity = "0";
       }
 
@@ -640,7 +671,7 @@ export function initLightbox(
           cleanup();
         }
       });
-      closeTimer = window.setTimeout(cleanup, LIGHTBOX_DURATION_MS + 80);
+      closeTimer = window.setTimeout(cleanup, closeDurationMs + 80);
     }
 
     closeActive = close;
@@ -686,7 +717,7 @@ export function initLightbox(
       trigger.style.visibility = "hidden";
       void image.offsetWidth;
 
-      setImageTransition(LIGHTBOX_DURATION_MS);
+      setImageTransition(openDurationMs, openEase);
       image.style.transform = toTransformCss(state);
       image.style.borderRadius = `${targetRadius}px`;
       dialog.setAttribute("data-open", "true");

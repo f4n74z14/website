@@ -32,12 +32,12 @@ const firstPostsAnchor =
     class="app-layout py-5 sm:py-7"
   >
     <section id="hero">
-      <m3e-card variant="filled" style="--m3e-card-shape: 32px">
+      <m3e-card variant="elevated" class="m3-card-hero">
         <div class="p-6 sm:p-9">
-          <h1 class="text-foreground text-[clamp(2.125rem,1.45rem+2.5vw,3rem)] leading-[1.14] font-extrabold tracking-[-0.02em] text-balance">
+          <h1 class="text-foreground text-headline-large sm:text-display-medium font-extrabold tracking-tight text-balance">
             {t.home.heroTitle}
           </h1>
-          <div class="text-muted-foreground mt-4 max-w-prose space-y-3 text-base leading-relaxed [&_p]:text-pretty sm:text-lg">
+          <div class="text-muted-foreground text-body-large mt-4 max-w-prose space-y-3 leading-relaxed [&_p]:text-pretty">
             {t.home.heroParagraphs.map(paragraph => (
               <p>{paragraph}</p>
             ))}
@@ -83,7 +83,7 @@ const firstPostsAnchor =
 
     {featuredPosts.length > 0 && (
       <section id="featured" class="pt-8 pb-2">
-        <h2 class="text-foreground mb-4 text-xl font-bold tracking-tight sm:text-2xl">
+        <h2 class="text-foreground text-headline-small sm:text-headline-medium mb-4 font-bold tracking-tight">
           {t.home.featured}
         </h2>
         <ul class="space-y-3.5">
@@ -96,7 +96,7 @@ const firstPostsAnchor =
 
     {recentPosts.length > 0 && (
       <section id="recent-posts" class="pt-8 pb-2">
-        <h2 class="text-foreground mb-4 text-xl font-bold tracking-tight sm:text-2xl">
+        <h2 class="text-foreground text-headline-small sm:text-headline-medium mb-4 font-bold tracking-tight">
           {t.home.recentPosts}
         </h2>
         <ul class="space-y-3.5">

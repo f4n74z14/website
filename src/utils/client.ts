@@ -1,6 +1,28 @@
+import { parseCssDurationMs } from "./motion";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export const EASE_DRAWER = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
+export function readCssMotionVar(
+  name: string,
+  fallback: string,
+  el: Element = document.documentElement
+): string {
+  const value = getComputedStyle(el).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+export function readCssDurationMs(
+  name: string,
+  fallbackMs: number,
+  el: Element = document.documentElement
+): number {
+  return parseCssDurationMs(
+    getComputedStyle(el).getPropertyValue(name),
+    fallbackMs
+  );
+}
 
 export type SvgIconOptions = {
   size?: number;

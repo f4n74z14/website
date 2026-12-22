@@ -11,30 +11,62 @@
     h6,
     th {
       @apply text-foreground mb-3 font-bold;
-      letter-spacing: -0.02em;
       text-wrap: balance;
     }
 
+    h1 {
+      font-size: var(--md-sys-typescale-headline-large-font-size);
+      line-height: var(--md-sys-typescale-headline-large-line-height);
+      letter-spacing: var(--md-sys-typescale-headline-large-tracking);
+      font-weight: var(
+        --md-sys-typescale-emphasized-headline-large-font-weight
+      );
+      margin-top: 2.5rem;
+    }
+
     h2 {
-      @apply mt-10 text-2xl leading-[1.25];
+      font-size: var(--md-sys-typescale-headline-medium-font-size);
+      line-height: var(--md-sys-typescale-headline-medium-line-height);
+      letter-spacing: var(--md-sys-typescale-headline-medium-tracking);
+      font-weight: var(
+        --md-sys-typescale-emphasized-headline-medium-font-weight
+      );
+      margin-top: 2.25rem;
     }
 
     h3 {
-      @apply mt-7 text-xl leading-[1.3];
+      font-size: var(--md-sys-typescale-headline-small-font-size);
+      line-height: var(--md-sys-typescale-headline-small-line-height);
+      letter-spacing: var(--md-sys-typescale-headline-small-tracking);
+      font-weight: var(
+        --md-sys-typescale-emphasized-headline-small-font-weight
+      );
+      margin-top: 1.75rem;
     }
 
     h4 {
-      @apply mt-6 text-lg leading-[1.35];
+      font-size: var(--md-sys-typescale-title-large-font-size);
+      line-height: var(--md-sys-typescale-title-large-line-height);
+      letter-spacing: var(--md-sys-typescale-title-large-tracking);
+      font-weight: var(--md-sys-typescale-emphasized-title-large-font-weight);
+      margin-top: 1.5rem;
     }
 
     h5 {
-      @apply mt-5 text-base leading-[1.4] font-semibold;
-      letter-spacing: -0.01em;
+      font-size: var(--md-sys-typescale-title-medium-font-size);
+      line-height: var(--md-sys-typescale-title-medium-line-height);
+      letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+      font-weight: var(--md-sys-typescale-emphasized-title-medium-font-weight);
+      margin-top: 1.25rem;
     }
 
     h6 {
-      @apply text-muted-foreground mt-4 text-sm leading-[1.45] font-semibold;
-      letter-spacing: 0.01em;
+      font-size: var(--md-sys-typescale-title-small-font-size);
+      line-height: var(--md-sys-typescale-title-small-line-height);
+      letter-spacing: var(--md-sys-typescale-title-small-tracking);
+      font-weight: var(--md-sys-typescale-emphasized-title-small-font-weight);
+      color: var(--muted-foreground);
+      margin-top: 1rem;
     }
 
     a.heading-link {
@@ -76,6 +108,9 @@
     p,
     li,
     dd {
+      font-size: var(--md-sys-typescale-body-large-font-size);
+      line-height: var(--md-sys-typescale-body-large-line-height);
+      letter-spacing: var(--md-sys-typescale-body-large-tracking);
       text-wrap: pretty;
       overflow-wrap: break-word;
     }
@@ -120,13 +155,11 @@
       transition:
         background-color var(--duration-effects-fast) var(--spring-effects-fast),
         color var(--duration-effects-fast) var(--spring-effects-fast),
-        border-radius var(--duration-shape) var(--ease-emphasized),
         transform var(--duration-spatial-fast) var(--spring-spatial-fast);
     }
 
     @media (hover: hover) {
       a[data-footnote-ref]:hover {
-        border-radius: 9999px;
         transform: translateY(-1px);
       }
     }
@@ -149,7 +182,7 @@
       counter-increment: fn-item;
       position: relative;
       background-color: var(--surface-container-low);
-      border-radius: 1.25rem;
+      border-radius: var(--md-sys-shape-corner-large-increased);
       margin: 0;
       padding: 0.75rem 3.5rem 0.75rem 2.75rem;
       min-height: 3.25rem;
@@ -170,7 +203,7 @@
       min-width: 1.5rem;
       height: 1.5rem;
       padding-inline: 0.25rem;
-      border-radius: 9999px;
+      border-radius: var(--md-sys-shape-corner-full);
       background-color: var(--surface-container);
       color: var(--muted-foreground);
       font-size: 0.75rem;
@@ -208,14 +241,13 @@
       justify-content: center;
       width: 2.25rem;
       height: 2.25rem;
-      border-radius: 18px;
+      border-radius: var(--md-sys-shape-corner-full);
       background-color: var(--secondary-container);
       color: var(--on-secondary-container);
       text-decoration: none;
       transition:
         background-color var(--duration-effects-fast) var(--spring-effects-fast),
         color var(--duration-effects-fast) var(--spring-effects-fast),
-        border-radius var(--duration-shape) var(--ease-emphasized),
         transform var(--duration-spatial-fast) var(--spring-spatial-fast);
     }
 
@@ -223,19 +255,16 @@
       a[data-footnote-backref]:hover {
         background-color: var(--primary-container);
         color: var(--on-primary-container);
-        border-radius: 12px;
         transform: translateY(-50%) scale(1.06);
       }
     }
 
     a[data-footnote-backref]:active {
-      border-radius: 10px;
       transform: translateY(-50%) scale(0.92);
       transition:
         background-color var(--duration-effects-fast) var(--spring-effects-fast),
         color var(--duration-effects-fast) var(--spring-effects-fast),
-        border-radius 140ms var(--ease-emphasized),
-        transform 100ms var(--ease-out-expo);
+        transform var(--duration-effects-fast) var(--ease-out-expo);
     }
 
     a[data-footnote-backref] svg {
@@ -263,7 +292,6 @@
       a[data-footnote-backref] {
         width: 2.5rem;
         height: 2.5rem;
-        border-radius: 20px;
         inset-inline-end: 0.375rem;
       }
     }
@@ -278,12 +306,10 @@
         transition: none !important;
       }
       a[data-footnote-ref]:hover {
-        border-radius: 0.375rem !important;
         transform: none !important;
       }
       a[data-footnote-backref]:hover,
       a[data-footnote-backref]:active {
-        border-radius: 50% !important;
         transform: translateY(-50%) !important;
       }
       a[data-footnote-backref]:hover svg {
@@ -312,13 +338,12 @@
     li.task-list-item {
       position: relative;
       isolation: isolate;
-      display: flex;
-      align-items: flex-start;
-      gap: 0.625rem;
       padding-block: 0.1875rem;
-      padding-inline-start: 0;
+      padding-inline-start: 1.75rem;
       margin-block: 0.25rem;
       --task-delay: 0ms;
+      /* (body-large 26px - 18px box) / 2 = 4px; keeps box and checkmark centered on line 1 */
+      --task-box-offset: 0.25rem;
     }
 
     li.task-list-item:nth-child(2) {
@@ -338,14 +363,21 @@
       margin: 0;
     }
 
+    li.task-list-item > ul,
+    li.task-list-item > ol {
+      margin-block: 0.25rem 0;
+    }
+
     li.task-list-item > input[type="checkbox"] {
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: calc(0.1875rem + var(--task-box-offset));
       appearance: none;
       -webkit-appearance: none;
       box-sizing: border-box;
-      flex: none;
       width: 1.125rem;
       height: 1.125rem;
-      margin: 0.25rem 0 0;
+      margin: 0;
       border-radius: 0.375rem;
       border: 2px solid var(--muted-foreground);
       background-color: transparent;
@@ -356,8 +388,8 @@
     li.task-list-item > input[type="checkbox"]:checked {
       border-color: var(--accent);
       background-color: var(--accent);
-      animation: task-box-check 420ms var(--spring-spatial-fast)
-        var(--task-delay) both;
+      animation: task-box-check var(--duration-spatial-default)
+        var(--spring-spatial-fast) var(--task-delay) both;
     }
 
     /* Overlay via ::after above the animated <input>'s transform stacking context. */
@@ -366,17 +398,19 @@
       position: absolute;
       z-index: 1;
       inset-inline-start: 0;
-      inset-block-start: calc(0.1875rem + 0.25rem);
+      inset-block-start: calc(0.1875rem + var(--task-box-offset));
       width: 1.125rem;
       height: 1.125rem;
       pointer-events: none;
       background-color: var(--accent-foreground);
-      --task-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E")
-        center / 0.8125rem 0.8125rem no-repeat;
+      /* Path spans x=[5,19] y=[7.25,16.75] so its geometric center sits at (12, 12). */
+      --task-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.25l4.5 4.5L19 7.25'/%3E%3C/svg%3E")
+        center / 0.75rem 0.75rem no-repeat;
       -webkit-mask: var(--task-check-mask);
       mask: var(--task-check-mask);
-      animation: task-mark-draw 360ms var(--ease-emphasized)
-        calc(var(--task-delay) + 140ms) both;
+      animation: task-mark-draw var(--duration-spatial-fast)
+        var(--ease-emphasized)
+        calc(var(--task-delay) + var(--duration-effects-fast)) both;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -404,10 +438,11 @@
       display: block;
       margin: 2em auto;
       overflow: hidden;
-      border-radius: 1rem;
+      border-radius: var(--md-sys-shape-corner-large);
       background-color: transparent;
       cursor: default;
-      transition: background-color 280ms var(--ease-drawer);
+      transition: background-color var(--duration-effects-slow)
+        var(--ease-drawer);
     }
 
     .image-skeleton-wrap[data-skeleton-visible="true"]:not(
@@ -431,8 +466,8 @@
       filter: none;
       transform: scale(1.012);
       transition:
-        opacity 320ms var(--ease-drawer),
-        transform 320ms var(--ease-drawer);
+        opacity var(--duration-effects-slow) var(--ease-drawer),
+        transform var(--duration-spatial-fast) var(--ease-drawer);
     }
 
     /* Higher specificity than img[role="button"] so skeletons never show zoom-in or hover effects. */
@@ -463,7 +498,7 @@
       pointer-events: none;
       user-select: none;
       overflow: hidden;
-      transition: opacity 280ms var(--ease-drawer);
+      transition: opacity var(--duration-effects-slow) var(--ease-drawer);
     }
 
     .image-skeleton-wrap[data-skeleton-visible="true"]:not(
@@ -562,7 +597,10 @@
     }
 
     figcaption {
-      @apply text-muted-foreground text-center text-sm;
+      font-size: var(--md-sys-typescale-body-small-font-size);
+      line-height: var(--md-sys-typescale-body-small-line-height);
+      letter-spacing: var(--md-sys-typescale-body-small-tracking);
+      @apply text-muted-foreground text-center;
     }
 
     table {
@@ -584,7 +622,17 @@
       }
 
       th {
-        @apply bg-surface-container py-2 font-semibold;
+        @apply bg-surface-container py-2;
+        font-size: var(--md-sys-typescale-title-small-font-size);
+        line-height: var(--md-sys-typescale-title-small-line-height);
+        letter-spacing: var(--md-sys-typescale-title-small-tracking);
+        font-weight: var(--md-sys-typescale-emphasized-title-small-font-weight);
+      }
+
+      td {
+        font-size: var(--md-sys-typescale-body-medium-font-size);
+        line-height: var(--md-sys-typescale-body-medium-line-height);
+        letter-spacing: var(--md-sys-typescale-body-medium-tracking);
       }
 
       th[align="center"],
@@ -604,7 +652,8 @@
     }
 
     .table-wrapper {
-      @apply border-outline-variant focus-visible:outline-accent my-7 overflow-x-auto rounded-2xl border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid;
+      @apply border-outline-variant focus-visible:outline-accent my-7 overflow-x-auto border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid;
+      border-radius: var(--md-sys-shape-corner-large-increased);
 
       table {
         @apply my-0 w-full border-0;
@@ -621,13 +670,32 @@
       @apply bg-surface-container text-foreground rounded-lg px-1.5 py-0.5 text-[0.9em] wrap-break-word before:content-none after:content-none;
     }
 
+    mark {
+      color: var(--foreground);
+      background-color: var(--mark-bg);
+      padding: 0.0625rem 0.35rem;
+      border-radius: 0.375rem;
+      box-shadow: inset 0 -1.5px 0 var(--mark-border);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    kbd {
+      color: var(--foreground);
+      background-color: var(--surface-container);
+      box-shadow:
+        0 0 0 1px var(--outline-variant),
+        0 2px 0 0 var(--outline-variant);
+    }
+
     .astro-code code {
       @apply rounded-none border-0 bg-transparent p-0 text-sm break-normal;
       overflow-wrap: normal;
     }
 
     blockquote {
-      @apply bg-surface-container-low text-foreground my-5 rounded-2xl border-none px-5 py-3.5 font-normal wrap-break-word not-italic;
+      @apply bg-surface-container-low text-foreground my-5 border-none px-5 py-3.5 font-normal wrap-break-word not-italic;
+      border-radius: var(--md-sys-shape-corner-large-increased);
     }
 
     blockquote > :first-child {
@@ -656,11 +724,14 @@
     }
 
     details:not(.callout) {
-      @apply bg-surface-container-low text-foreground my-5 block overflow-hidden rounded-2xl;
+      @apply bg-surface-container-low text-foreground my-5 block overflow-hidden;
+      border-radius: var(--md-sys-shape-corner-large-increased);
+      box-shadow: var(--md-sys-elevation-level1);
     }
 
     details:not(.callout) > summary {
-      @apply focus-visible:outline-accent flex cursor-pointer list-none items-center justify-between gap-3 px-4.5 py-3 font-medium select-none focus-visible:rounded-2xl focus-visible:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid;
+      @apply focus-visible:outline-accent flex cursor-pointer list-none items-center justify-between gap-3 px-4.5 py-3 font-medium select-none focus-visible:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid;
+      border-radius: var(--md-sys-shape-corner-large-increased);
     }
 
     details:not(.callout) > summary::-webkit-details-marker {
@@ -714,7 +785,8 @@
     }
 
     pre {
-      @apply focus-visible:outline-accent rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
+      @apply focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
+      border-radius: var(--md-sys-shape-corner-large-increased);
     }
   }
 
@@ -749,9 +821,9 @@
     padding: 0;
     overflow: hidden;
     border: none;
-    border-radius: 1.25rem;
+    border-radius: var(--md-sys-shape-corner-large-increased);
     background-color: var(--code-bg);
-    box-shadow: var(--elevation-1);
+    box-shadow: var(--md-sys-elevation-level1);
     color: var(--shiki-light);
     tab-size: 2;
 

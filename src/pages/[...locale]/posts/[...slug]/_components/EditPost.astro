@@ -26,8 +26,7 @@ const { t } = getI18n(Astro.currentLocale);
     href={href}
     target="_blank"
     rel="noopener noreferrer"
-    class:list={[className]}
-    style="--m3e-text-button-label-text-color: var(--muted-foreground); --m3e-text-button-icon-color: var(--muted-foreground); --m3e-text-button-hover-label-text-color: var(--accent); --m3e-text-button-hover-icon-color: var(--accent); --m3e-text-button-hover-state-layer-color: var(--accent)"
+    class:list={["m3-edit-btn", className]}
   >
     <IconEdit slot="icon" aria-hidden="true" class="size-4" />
     <span>{t.post.editPage}</span>

@@ -4,7 +4,7 @@ import { isSafeInternalPath } from "@/utils/withBase";
 
 const BACK_URL_KEY = "backUrl";
 const VT_GUARD_KEY = Symbol("view-transition-guard");
-const mobileMenuMedia = window.matchMedia("(max-width: 639px)");
+const mobileMenuMedia = window.matchMedia("(max-width: 767px)");
 
 function createFallbackViewTransition(
   updateCallback?: () => Promise<void> | void
@@ -226,7 +226,7 @@ document.addEventListener(
     if (
       mobileMenuMedia.matches &&
       (event.target.closest(
-        "#menu-items a, #menu-items m3e-button, #menu-items m3e-icon-button"
+        "#menu-items a, #menu-items m3e-button:not(#lang-btn), #menu-items m3e-icon-button"
       ) ||
         (!event.target.closest("#nav-menu") &&
           !event.target.closest("#lang-menu")))

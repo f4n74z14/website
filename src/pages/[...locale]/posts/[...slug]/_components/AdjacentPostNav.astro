@@ -28,7 +28,7 @@ const { locale, t } = getI18n(Astro.currentLocale);
       data-transition-back
       class="m3-card-host group"
     >
-      <div class="flex h-full w-full flex-col items-start p-5 sm:p-6">
+      <div class="flex size-full flex-col items-start p-5 sm:p-6">
         <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-200">
           <IconArrowLeft
             aria-hidden="true"
@@ -49,7 +49,7 @@ const { locale, t } = getI18n(Astro.currentLocale);
       href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
       class="m3-card-host group sm:col-start-2"
     >
-      <div class="flex h-full w-full flex-col items-end p-5 text-end sm:p-6">
+      <div class="flex size-full flex-col items-end p-5 text-end sm:p-6">
         <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-200">
           <span>{t.post.nextPost}</span>
           <IconArrowRight

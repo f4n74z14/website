@@ -1,22 +1,154 @@
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
 import eslintPluginAstro from "eslint-plugin-astro";
-import tsParser from "@typescript-eslint/parser";
+import deslop from "eslint-plugin-deslop";
+import slop from "eslint-plugin-slop";
+import sonarjs from "eslint-plugin-sonarjs";
+import betterTailwindcss from "eslint-plugin-better-tailwindcss";
 
 export default [
+  {
+    ignores: [
+      "dist/**",
+      ".astro/**",
+      "public/pagefind/**",
+      ".playwright-cli/**",
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
   ...eslintPluginAstro.configs.recommended,
+  deslop.configs.recommended,
+  {
+    plugins: {
+      slop,
+      sonarjs,
+      "better-tailwindcss": betterTailwindcss,
+    },
+    settings: {
+      "better-tailwindcss": {
+        entryPoint: "src/styles/global.css",
+      },
+    },
+    rules: {
+      "no-console": "error",
+      "no-unused-vars": "off",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
+      "no-var": "error",
+      "prefer-const": "error",
+      eqeqeq: ["error", "smart"],
+      "no-else-return": "warn",
+      "no-useless-return": "warn",
+      "no-unneeded-ternary": "warn",
+      "object-shorthand": "warn",
+      "slop/no-chained-type-assertions": "error",
+      "slop/no-static-only-class": "error",
+      "slop/no-trivial-functions": "warn",
+      "slop/no-trivial-type-aliases": "warn",
+      "slop/max-comment-length": ["warn", { maximumWords: 30 }],
+      "sonarjs/no-duplicate-string": "off",
+      "sonarjs/no-identical-functions": "warn",
+      "sonarjs/no-collapsible-if": "warn",
+      "sonarjs/no-redundant-boolean": "warn",
+      "sonarjs/prefer-immediate-return": "warn",
+      "sonarjs/cognitive-complexity": ["warn", 20],
+      // Prettier owns class order and wrapping; ESLint checks correctness and canonical Tailwind v4 usage.
+      "better-tailwindcss/no-deprecated-classes": "warn",
+      "better-tailwindcss/no-duplicate-classes": "warn",
+      "better-tailwindcss/no-unnecessary-whitespace": "warn",
+      "better-tailwindcss/enforce-canonical-classes": "warn",
+      "better-tailwindcss/no-concatenated-classes": "warn",
+      "better-tailwindcss/no-conflicting-classes": "warn",
+      "better-tailwindcss/enforce-shorthand-classes": "warn",
+      "better-tailwindcss/enforce-consistent-variable-syntax": "warn",
+    },
+  },
   {
     files: ["**/*.astro"],
     languageOptions: {
       parserOptions: {
-        parser: tsParser,
+        parser: tseslint.parser,
       },
+    },
+    rules: {
+      "astro/no-unused-css-selector": "warn",
+    },
+  },
+  {
+    // Dynamic data-open/data-state attributes and compiled SVG selectors are toggled at runtime.
+    files: ["src/components/MusicPlayer.astro"],
+    rules: {
+      "astro/no-unused-css-selector": "off",
     },
   },
   {
     files: ["**/*.ts", "**/*.tsx"],
     languageOptions: {
-      parser: tsParser,
+      parser: tseslint.parser,
     },
   },
-  { rules: { "no-console": "error" } },
-  { ignores: ["dist/**", ".astro/**", "public/pagefind/**"] },
+  {
+    files: ["**/*.mjs", "**/*.js", "copy-pagefind.mjs"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+        URL: "readonly",
+      },
+    },
+  },
+  {
+    files: ["src/scripts/**/*.ts", "src/utils/client.ts"],
+    languageOptions: {
+      globals: {
+        window: "readonly",
+        document: "readonly",
+        navigator: "readonly",
+        history: "readonly",
+        location: "readonly",
+        localStorage: "readonly",
+        sessionStorage: "readonly",
+        requestAnimationFrame: "readonly",
+        cancelAnimationFrame: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
+        getComputedStyle: "readonly",
+        matchMedia: "readonly",
+        performance: "readonly",
+        fetch: "readonly",
+        AbortController: "readonly",
+        DOMParser: "readonly",
+        customElements: "readonly",
+        Event: "readonly",
+        MouseEvent: "readonly",
+        PointerEvent: "readonly",
+        KeyboardEvent: "readonly",
+        ToggleEvent: "readonly",
+        Animation: "readonly",
+        CSSAnimation: "readonly",
+        Element: "readonly",
+        Node: "readonly",
+        HTMLElement: "readonly",
+        HTMLButtonElement: "readonly",
+        HTMLAnchorElement: "readonly",
+        HTMLInputElement: "readonly",
+        HTMLDetailsElement: "readonly",
+        HTMLImageElement: "readonly",
+        HTMLCanvasElement: "readonly",
+        HTMLAudioElement: "readonly",
+        HTMLPreElement: "readonly",
+        SVGElement: "readonly",
+        SVGSVGElement: "readonly",
+        SVGPathElement: "readonly",
+        SVGStopElement: "readonly",
+        SVGRectElement: "readonly",
+        Storage: "readonly",
+        ViewTransition: "readonly",
+        ViewTransitionUpdateCallback: "readonly",
+      },
+    },
+  },
 ];

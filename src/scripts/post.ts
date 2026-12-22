@@ -124,6 +124,53 @@ function initPostPage(): void {
     fabHidden = fab ? fab.offsetWidth === 0 : false;
   };
 
+  const resolveActiveHeadingId = (
+    scrollTop: number,
+    scrollHeight: number
+  ): string | null => {
+    if (tocEntries.length === 0 || headings.length === 0) return activeId;
+    if (scrollTop + window.innerHeight >= scrollHeight - 2) {
+      return headings[headings.length - 1]?.id ?? null;
+    }
+    let current: HTMLElement | null = null;
+    for (const heading of headings) {
+      if (heading.getBoundingClientRect().top > READING_LINE) break;
+      current = heading;
+    }
+    return current?.id ?? null;
+  };
+
+  const syncFabState = (ratio: number): void => {
+    if (!fab || !fabProgress) return;
+    fab.toggleAttribute("data-side-toc-hidden", sideTocHidden);
+    if (fabHidden) closePopover();
+    fabProgress.style.setProperty("--progress", `${ratio * 100}%`);
+
+    const isVisible = opensToc || ratio > 0.3;
+    if (isVisible !== lastVisible) {
+      fab.toggleAttribute("data-visible", isVisible);
+      lastVisible = isVisible;
+    }
+  };
+
+  const syncActiveTocLinks = (nextId: string | null): void => {
+    if (nextId === activeId) return;
+    activeId = nextId;
+    const listsToCenter = new Set<HTMLElement>();
+    for (const { link, id, list } of tocEntries) {
+      const isActive = id === nextId;
+      if (isActive) {
+        link.setAttribute("aria-current", "true");
+        if (list) listsToCenter.add(list);
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    }
+    for (const list of listsToCenter) {
+      centerActiveTocItem(list, true);
+    }
+  };
+
   function updateAll(): void {
     frame = 0;
 
@@ -132,52 +179,11 @@ function initPostPage(): void {
     const scrollTotal = scrollHeight - clientHeight;
     const ratio =
       scrollTotal > 0 ? Math.min(1, Math.max(0, scrollTop / scrollTotal)) : 0;
+    const nextId = resolveActiveHeadingId(scrollTop, scrollHeight);
 
-    let nextId: string | null = activeId;
-    if (tocEntries.length > 0 && headings.length > 0) {
-      if (scrollTop + window.innerHeight >= scrollHeight - 2) {
-        nextId = headings[headings.length - 1]?.id ?? null;
-      } else {
-        let current: HTMLElement | null = null;
-        for (const heading of headings) {
-          if (heading.getBoundingClientRect().top > READING_LINE) break;
-          current = heading;
-        }
-        nextId = current?.id ?? null;
-      }
-    }
-
-    if (progressBar) {
-      progressBar.value = ratio;
-    }
-
-    if (fab && fabProgress) {
-      fab.toggleAttribute("data-side-toc-hidden", sideTocHidden);
-      if (fabHidden) closePopover();
-      fabProgress.style.setProperty("--progress", `${ratio * 100}%`);
-
-      const isVisible = opensToc || ratio > 0.3;
-      if (isVisible !== lastVisible) {
-        fab.toggleAttribute("data-visible", isVisible);
-        lastVisible = isVisible;
-      }
-    }
-
-    if (nextId !== activeId) {
-      activeId = nextId;
-      const listsToCenter = new Set<HTMLElement>();
-      for (const { link, id, list } of tocEntries) {
-        if (id === nextId) {
-          link.setAttribute("aria-current", "true");
-          if (list) listsToCenter.add(list);
-        } else {
-          link.removeAttribute("aria-current");
-        }
-      }
-      for (const list of listsToCenter) {
-        centerActiveTocItem(list, true);
-      }
-    }
+    if (progressBar) progressBar.value = ratio;
+    syncFabState(ratio);
+    syncActiveTocLinks(nextId);
   }
 
   const schedule = () => {

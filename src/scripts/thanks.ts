@@ -83,7 +83,6 @@ function initThanksSwatches(): void {
     normalizedCoords = swatches.map((sw, idx) => {
       const r = sw.getBoundingClientRect();
       const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
       return {
         normX:
           gridRect.width > first.width

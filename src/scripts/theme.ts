@@ -19,9 +19,14 @@ function getSystemTheme(): Theme {
   return colorSchemeQuery.matches ? DARK : LIGHT;
 }
 
+declare global {
+  interface Window {
+    __theme?: { value?: string };
+  }
+}
+
 // Reuse the value already set by the inline FOUC-prevention script if available.
-const preloadedTheme = (window as unknown as { __theme?: { value?: string } })
-  .__theme?.value;
+const preloadedTheme = window.__theme?.value;
 
 let themeValue: Theme = isTheme(preloadedTheme)
   ? preloadedTheme
