@@ -63,9 +63,17 @@ const { t } = getI18n(Astro.currentLocale);
     font-size: 0.8125rem;
     line-height: 1.48;
   }
-  [data-toc-nav] a:hover {
-    background-color: var(--md-sys-color-surface-container);
+  @media (hover: hover) {
+    [data-toc-nav] a:hover {
+      background-color: var(--md-sys-color-surface-container);
+      color: var(--md-sys-color-on-surface);
+    }
+  }
+  [data-toc-nav] a[data-pressed="true"],
+  [data-toc-nav] a:active {
+    background-color: var(--md-sys-color-surface-container-high);
     color: var(--md-sys-color-on-surface);
+    border-radius: 16px;
   }
   [data-toc-nav] a[aria-current="true"] {
     background-color: var(--md-sys-color-primary-container);
@@ -79,7 +87,9 @@ const { t } = getI18n(Astro.currentLocale);
     .toc-back-to-top svg {
       transition: none !important;
     }
-    [data-toc-nav] a[aria-current="true"] {
+    [data-toc-nav] a[aria-current="true"],
+    [data-toc-nav] a[data-pressed="true"],
+    [data-toc-nav] a:active {
       border-radius: 12px;
     }
     .toc-back-to-top:hover svg {
@@ -143,6 +153,38 @@ const { t } = getI18n(Astro.currentLocale);
     box-shadow: var(--md-sys-elevation-level1);
     font-size: 0.875rem;
     line-height: 1.45;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .toc-side > nav[data-reveal="in"] {
+      animation: toc-side-in var(--duration-effects-slow)
+        var(--ease-emphasized-decel) 80ms both;
+    }
+    [dir="rtl"] .toc-side > nav[data-reveal="in"] {
+      animation-name: toc-side-in-rtl;
+    }
+  }
+
+  @keyframes toc-side-in {
+    from {
+      opacity: 0;
+      transform: translate3d(8px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes toc-side-in-rtl {
+    from {
+      opacity: 0;
+      transform: translate3d(-8px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
   }
 
   .toc-back-to-top {

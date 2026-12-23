@@ -10,7 +10,26 @@
           "--dy",
           "--rot",
           "--lightbox-backdrop-opacity",
-          "--copy-btn-reserve"
+          "--copy-btn-reserve",
+          "--m3e-chip-container-height",
+          "--m3e-chip-container-shape",
+          "--m3e-chip-label-text-font-size",
+          "--m3e-chip-label-text-font-weight",
+          "--m3e-avatar-size",
+          "--m3e-avatar-color",
+          "--m3e-avatar-label-color",
+          "--m3e-avatar-font-size",
+          "--m3e-avatar-font-weight",
+          "--m3e-fab-medium-shape",
+          "--m3e-primary-container-fab-container-color",
+          "--m3e-primary-container-fab-icon-color",
+          "--m3e-button-small-icon-label-space",
+          "--m3e-button-small-leading-space",
+          "--m3e-button-small-trailing-space",
+          "--m3e-button-small-label-text-font-size",
+          "--m3e-button-small-label-text-font-weight",
+          "--m3e-icon-button-small-container-height",
+          "--m3e-icon-button-extra-small-container-height"
         ]
       }
     ]

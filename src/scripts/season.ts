@@ -79,18 +79,33 @@ let lastTs = 0;
 let isDark = false;
 let themeObserver: MutationObserver | null = null;
 
+function revealSeasonalElement(el: HTMLElement | null): void {
+  if (!el) return;
+  if (prefersReducedMotion()) {
+    el.dataset.seasonVisible = "true";
+    return;
+  }
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (el.isConnected) el.dataset.seasonVisible = "true";
+    });
+  });
+}
+
 function syncRibbon(season: SeasonId | null): void {
   if (season === "new-year") {
     if (ribbon?.isConnected) return;
     ribbon = document.createElement("div");
     ribbon.className = RIBBON_CLASS;
     ribbon.setAttribute("aria-hidden", "true");
+    ribbon.dataset.seasonVisible = "false";
     for (let i = 0; i < 3; i++) {
       const band = document.createElement("span");
       band.className = `${RIBBON_CLASS}-band`;
       ribbon.appendChild(band);
     }
     document.body.appendChild(ribbon);
+    revealSeasonalElement(ribbon);
   } else {
     ribbon?.remove();
     ribbon = null;
@@ -480,26 +495,64 @@ function mountSeason(): void {
     canvas = document.createElement("canvas");
     canvas.className = CANVAS_CLASS;
     canvas.setAttribute("aria-hidden", "true");
+    canvas.dataset.seasonVisible = "false";
     document.body.appendChild(canvas);
     ctx = canvas.getContext("2d");
   }
 
   resizeCanvas();
   startLoop();
+  revealSeasonalElement(canvas);
 }
 
-document.addEventListener("astro:page-load", () => {
-  mountSeason();
+document.addEventListener("astro:before-swap", event => {
+  if (!activeSeason) return;
+  const swapEvent = event as Event & { newDocument?: Document };
+  const nextRoot = swapEvent.newDocument?.documentElement;
+  if (!nextRoot) return;
+  const override = new URLSearchParams(window.location.search).get("season");
+  const nextLocale = nextRoot.lang || "ru";
+  const nextSeason = resolveSeason(new Date(), nextLocale, override);
+  if (nextSeason === activeSeason) {
+    nextRoot.dataset.season = activeSeason;
+    nextRoot.dataset.seasonPersisted = "true";
+  }
+});
 
-  if (!themeObserver) {
-    themeObserver = new MutationObserver(() => {
-      isDark = readIsDark();
-      if (activeSeason) renderFrame();
-    });
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
+document.addEventListener("astro:after-swap", () => {
+  if (!activeSeason) return;
+  if (ribbon && !ribbon.isConnected) {
+    ribbon.dataset.seasonVisible = "true";
+    document.body.appendChild(ribbon);
+  }
+  if (canvas && !canvas.isConnected) {
+    canvas.dataset.seasonVisible = "true";
+    document.body.appendChild(canvas);
+  }
+  isDark = readIsDark();
+  startLoop();
+});
+
+document.addEventListener("astro:page-load", () => {
+  const scheduleMount = () => {
+    mountSeason();
+
+    if (!themeObserver) {
+      themeObserver = new MutationObserver(() => {
+        isDark = readIsDark();
+        if (activeSeason) renderFrame();
+      });
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
+    }
+  };
+
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(scheduleMount, { timeout: 1200 });
+  } else {
+    globalThis.setTimeout(scheduleMount, 150);
   }
 });
 

@@ -302,9 +302,11 @@ function measureNavItem(
 }
 
 function getActiveDesktopNavItem(menu: HTMLElement): HTMLElement | null {
-  for (const el of menu.querySelectorAll<HTMLElement>(
+  const candidates = menu.querySelectorAll<HTMLElement>(
     'm3e-button.nav-pill-btn[aria-current="page"]'
-  )) {
+  );
+  if (candidates.length === 0) return null;
+  for (const el of candidates) {
     const rect = el.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) return el;
   }
@@ -383,9 +385,28 @@ function syncHeaderFlipNav(): void {
   prevNavRect = nextRect;
 }
 
-// ---- Tactile rAF Spring Press for Buttons & Cards ----
-const PRESS_SELECTOR =
-  "m3e-button, m3e-icon-button, m3e-card.music-button, m3e-card.m3-card-host, #post-fab";
+// ---- Tactile rAF Spring Press for Buttons, Cards & Interactive Surfaces ----
+const PRESS_SELECTOR = [
+  "m3e-button",
+  "m3e-icon-button",
+  "m3e-card.music-button",
+  "m3e-card.m3-card-host",
+  "#post-fab",
+  "details:not(.callout) > summary",
+  '.callout[data-collapsible="true"] > .callout-title',
+  ".m3-flow-step",
+  ".m3-flow-cycle",
+  ".m3-dialog-bubble",
+  "a[data-footnote-ref]",
+  ".music-link",
+  ".toc-side nav a",
+  ".toc-popover nav a",
+  "abbr.custom-tooltip",
+].join(", ");
+
+const SUBTLE_PRESS_SELECTOR =
+  "m3e-card.m3-card-host, details:not(.callout) > summary, .callout[data-collapsible='true'] > .callout-title, .m3-flow-step, .m3-flow-cycle, .m3-dialog-bubble, .toc-side nav a, .toc-popover nav a";
+
 const activePressDrivers = new WeakMap<HTMLElement, SpringDriver<"s">>();
 
 function animatePress(el: HTMLElement, target: number): void {
@@ -413,7 +434,14 @@ function animatePress(el: HTMLElement, target: number): void {
 
 function getPressTarget(node: EventTarget | null): HTMLElement | null {
   if (!(node instanceof Element)) return null;
-  const el = node.closest<HTMLElement>(PRESS_SELECTOR);
+  // Let nested links/controls receive their own press instead of squishing the outer container.
+  const nestedInteractive = node.closest(
+    "a, button, m3e-button, m3e-icon-button, m3e-card.music-button, abbr.custom-tooltip"
+  );
+  const el =
+    nestedInteractive && nestedInteractive.matches(PRESS_SELECTOR)
+      ? (nestedInteractive as HTMLElement)
+      : node.closest<HTMLElement>(PRESS_SELECTOR);
   if (
     !el ||
     el.hasAttribute("disabled") ||
@@ -425,26 +453,124 @@ function getPressTarget(node: EventTarget | null): HTMLElement | null {
 }
 
 let pressedEl: HTMLElement | null = null;
+let pressStartX = 0;
+let pressStartY = 0;
+let pressPointerId: number | null = null;
 
 document.addEventListener("pointerdown", e => {
-  if (e.button !== 0 || prefersReducedMotion()) return;
+  if (e.button !== 0 || !e.isPrimary) return;
   const target = getPressTarget(e.target);
   if (!target) return;
+  if (pressedEl && pressedEl !== target) releasePress();
   pressedEl = target;
-  const scale = target.matches("m3e-card.m3-card-host") ? 0.98 : 0.96;
-  animatePress(target, scale);
+  pressPointerId = e.pointerId;
+  pressStartX = e.clientX;
+  pressStartY = e.clientY;
+  target.dataset.pressed = "true";
+  if (!prefersReducedMotion()) {
+    const scale = target.matches(SUBTLE_PRESS_SELECTOR) ? 0.985 : 0.955;
+    animatePress(target, scale);
+  }
 });
+
+document.addEventListener(
+  "pointermove",
+  e => {
+    if (!pressedEl || e.pointerId !== pressPointerId) return;
+    if (Math.hypot(e.clientX - pressStartX, e.clientY - pressStartY) > 10) {
+      releasePress();
+    }
+  },
+  { passive: true }
+);
 
 const releasePress = () => {
   if (!pressedEl) return;
   const el = pressedEl;
   pressedEl = null;
+  pressPointerId = null;
+  delete el.dataset.pressed;
   animatePress(el, 1);
 };
 
 document.addEventListener("pointerup", releasePress);
 document.addEventListener("pointercancel", releasePress);
-document.addEventListener("pointerleave", releasePress);
+document.addEventListener("pointerleave", e => {
+  if (e.target === document.documentElement) releasePress();
+});
+window.addEventListener("scroll", releasePress, { passive: true });
+
+// ---- Progressive Scroll Reveals for Article Components ----
+const REVEAL_SELECTOR = [
+  "#article .callout",
+  "#article > blockquote",
+  "#article .astro-code",
+  "#article .table-wrapper",
+  "#article .responsive-table",
+  "#article details:not(.callout)",
+  "#article section[data-footnotes] > ol > li",
+  "#article m3e-card.music-button",
+  "#article figure:not(.m3-flow)",
+  "#article .m3-flow",
+  "#article .m3-dialog",
+  "#article ul.contains-task-list:not(li.task-list-item > ul)",
+  ".toc-side > nav",
+].join(", ");
+
+let revealObserver: IntersectionObserver | null = null;
+
+function disconnectReveals(): void {
+  revealObserver?.disconnect();
+  revealObserver = null;
+}
+
+function initScrollReveals(isSwap = false): void {
+  disconnectReveals();
+
+  const targets = Array.from(
+    document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR)
+  );
+  if (targets.length === 0) return;
+
+  if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+    for (const el of targets) {
+      if (!el.dataset.reveal) el.dataset.reveal = "settled";
+    }
+    return;
+  }
+
+  const foldY = window.innerHeight * 0.96;
+  const pending: HTMLElement[] = [];
+
+  for (const el of targets) {
+    if (el.dataset.reveal === "in" || el.dataset.reveal === "settled") continue;
+    // Below-the-fold elements wait for scroll; on SPA swap, visible elements settle with the ViewTransition instead of flashing 1 -> 0 -> 1.
+    if (el.getBoundingClientRect().top > foldY) {
+      el.dataset.reveal = "waiting";
+      pending.push(el);
+    } else {
+      el.dataset.reveal = isSwap ? "settled" : "in";
+    }
+  }
+
+  if (pending.length === 0) return;
+
+  revealObserver = new IntersectionObserver(
+    entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting && entry.boundingClientRect.top > 0) continue;
+        const el = entry.target as HTMLElement;
+        el.dataset.reveal = "in";
+        revealObserver?.unobserve(el);
+      }
+    },
+    { rootMargin: "0px 0px -6% 0px", threshold: 0.01 }
+  );
+
+  for (const el of pending) {
+    revealObserver.observe(el);
+  }
+}
 
 document.addEventListener("astro:before-swap", () => {
   const menu = document.getElementById("menu-items");
@@ -452,11 +578,21 @@ document.addEventListener("astro:before-swap", () => {
     menu && desktopNavMedia.matches ? getActiveDesktopNavItem(menu) : null;
   prevNavRect = menu && active ? measureNavItem(menu, active) : null;
   navDriver?.stop();
+  disconnectReveals();
   releasePress();
 });
 
+// Run inside the ViewTransition update callback so new-page snapshots already have final reveal states.
+document.addEventListener("astro:after-swap", () => {
+  initScrollReveals(true);
+});
+
 document.addEventListener("astro:page-load", () => {
-  requestAnimationFrame(syncHeaderFlipNav);
+  const isNavigated = document.documentElement.hasAttribute("data-navigated");
+  initScrollReveals(isNavigated);
+  requestAnimationFrame(() => {
+    syncHeaderFlipNav();
+  });
 });
 
 window.addEventListener("resize", () => {
@@ -465,4 +601,7 @@ window.addEventListener("resize", () => {
   }
 });
 desktopNavMedia.addEventListener("change", syncHeaderFlipNav);
-requestAnimationFrame(syncHeaderFlipNav);
+initScrollReveals(false);
+requestAnimationFrame(() => {
+  syncHeaderFlipNav();
+});

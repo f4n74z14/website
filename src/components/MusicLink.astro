@@ -70,12 +70,17 @@ const { href, title, artist, loop = false } = Astro.props;
     }
   }
 
+  .music-link[data-pressed="true"],
   .music-link:active {
     background-color: color-mix(
       in srgb,
       var(--accent) 18%,
       var(--primary-container)
     );
+  }
+
+  .music-link[data-pressed="true"] .music-link-icon {
+    transform: rotate(-10deg) scale(1.1);
   }
 
   .music-link:focus-visible {
@@ -89,7 +94,8 @@ const { href, title, artist, loop = false } = Astro.props;
       transition: none !important;
     }
 
-    .music-link:hover .music-link-icon {
+    .music-link:hover .music-link-icon,
+    .music-link[data-pressed="true"] .music-link-icon {
       transform: none !important;
     }
   }

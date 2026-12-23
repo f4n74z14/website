@@ -1,4 +1,5 @@
 import { navigate } from "astro:transitions/client";
+import { ensureMenuM3e } from "@/scripts/m3e";
 import { safeStorageGet, safeStorageSet } from "@/utils/client";
 import { isSafeInternalPath } from "@/utils/withBase";
 
@@ -216,9 +217,29 @@ document.addEventListener(
       return;
     }
 
+    const langBtn = event.target.closest<HTMLElement>("#lang-btn");
+    if (langBtn && !customElements.get("m3e-menu")) {
+      event.preventDefault();
+      event.stopPropagation();
+      void ensureMenuM3e()
+        .then(() => customElements.whenDefined("m3e-menu"))
+        .then(async () => {
+          const menu = document.getElementById("lang-menu") as {
+            show?: (trigger?: HTMLElement) => Promise<void> | void;
+            updateComplete?: Promise<boolean>;
+          } | null;
+          await menu?.updateComplete;
+          if (langBtn.isConnected) {
+            void menu?.show?.(langBtn);
+          }
+        });
+      return;
+    }
+
     const menuBtn = event.target.closest<HTMLElement>("#menu-btn");
     if (menuBtn) {
       const isOpen = menuBtn.getAttribute("aria-expanded") === "true";
+      if (!isOpen) void ensureMenuM3e();
       setMobileMenuOpen(!isOpen);
       return;
     }

@@ -16,6 +16,7 @@ import { rehypeInlineToc } from "./src/utils/rehypeInlineToc";
 import { rehypeFootnoteLabel } from "./src/utils/rehypeFootnoteLabel";
 import { rehypeCalloutLabels } from "./src/utils/rehypeCalloutLabels";
 import { rehypeFootnoteKeepTogether } from "./src/utils/rehypeFootnoteKeepTogether";
+import { rehypeHeadingLinks } from "./src/utils/rehypeHeadingLinks";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
 import ruStrings from "./src/i18n/lang/ru";
 import enStrings from "./src/i18n/lang/en";
@@ -24,7 +25,7 @@ import config from "./astro-paper.config";
 export default defineConfig({
   site: config.site.url,
   build: {
-    inlineStylesheets: "auto",
+    inlineStylesheets: "always",
   },
   image: {
     layout: "constrained",
@@ -59,6 +60,13 @@ export default defineConfig({
         rehypeFootnoteKeepTogether,
         rehypeHeadingIds,
         rehypeInlineToc,
+        [
+          rehypeHeadingLinks,
+          {
+            ru: ruStrings.a11y.linkToSection,
+            en: enStrings.a11y.linkToSection,
+          },
+        ],
         rehypeCallouts,
         [
           rehypeCalloutLabels,

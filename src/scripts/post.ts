@@ -19,29 +19,6 @@ const DEFAULT_STRINGS: PostStrings = {
   linkToSection: "Link to {{title}}",
 };
 
-function addHeadingLinks(article: HTMLElement, linkTemplate: string): void {
-  for (const heading of article.querySelectorAll<HTMLElement>(
-    "h2, h3, h4, h5, h6"
-  )) {
-    if (!heading.id || heading.querySelector(".heading-link")) continue;
-    heading.classList.add("group");
-
-    const link = document.createElement("a");
-    link.className = "heading-link";
-    link.href = `#${encodeURIComponent(heading.id)}`;
-    link.setAttribute(
-      "aria-label",
-      linkTemplate.replace("{{title}}", () => heading.textContent.trim())
-    );
-
-    const span = document.createElement("span");
-    span.ariaHidden = "true";
-    span.textContent = "#";
-    link.appendChild(span);
-    heading.appendChild(link);
-  }
-}
-
 function scrollToTop(): void {
   window.scrollTo({
     left: 0,
@@ -71,7 +48,6 @@ function initPostPage(): void {
   if (!article) return;
 
   const strings = readDatasetJson(article, "i18n", DEFAULT_STRINGS);
-  addHeadingLinks(article, strings.linkToSection);
   const cleanupLightbox = initLightbox(article, strings);
 
   const root = document.documentElement;
@@ -79,8 +55,9 @@ function initPostPage(): void {
     (HTMLElement & { value?: number }) | null;
   const fab = document.getElementById("post-fab");
   const fabButton = fab?.querySelector<HTMLElement>("m3e-fab, button") ?? null;
-  const fabProgress =
-    fab?.querySelector<HTMLElement>(".post-fab-progress") ?? null;
+  const fabProgress = fab?.querySelector<HTMLElement & { value?: number }>(
+    ".post-fab-progress"
+  );
   const popover = document.getElementById("toc-popover");
   const sideToc = document.querySelector<HTMLElement>(".toc-side > nav");
 
@@ -144,7 +121,9 @@ function initPostPage(): void {
     if (!fab || !fabProgress) return;
     fab.toggleAttribute("data-side-toc-hidden", sideTocHidden);
     if (fabHidden) closePopover();
-    fabProgress.style.setProperty("--progress", `${ratio * 100}%`);
+    const percent = ratio * 100;
+    fabProgress.style.setProperty("--progress", `${percent}%`);
+    fabProgress.value = percent;
 
     const isVisible = opensToc || ratio > 0.3;
     if (isVisible !== lastVisible) {

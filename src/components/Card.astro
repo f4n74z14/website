@@ -58,12 +58,20 @@ const { title, description, ...props } = data;
       transform var(--duration-spatial-default) var(--spring-spatial-default);
   }
 
-  .post-card:focus-visible .post-card-title {
+  .post-card:focus-visible .post-card-title,
+  .post-card[data-pressed="true"] .post-card-title {
     color: var(--md-sys-color-primary);
   }
-  .post-card:focus-visible .post-card-arrow-wrap {
+  .post-card:focus-visible .post-card-arrow-wrap,
+  .post-card[data-pressed="true"] .post-card-arrow-wrap {
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
+  }
+  .post-card[data-pressed="true"] .post-card-arrow-wrap {
+    transform: translateX(2px) scale(1.06);
+  }
+  [dir="rtl"] .post-card[data-pressed="true"] .post-card-arrow-wrap {
+    transform: translateX(-2px) scale(1.06);
   }
 
   @media (hover: hover) {
@@ -73,7 +81,10 @@ const { title, description, ...props } = data;
     .post-card:hover .post-card-arrow-wrap {
       background-color: var(--md-sys-color-primary-container);
       color: var(--md-sys-color-on-primary-container);
-      transform: scale(1.06);
+      transform: translateX(2px) scale(1.06);
+    }
+    [dir="rtl"] .post-card:hover .post-card-arrow-wrap {
+      transform: translateX(-2px) scale(1.06);
     }
   }
 

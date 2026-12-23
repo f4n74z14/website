@@ -164,6 +164,12 @@
       }
     }
 
+    a[data-footnote-ref][data-pressed="true"],
+    a[data-footnote-ref]:active {
+      background-color: var(--accent);
+      color: var(--accent-foreground);
+    }
+
     section[data-footnotes] {
       @apply mt-8;
     }
@@ -193,6 +199,12 @@
       transition:
         background-color var(--duration-ui) var(--ease-out-expo),
         box-shadow var(--duration-ui) var(--ease-out-expo);
+    }
+
+    @media (hover: hover) {
+      section[data-footnotes] > ol > li:hover {
+        background-color: var(--surface-container);
+      }
     }
 
     section[data-footnotes] > ol > li::before {
@@ -414,6 +426,39 @@
       animation: task-mark-draw var(--duration-spatial-fast)
         var(--ease-emphasized)
         calc(var(--task-delay) + var(--duration-effects-fast)) both;
+    }
+
+    ul.contains-task-list[data-reveal="waiting"]
+      li.task-list-item
+      > input[type="checkbox"]:checked,
+    ul.contains-task-list[data-reveal="waiting"]
+      li.task-list-item:has(> input[type="checkbox"]:checked)::after {
+      animation-play-state: paused;
+    }
+
+    ul.contains-task-list[data-reveal="in"]
+      li.task-list-item
+      > input[type="checkbox"]:checked {
+      animation: task-box-check var(--duration-spatial-default)
+        var(--spring-spatial-fast) var(--task-delay) both;
+    }
+
+    ul.contains-task-list[data-reveal="in"]
+      li.task-list-item:has(> input[type="checkbox"]:checked)::after {
+      animation: task-mark-draw var(--duration-spatial-fast)
+        var(--ease-emphasized)
+        calc(var(--task-delay) + var(--duration-effects-fast)) both;
+    }
+
+    ul.contains-task-list[data-reveal="settled"]
+      li.task-list-item
+      > input[type="checkbox"]:checked,
+    ul.contains-task-list[data-reveal="settled"]
+      li.task-list-item:has(> input[type="checkbox"]:checked)::after {
+      animation: none;
+      clip-path: none;
+      opacity: 1;
+      transform: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -735,6 +780,18 @@
     details:not(.callout) > summary {
       @apply focus-visible:outline-accent flex cursor-pointer list-none items-center justify-between gap-3 px-4.5 py-3 font-medium select-none focus-visible:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid;
       border-radius: var(--md-sys-shape-corner-large-increased);
+      transition: background-color var(--duration-effects-fast)
+        var(--spring-effects-fast);
+    }
+
+    details:not(.callout) > summary[data-pressed="true"] {
+      background-color: var(--surface-container);
+    }
+
+    @media (hover: hover) {
+      details:not(.callout) > summary:hover {
+        background-color: var(--surface-container);
+      }
     }
 
     details:not(.callout) > summary::-webkit-details-marker {
@@ -1070,6 +1127,149 @@
       transform: none !important;
     }
   }
+
+  /* ===== Individual Component Scroll-Reveal Appear Animations ===== */
+  .app-prose > blockquote[data-reveal="waiting"],
+  .app-prose .astro-code[data-reveal="waiting"],
+  .app-prose .table-wrapper[data-reveal="waiting"],
+  .app-prose .responsive-table[data-reveal="waiting"],
+  .app-prose details:not(.callout)[data-reveal="waiting"],
+  .app-prose section[data-footnotes] > ol > li[data-reveal="waiting"],
+  .app-prose figure:not(.m3-flow)[data-reveal="waiting"] {
+    opacity: 0;
+  }
+
+  .app-prose > blockquote[data-reveal="waiting"] {
+    transform: translate3d(-6px, 0, 0);
+  }
+  [dir="rtl"] .app-prose > blockquote[data-reveal="waiting"] {
+    transform: translate3d(6px, 0, 0);
+  }
+
+  .app-prose .astro-code[data-reveal="waiting"] {
+    transform: translate3d(0, 12px, 0) scale(0.99);
+  }
+
+  .app-prose .table-wrapper[data-reveal="waiting"],
+  .app-prose .responsive-table[data-reveal="waiting"] {
+    transform: translate3d(0, 10px, 0);
+  }
+
+  .app-prose details:not(.callout)[data-reveal="waiting"],
+  .app-prose figure:not(.m3-flow)[data-reveal="waiting"] {
+    transform: translate3d(0, 8px, 0) scale(0.99);
+  }
+
+  .app-prose section[data-footnotes] > ol > li[data-reveal="waiting"] {
+    transform: translate3d(0, 8px, 0) scale(0.988);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .app-prose > blockquote[data-reveal="in"] {
+      animation: reveal-shelf-in var(--duration-effects-slow)
+        var(--ease-emphasized-decel) both;
+    }
+    [dir="rtl"] .app-prose > blockquote[data-reveal="in"] {
+      animation-name: reveal-shelf-in-rtl;
+    }
+
+    .app-prose .astro-code[data-reveal="in"] {
+      animation: reveal-card-rise var(--duration-spatial-default)
+        var(--spring-spatial-default) both;
+    }
+
+    .app-prose .table-wrapper[data-reveal="in"],
+    .app-prose .responsive-table[data-reveal="in"] {
+      animation: reveal-sheet-settle var(--duration-effects-slow)
+        var(--ease-emphasized-decel) both;
+    }
+    .app-prose .table-wrapper[data-reveal="in"] tbody tr,
+    .app-prose .responsive-table[data-reveal="in"] tbody tr {
+      animation: reveal-row-in var(--duration-effects-default)
+        var(--ease-emphasized-decel) both;
+    }
+    .app-prose
+      :is(.table-wrapper, .responsive-table)[data-reveal="in"]
+      tbody
+      tr:nth-child(2) {
+      animation-delay: 30ms;
+    }
+    .app-prose
+      :is(.table-wrapper, .responsive-table)[data-reveal="in"]
+      tbody
+      tr:nth-child(3) {
+      animation-delay: 60ms;
+    }
+    .app-prose
+      :is(.table-wrapper, .responsive-table)[data-reveal="in"]
+      tbody
+      tr:nth-child(4) {
+      animation-delay: 90ms;
+    }
+    .app-prose
+      :is(.table-wrapper, .responsive-table)[data-reveal="in"]
+      tbody
+      tr:nth-child(5) {
+      animation-delay: 120ms;
+    }
+    .app-prose
+      :is(.table-wrapper, .responsive-table)[data-reveal="in"]
+      tbody
+      tr:nth-child(n + 6) {
+      animation-delay: 145ms;
+    }
+
+    .app-prose details:not(.callout)[data-reveal="in"],
+    .app-prose figure:not(.m3-flow)[data-reveal="in"] {
+      animation: reveal-soft-rise var(--duration-spatial-default)
+        var(--spring-spatial-default) both;
+    }
+
+    .app-prose section[data-footnotes] > ol > li[data-reveal="in"] {
+      animation: reveal-footnote-in var(--duration-spatial-default)
+        var(--spring-spatial-default) both;
+    }
+    .app-prose
+      section[data-footnotes]
+      > ol
+      > li[data-reveal="in"]:nth-child(2) {
+      animation-delay: 45ms;
+    }
+    .app-prose
+      section[data-footnotes]
+      > ol
+      > li[data-reveal="in"]:nth-child(3) {
+      animation-delay: 90ms;
+    }
+    .app-prose
+      section[data-footnotes]
+      > ol
+      > li[data-reveal="in"]:nth-child(4) {
+      animation-delay: 135ms;
+    }
+    .app-prose
+      section[data-footnotes]
+      > ol
+      > li[data-reveal="in"]:nth-child(5) {
+      animation-delay: 180ms;
+    }
+    .app-prose
+      section[data-footnotes]
+      > ol
+      > li[data-reveal="in"]:nth-child(n + 6) {
+      animation-delay: 220ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce), print {
+    .app-prose [data-reveal="waiting"],
+    .app-prose [data-reveal="in"],
+    .app-prose :is(.table-wrapper, .responsive-table) tbody tr {
+      opacity: 1 !important;
+      transform: none !important;
+      animation: none !important;
+    }
+  }
 }
 
 @keyframes image-skeleton-shimmer {
@@ -1143,5 +1343,82 @@
   100% {
     background-color: var(--surface-container);
     color: var(--muted-foreground);
+  }
+}
+
+@keyframes reveal-shelf-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-shelf-in-rtl {
+  from {
+    opacity: 0;
+    transform: translate3d(6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-card-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes reveal-sheet-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-soft-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes reveal-footnote-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }

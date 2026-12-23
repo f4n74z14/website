@@ -14,7 +14,12 @@ const withToc = items.length > 0;
 ---
 
 <div id="post-fab" class="post-fab" data-pagefind-ignore>
-  <span class="post-fab-progress" aria-hidden="true"></span>
+  <m3e-circular-progress-indicator
+    class="post-fab-progress"
+    value="0"
+    max="100"
+    aria-hidden="true"
+  ></m3e-circular-progress-indicator>
   <m3e-fab
     variant="primary-container"
     size="medium"
@@ -27,11 +32,11 @@ const withToc = items.length > 0;
     <span class="relative flex size-6 items-center justify-center">
       {withToc && (
         <>
-          <IconListTree class="post-fab-icon-toc size-6" aria-hidden="true" />
-          <IconX class="post-fab-icon-close size-6" aria-hidden="true" />
+          <IconListTree class="post-fab-icon-toc size-5" aria-hidden="true" />
+          <IconX class="post-fab-icon-close size-5" aria-hidden="true" />
         </>
       )}
-      <IconArrowNarrowUp class="post-fab-icon-top size-6" aria-hidden="true" />
+      <IconArrowNarrowUp class="post-fab-icon-top size-5" aria-hidden="true" />
     </span>
   </m3e-fab>
 </div>
@@ -62,6 +67,13 @@ const withToc = items.length > 0;
     inset-block-end: var(--post-fab-bottom);
     inset-inline-end: 1rem;
     z-index: 40;
+    display: grid;
+    place-items: center;
+    width: 4.125rem;
+    height: 4.125rem;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-low);
+    box-shadow: var(--md-sys-elevation-level2);
     opacity: 0;
     translate: 0 2.5rem;
     visibility: hidden;
@@ -69,9 +81,13 @@ const withToc = items.length > 0;
       opacity var(--duration-effects-default) var(--spring-effects-default),
       translate var(--duration-spatial-default) var(--spring-spatial-default),
       transform var(--duration-spatial-default) var(--spring-spatial-default),
+      box-shadow var(--duration-effects-default) var(--spring-effects-default),
       inset-block-end var(--duration-spatial-default)
         var(--spring-spatial-default),
       visibility var(--duration-effects-default) linear;
+  }
+  html[data-theme="dark"] .post-fab {
+    background-color: var(--md-sys-color-surface-container);
   }
   .post-fab[data-visible] {
     opacity: 1;
@@ -79,16 +95,18 @@ const withToc = items.length > 0;
     visibility: visible;
   }
   .post-fab-btn {
+    grid-area: 1 / 1;
     position: relative;
+    z-index: 1;
     display: inline-flex;
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 28px;
-    --m3e-fab-medium-container-height: 56px;
-    --m3e-fab-medium-shape: 28px;
-    --m3e-fab-medium-leading-space: 16px;
-    --m3e-fab-medium-trailing-space: 16px;
-    --m3e-fab-medium-icon-size: 24px;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--md-sys-shape-corner-full);
+    --m3e-fab-medium-container-height: 48px;
+    --m3e-fab-medium-shape: 24px;
+    --m3e-fab-medium-leading-space: 12px;
+    --m3e-fab-medium-trailing-space: 12px;
+    --m3e-fab-medium-icon-size: 20px;
     --m3e-primary-container-fab-container-color: var(
       --md-sys-color-primary-container
     );
@@ -101,41 +119,76 @@ const withToc = items.length > 0;
     --m3e-primary-container-fab-pressed-state-layer-color: var(
       --md-sys-color-on-primary-container
     );
+    /* Outer .post-fab shell owns elevation so the button never casts shadow onto the ring. */
+    --m3e-primary-container-fab-container-elevation: var(
+      --md-sys-elevation-level0
+    );
+    --m3e-primary-container-fab-hover-container-elevation: var(
+      --md-sys-elevation-level0
+    );
+    --m3e-primary-container-fab-focus-container-elevation: var(
+      --md-sys-elevation-level0
+    );
+    --m3e-primary-container-fab-pressed-container-elevation: var(
+      --md-sys-elevation-level0
+    );
   }
-  /* Circular progress ring hugs the 28px-radius FAB without corner mismatch. */
+  m3e-fab.post-fab-btn:not(:defined) {
+    box-shadow: none;
+  }
+  /* Concentric M3E circular progress indicator sitting cleanly inside the elevated shell. */
   .post-fab-progress {
-    --fab-track: color-mix(in srgb, var(--outline-variant) 75%, transparent);
-    position: absolute;
-    inset: -3px;
-    z-index: -1;
-    border-radius: 9999px;
+    grid-area: 1 / 1;
+    position: relative;
+    z-index: 2;
+    width: 3.75rem;
+    height: 3.75rem;
     pointer-events: none;
+    --m3e-circular-flat-progress-indicator-diameter: 60px;
+    --m3e-circular-progress-indicator-thickness: 3px;
+    --m3e-progress-indicator-color: var(--md-sys-color-primary);
+    --m3e-progress-indicator-track-color: color-mix(
+      in srgb,
+      var(--md-sys-color-outline-variant) 55%,
+      transparent
+    );
+  }
+  .post-fab-progress:not(:defined) {
+    --fab-track: color-mix(
+      in srgb,
+      var(--md-sys-color-outline-variant) 55%,
+      transparent
+    );
+    border-radius: var(--md-sys-shape-corner-full);
     background:
       conic-gradient(var(--color-accent) var(--progress, 0%), transparent 0),
       radial-gradient(
         closest-side,
         transparent calc(100% - 3px),
-        var(--fab-track) 0 calc(100% - 1.5px),
-        transparent 0
+        var(--fab-track) 0 100%
       );
     mask: radial-gradient(
       closest-side,
       transparent calc(100% - 3px),
-      #000 calc(100% - 2.5px)
+      var(--md-sys-color-scrim) calc(100% - 2.5px)
     );
   }
   /* Only with a real pointer: on touch screens hover sticks after a tap. */
   @media (hover: hover) {
     .post-fab[data-visible]:has(.post-fab-btn:hover) {
       transform: translateY(-2px);
+      box-shadow: var(--md-sys-elevation-level3);
     }
     .post-fab-btn:hover {
-      filter: brightness(0.96);
+      filter: brightness(0.97);
+    }
+    html[data-theme="dark"] .post-fab-btn:hover {
+      filter: brightness(1.06);
     }
   }
   .post-fab-btn:focus-visible {
     outline: 2px solid var(--color-accent);
-    outline-offset: 4px;
+    outline-offset: 6px;
   }
   .post-fab-icon-toc,
   .post-fab-icon-close {

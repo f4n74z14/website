@@ -45,11 +45,28 @@ function persist(): void {
   reflect();
 }
 
+let themeColorRaf = 0;
+
+function syncThemeColorMeta(): void {
+  if (themeColorRaf) return;
+  themeColorRaf = requestAnimationFrame(() => {
+    themeColorRaf = 0;
+    const bg = window.getComputedStyle(document.body).backgroundColor;
+    document
+      .querySelector("meta[name='theme-color']")
+      ?.setAttribute("content", bg);
+  });
+}
+
 function reflect(): void {
   const root = document.firstElementChild;
   const isDark = themeValue === DARK;
-  root?.setAttribute("data-theme", themeValue);
-  root?.classList.toggle("dark", isDark);
+  if (root?.getAttribute("data-theme") !== themeValue) {
+    root?.setAttribute("data-theme", themeValue);
+  }
+  if (root && root.classList.contains("dark") !== isDark) {
+    root.classList.toggle("dark", isDark);
+  }
 
   const btn = document.querySelector<HTMLElement>("#theme-btn");
   if (btn) {
@@ -61,10 +78,7 @@ function reflect(): void {
     btn.setAttribute("aria-pressed", String(isDark));
   }
 
-  const bg = window.getComputedStyle(document.body).backgroundColor;
-  document
-    .querySelector("meta[name='theme-color']")
-    ?.setAttribute("content", bg);
+  syncThemeColorMeta();
 }
 
 reflect();
@@ -79,14 +93,24 @@ document.addEventListener("click", event => {
 
 document.addEventListener("astro:after-swap", reflect);
 
-// Carry the theme-color value across View Transitions to prevent the
-// Android navigation bar from flashing during page transitions.
+// Carry theme state and theme-color across View Transitions before Astro swaps
+// <html> attributes, preventing newly connected M3E elements from briefly
+// resolving light tokens and transitioning white-to-black.
 document.addEventListener("astro:before-swap", event => {
+  const newDoc = (event as Event & { newDocument?: Document }).newDocument;
+  if (!newDoc) return;
+  const root = newDoc.documentElement;
+  const isDark = themeValue === DARK;
+  if (root.getAttribute("data-theme") !== themeValue) {
+    root.setAttribute("data-theme", themeValue);
+  }
+  root.classList.toggle("dark", isDark);
+
   const color = document
     .querySelector("meta[name='theme-color']")
     ?.getAttribute("content");
   if (color) {
-    (event as { newDocument: Document }).newDocument
+    newDoc
       .querySelector("meta[name='theme-color']")
       ?.setAttribute("content", color);
   }

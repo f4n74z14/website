@@ -10,11 +10,19 @@ import {
   resolveTrackIdWithFailover,
 } from "@/utils/audius";
 import {
+  prefersReducedMotion,
   readDatasetJson,
   safeStorageGet,
   safeStorageSet,
 } from "@/utils/client";
+import {
+  SPRING_PRESETS,
+  isSpringSettled,
+  stepSpring,
+  type SpringState,
+} from "@/utils/motion";
 import { bindSwipeToDismiss, playFlipEntrance } from "@/scripts/motion";
+import { ensureMusicPlayerM3e } from "@/scripts/m3e";
 
 type M3eControlElement = HTMLElement & {
   disabled: boolean;
@@ -134,6 +142,106 @@ function createMusicPlayer(
   let lastProgressDisabled: boolean | null = null;
   let lastState = "";
 
+  let seekSpringRaf = 0;
+  let seekSpringTarget: number | null = null;
+  let seekSpringState: SpringState = { position: 0, velocity: 0 };
+  let pointerState: {
+    id: number;
+    startX: number;
+    from: number;
+    dragging: boolean;
+  } | null = null;
+  let mediaGuardBound = false;
+
+  const MEDIA_SYNC_EVENTS = [
+    "timeupdate",
+    "seeking",
+    "seeked",
+    "play",
+    "playing",
+    "pause",
+    "waiting",
+    "canplay",
+  ] as const;
+
+  const syncSeekbarVisualFromSpring = () => {
+    const duration = getValidDuration();
+    if (duration === null) return;
+    if (pointerState?.dragging) {
+      return;
+    }
+    if (seekSpringRaf && seekSpringTarget !== null) {
+      progress.value = clamp(seekSpringState.position, 0, duration);
+    }
+  };
+
+  const bindMediaSpringGuard = () => {
+    if (mediaGuardBound) return;
+    mediaGuardBound = true;
+    for (const ev of MEDIA_SYNC_EVENTS) {
+      audio.addEventListener(ev, syncSeekbarVisualFromSpring);
+    }
+  };
+
+  const cancelSeekSpring = () => {
+    if (seekSpringRaf) {
+      cancelAnimationFrame(seekSpringRaf);
+      seekSpringRaf = 0;
+    }
+    seekSpringTarget = null;
+  };
+
+  const animateSeekSpring = (from: number, to: number, duration: number) => {
+    if (
+      prefersReducedMotion() ||
+      !Number.isFinite(from) ||
+      !Number.isFinite(to) ||
+      Math.abs(to - from) < 0.15
+    ) {
+      cancelSeekSpring();
+      progress.value = to;
+      return;
+    }
+
+    const continuing = seekSpringRaf !== 0 && seekSpringTarget !== null;
+    if (seekSpringRaf) cancelAnimationFrame(seekSpringRaf);
+
+    seekSpringState = continuing
+      ? seekSpringState
+      : { position: from, velocity: 0 };
+    seekSpringTarget = to;
+    progress.value = clamp(seekSpringState.position, 0, duration);
+
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      const target = seekSpringTarget;
+      if (target === null || progress.seeking) {
+        seekSpringRaf = 0;
+        seekSpringTarget = null;
+        return;
+      }
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      seekSpringState = stepSpring(
+        seekSpringState,
+        target,
+        SPRING_PRESETS.spatialFast,
+        dt
+      );
+      progress.value = clamp(seekSpringState.position, 0, duration);
+
+      const posEps = Math.max(0.05, duration * 0.0012);
+      if (isSpringSettled(seekSpringState, target, posEps, posEps)) {
+        progress.value = target;
+        seekSpringRaf = 0;
+        seekSpringTarget = null;
+        return;
+      }
+      seekSpringRaf = requestAnimationFrame(tick);
+    };
+    seekSpringRaf = requestAnimationFrame(tick);
+  };
+
   const clearWatchdog = () => {
     if (streamWatchdog !== null) {
       clearTimeout(streamWatchdog);
@@ -169,6 +277,9 @@ function createMusicPlayer(
   };
 
   const showPlayer = (originRect?: DOMRect) => {
+    void ensureMusicPlayerM3e().then(() => {
+      bindMediaSpringGuard();
+    });
     const wasClosed = player.dataset.open !== "true";
     player.inert = false;
     player.setAttribute("aria-hidden", "false");
@@ -263,6 +374,7 @@ function createMusicPlayer(
   };
 
   const resetProgressUI = () => {
+    cancelSeekSpring();
     setProgressDisabled(true);
     progress.value = 0;
     setTimeText(currentLabel, "0:00", false);
@@ -408,12 +520,127 @@ function createMusicPlayer(
     if (duration !== null) {
       setTimeText(durationLabel, formatTime(duration), true);
     }
-    if (progress.seeking) return;
+    if (progress.seeking || pointerState?.dragging) return;
 
     const current =
       duration !== null ? clamp(audio.currentTime, 0, duration) : 0;
+    if (seekSpringRaf && seekSpringTarget !== null && duration !== null) {
+      progress.value = clamp(seekSpringState.position, 0, duration);
+      setTimeText(currentLabel, formatTime(seekSpringTarget), false);
+      return;
+    }
     setTimeText(currentLabel, formatTime(current), false);
   }
+
+  const valueFromPointer = (event: PointerEvent, duration: number): number => {
+    const track =
+      progress.shadowRoot?.querySelector<HTMLElement>(".track") ?? progress;
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return clamp(progress.value, 0, duration);
+    let fraction = (event.clientX - rect.left) / rect.width;
+    if (getComputedStyle(progress).direction === "rtl") {
+      fraction = 1 - fraction;
+    }
+    return clamp(fraction, 0, 1) * duration;
+  };
+
+  // Intercept pointer events in capture phase so clicks spring smoothly from old -> new
+  // without M3E jumping on pointerdown and snapping back on pointerup.
+  progress.addEventListener(
+    "pointerdown",
+    event => {
+      const duration = getValidDuration();
+      if (progress.disabled || duration === null || event.button !== 0) return;
+      event.stopImmediatePropagation();
+      const from = seekSpringRaf
+        ? clamp(seekSpringState.position, 0, duration)
+        : clamp(progress.value, 0, duration);
+      cancelSeekSpring();
+      pointerState = {
+        id: event.pointerId,
+        startX: event.clientX,
+        from,
+        dragging: false,
+      };
+      progress.focus({ preventScroll: true });
+      try {
+        progress.setPointerCapture?.(event.pointerId);
+      } catch {
+        // Ignore capture failures for synthetic pointer events.
+      }
+    },
+    { capture: true }
+  );
+
+  progress.addEventListener(
+    "pointermove",
+    event => {
+      if (!pointerState || event.pointerId !== pointerState.id) return;
+      const duration = getValidDuration();
+      if (duration === null) return;
+      event.stopImmediatePropagation();
+      if (
+        !pointerState.dragging &&
+        Math.abs(event.clientX - pointerState.startX) > 4
+      ) {
+        pointerState.dragging = true;
+      }
+      if (pointerState.dragging) {
+        const nextVal = valueFromPointer(event, duration);
+        progress.value = nextVal;
+        setTimeText(currentLabel, formatTime(nextVal), false);
+      }
+    },
+    { capture: true }
+  );
+
+  const finishPointerSeek = (event: PointerEvent, commit: boolean) => {
+    if (!pointerState || event.pointerId !== pointerState.id) return;
+    event.stopImmediatePropagation();
+    const state = pointerState;
+    pointerState = null;
+    try {
+      progress.releasePointerCapture?.(event.pointerId);
+    } catch {
+      // Ignore if pointer capture was already released.
+    }
+    const duration = getValidDuration();
+    if (!commit || duration === null) {
+      if (duration !== null && state.dragging) {
+        progress.value = state.from;
+        setTimeText(currentLabel, formatTime(state.from), false);
+      }
+      return;
+    }
+
+    const target = valueFromPointer(event, duration);
+    if (state.dragging) {
+      progress.value = target;
+      audio.currentTime = target;
+      setTimeText(currentLabel, formatTime(target), false);
+      return;
+    }
+
+    setTimeText(currentLabel, formatTime(target), false);
+    animateSeekSpring(state.from, target, duration);
+    audio.currentTime = target;
+  };
+
+  progress.addEventListener(
+    "pointerup",
+    event => finishPointerSeek(event, true),
+    { capture: true }
+  );
+  progress.addEventListener(
+    "pointercancel",
+    event => finishPointerSeek(event, false),
+    { capture: true }
+  );
+  progress.addEventListener(
+    "lostpointercapture",
+    event => finishPointerSeek(event, false),
+    { capture: true }
+  );
 
   progress.addEventListener("input", () => {
     const duration = getValidDuration();
@@ -432,11 +659,15 @@ function createMusicPlayer(
       const duration = getValidDuration();
       if (progress.disabled || duration === null) return;
 
+      const baseTime =
+        seekSpringRaf && seekSpringTarget !== null
+          ? seekSpringTarget
+          : audio.currentTime;
       let targetTime: number | null = null;
       if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-        targetTime = clamp(audio.currentTime - 5, 0, duration);
+        targetTime = clamp(baseTime - 5, 0, duration);
       } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-        targetTime = clamp(audio.currentTime + 5, 0, duration);
+        targetTime = clamp(baseTime + 5, 0, duration);
       } else if (event.key === "Home") {
         targetTime = 0;
       } else if (event.key === "End") {
@@ -446,9 +677,10 @@ function createMusicPlayer(
       if (targetTime === null) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      const from = seekSpringRaf ? seekSpringState.position : progress.value;
       audio.currentTime = targetTime;
-      progress.value = targetTime;
       setTimeText(currentLabel, formatTime(targetTime), false);
+      animateSeekSpring(from, targetTime, duration);
     },
     { capture: true }
   );

@@ -27,7 +27,7 @@ const hasCustomStep = step !== undefined && step !== "";
   class="m3-flow-step"
 >
   <div class="m3-flow-rail" aria-hidden="true">
-    <span class="m3-flow-node">
+    <m3e-avatar class="m3-flow-node">
       {iconPaths ? (
         <svg
           viewBox="0 0 24 24"
@@ -50,7 +50,7 @@ const hasCustomStep = step !== undefined && step !== "";
           {hasCustomStep ? step : ""}
         </span>
       )}
-    </span>
+    </m3e-avatar>
     <span class="m3-flow-track">
       <span class="m3-flow-line"></span>
       <svg
@@ -69,16 +69,14 @@ const hasCustomStep = step !== undefined && step !== "";
 
   <div class="m3-flow-card">
     <div class="m3-flow-header">
-      <span
-        class="m3-flow-index"
-        aria-hidden="true"
-        data-custom-step={hasCustomStep ? "true" : undefined}
-      >
-        {hasCustomStep ? step : ""}
-      </span>
-      <span class="m3-flow-sep" aria-hidden="true">
-        ·
-      </span>
+      <m3e-badge size="large" class="m3-flow-badge" aria-hidden="true">
+        <span
+          class="m3-flow-index"
+          data-custom-step={hasCustomStep ? "true" : undefined}
+        >
+          {hasCustomStep ? step : ""}
+        </span>
+      </m3e-badge>
       <span class="m3-flow-title">{title}</span>
     </div>
     <div class="m3-flow-body">

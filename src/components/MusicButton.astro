@@ -169,6 +169,22 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     white-space: nowrap;
   }
 
+  m3e-card.music-button[data-pressed="true"] {
+    --m3e-elevated-card-container-color: var(--md-sys-color-surface-container);
+  }
+
+  html[data-theme="dark"] m3e-card.music-button[data-pressed="true"] {
+    --m3e-elevated-card-container-color: var(
+      --md-sys-color-surface-container-high
+    );
+  }
+
+  m3e-card.music-button[data-pressed="true"] .music-button-orb {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+    transform: scale(1.06);
+  }
+
   @media (hover: hover) {
     m3e-card.music-button:hover {
       --m3e-elevated-card-container-color: var(
@@ -220,14 +236,58 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     color: var(--on-error);
   }
 
+  m3e-card.music-button[data-reveal="waiting"] {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.94);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    m3e-card.music-button[data-reveal="in"] {
+      animation: music-btn-in var(--duration-spatial-default)
+        var(--spring-spatial-default) both;
+    }
+
+    m3e-card.music-button[data-reveal="in"] .music-button-orb {
+      animation: music-orb-in var(--duration-spatial-fast)
+        var(--spring-spatial-fast) 55ms both;
+    }
+  }
+
+  @keyframes music-btn-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 4px, 0) scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes music-orb-in {
+    from {
+      transform: scale(0.72);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     m3e-card.music-button,
     .music-button-orb,
     .music-button-glyph {
       transition: none !important;
+      animation: none !important;
+    }
+
+    m3e-card.music-button[data-reveal="waiting"] {
+      opacity: 1 !important;
+      transform: none !important;
     }
 
     m3e-card.music-button:hover .music-button-orb,
+    m3e-card.music-button[data-pressed="true"] .music-button-orb,
     m3e-card.music-button:active {
       transform: none !important;
     }

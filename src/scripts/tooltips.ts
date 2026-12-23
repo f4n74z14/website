@@ -1,7 +1,10 @@
+import { ensureTooltipsM3e } from "@/scripts/m3e";
+
 type TooltipHost = HTMLElement & {
   isOpen?: boolean;
-  show?: () => void;
+  show?: () => Promise<void> | void;
   hide?: () => void;
+  updateComplete?: Promise<boolean>;
 };
 
 let activeTooltip: TooltipHost | null = null;
@@ -28,6 +31,17 @@ function getTooltipFor(trigger: HTMLElement): TooltipHost | null {
   );
 }
 
+function openTooltip(tooltip: TooltipHost, trigger: HTMLElement): void {
+  if (activeTooltip && activeTooltip !== tooltip) {
+    closeActiveTooltip();
+  }
+  void tooltip.show?.();
+  activeTooltip = tooltip;
+  activeTrigger = trigger;
+  activeTrigger.setAttribute("aria-expanded", "true");
+  openScrollY = window.scrollY;
+}
+
 function initTooltips(): void {
   document.addEventListener(
     "click",
@@ -51,15 +65,19 @@ function initTooltips(): void {
         return;
       }
 
-      if (activeTooltip && activeTooltip !== tooltip) {
-        closeActiveTooltip();
+      if (typeof tooltip.show !== "function") {
+        void ensureTooltipsM3e()
+          .then(() => customElements.whenDefined(tooltip.tagName.toLowerCase()))
+          .then(() => tooltip.updateComplete)
+          .then(() => {
+            if (tooltip.isConnected && trigger.isConnected) {
+              openTooltip(tooltip, trigger);
+            }
+          });
+        return;
       }
 
-      tooltip.show?.();
-      activeTooltip = tooltip;
-      activeTrigger = trigger;
-      activeTrigger.setAttribute("aria-expanded", "true");
-      openScrollY = window.scrollY;
+      openTooltip(tooltip, trigger);
     },
     { capture: true }
   );
