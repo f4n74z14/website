@@ -887,11 +887,6 @@
     text-decoration-color: var(--accent);
   }
 
-  m3e-rich-tooltip {
-    --md-sys-motion-duration-short-3: var(--duration-tooltip);
-    --md-sys-motion-easing-standard: var(--spring-spatial-fast);
-  }
-
   @media (prefers-reduced-motion: reduce) {
     abbr.custom-tooltip {
       transition: none !important;

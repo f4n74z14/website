@@ -32,6 +32,8 @@ type M3eSeekbarHost = M3eControlElement & {
   value: number;
   max: number;
   readonly seeking?: boolean;
+  _pointerFocused?: boolean;
+  _focusRing?: { hide?: () => void };
 };
 
 type M3eSliderThumbHost = M3eControlElement & {
@@ -149,29 +151,49 @@ function createMusicPlayer(
     id: number;
     startX: number;
     from: number;
+    currentValue: number;
     dragging: boolean;
   } | null = null;
   let mediaGuardBound = false;
+  let guardMicrotaskQueued = false;
 
   const MEDIA_SYNC_EVENTS = [
+    "loadedmetadata",
+    "durationchange",
+    "progress",
     "timeupdate",
-    "seeking",
-    "seeked",
     "play",
     "playing",
     "pause",
     "waiting",
     "canplay",
+    "seeking",
+    "seeked",
+    "ended",
+    "emptied",
+    "error",
   ] as const;
 
-  const syncSeekbarVisualFromSpring = () => {
+  const enforceSeekbarOverride = () => {
     const duration = getValidDuration();
     if (duration === null) return;
-    if (pointerState?.dragging) {
+    if (pointerState) {
+      progress.value = clamp(pointerState.currentValue, 0, duration);
       return;
     }
     if (seekSpringRaf && seekSpringTarget !== null) {
       progress.value = clamp(seekSpringState.position, 0, duration);
+    }
+  };
+
+  const syncSeekbarVisualFromSpring = () => {
+    enforceSeekbarOverride();
+    if (!guardMicrotaskQueued && (pointerState || seekSpringRaf)) {
+      guardMicrotaskQueued = true;
+      queueMicrotask(() => {
+        guardMicrotaskQueued = false;
+        enforceSeekbarOverride();
+      });
     }
   };
 
@@ -375,6 +397,8 @@ function createMusicPlayer(
 
   const resetProgressUI = () => {
     cancelSeekSpring();
+    pointerState = null;
+    delete progress.dataset.dragging;
     setProgressDisabled(true);
     progress.value = 0;
     setTimeText(currentLabel, "0:00", false);
@@ -520,7 +544,7 @@ function createMusicPlayer(
     if (duration !== null) {
       setTimeText(durationLabel, formatTime(duration), true);
     }
-    if (progress.seeking || pointerState?.dragging) return;
+    if (progress.seeking || pointerState) return;
 
     const current =
       duration !== null ? clamp(audio.currentTime, 0, duration) : 0;
@@ -560,9 +584,19 @@ function createMusicPlayer(
         id: event.pointerId,
         startX: event.clientX,
         from,
+        currentValue: from,
         dragging: false,
       };
-      progress.focus({ preventScroll: true });
+      progress.value = from;
+      progress.dataset.pointerFocused = "true";
+      progress._pointerFocused = true;
+      if (event.pointerType !== "touch") {
+        progress.focus({
+          preventScroll: true,
+          focusVisible: false,
+        } as FocusOptions);
+      }
+      progress._focusRing?.hide?.();
       try {
         progress.setPointerCapture?.(event.pointerId);
       } catch {
@@ -584,9 +618,11 @@ function createMusicPlayer(
         Math.abs(event.clientX - pointerState.startX) > 4
       ) {
         pointerState.dragging = true;
+        progress.dataset.dragging = "true";
       }
       if (pointerState.dragging) {
         const nextVal = valueFromPointer(event, duration);
+        pointerState.currentValue = nextVal;
         progress.value = nextVal;
         setTimeText(currentLabel, formatTime(nextVal), false);
       }
@@ -599,6 +635,7 @@ function createMusicPlayer(
     event.stopImmediatePropagation();
     const state = pointerState;
     pointerState = null;
+    delete progress.dataset.dragging;
     try {
       progress.releasePointerCapture?.(event.pointerId);
     } catch {
@@ -652,10 +689,17 @@ function createMusicPlayer(
     );
   });
 
+  progress.addEventListener("blur", () => {
+    delete progress.dataset.pointerFocused;
+    progress._pointerFocused = false;
+  });
+
   // Override M3E's default 1s keyboard step when step="0" so Arrow keys scrub in 5s jumps.
   progress.addEventListener(
     "keydown",
     event => {
+      delete progress.dataset.pointerFocused;
+      progress._pointerFocused = false;
       const duration = getValidDuration();
       if (progress.disabled || duration === null) return;
 

@@ -27,8 +27,17 @@ const SEEKBAR_SPRING_CSS = `
       top: calc(50% - (var(--_seekbar-track-height) + 1px) / 2);
     }
   }
+  :host,
+  :host(:focus),
+  :host(:focus-visible) {
+    outline: none;
+  }
+  :host([data-pointer-focused="true"]) .focus-ring {
+    display: none !important;
+  }
   :host(:not([aria-disabled="true"]):focus-visible) .track:not(.pointer-focused) .handle,
-  :host(:not([aria-disabled="true"])) .thumb.dragging .handle {
+  :host(:not([aria-disabled="true"])) .thumb.dragging .handle,
+  :host(:not([aria-disabled="true"])[data-dragging="true"]) .handle {
     transform: scaleY(1.32);
   }
   .remaining,
@@ -47,8 +56,57 @@ const SEEKBAR_SPRING_CSS = `
   }
 `;
 
+// Separate tooltip enter/exit motion: immediate smooth dissolve over --duration-tooltip (300ms)
+// so opacity fades continuously rather than snapping at the end, plus FLIP handoff hooks.
+const TOOLTIP_MOTION_CSS = `
+  .base {
+    transform: scale(0.92);
+    transition:
+      opacity var(--duration-tooltip, 300ms) var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)),
+      transform var(--duration-tooltip, 300ms) var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)),
+      overlay var(--duration-tooltip, 300ms) linear allow-discrete,
+      display var(--duration-tooltip, 300ms) linear allow-discrete;
+  }
+  .base:popover-open {
+    transform: scale(1);
+    transition:
+      opacity var(--duration-effects-fast, 150ms) var(--spring-effects-fast, cubic-bezier(0.31, 0.94, 0.34, 1)),
+      transform var(--duration-spatial-fast, 350ms) var(--spring-spatial-fast, cubic-bezier(0.38, 1.56, 0.22, 1)),
+      overlay var(--duration-spatial-fast, 350ms) linear allow-discrete,
+      display var(--duration-spatial-fast, 350ms) linear allow-discrete;
+  }
+  @starting-style {
+    .base:popover-open {
+      opacity: 0;
+      transform: scale(0.88);
+    }
+  }
+  :host([data-flip="true"]) .base,
+  :host([data-flip="true"]) .base:popover-open {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  @starting-style {
+    :host([data-flip="true"]) .base:popover-open {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  :host([data-flip-handoff="true"]) .base {
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .base,
+    .base:popover-open {
+      transition: none !important;
+    }
+  }
+`;
+
 let cardFixSheet: CSSStyleSheet | null = null;
 let seekbarSpringSheet: CSSStyleSheet | null = null;
+let tooltipMotionSheet: CSSStyleSheet | null = null;
 
 function patchElementStyles(
   tag: string,
@@ -101,6 +159,15 @@ function enhanceSeekbarSpring(): void {
   );
 }
 
+function enhanceTooltipMotion(): void {
+  tooltipMotionSheet = patchElementStyles(
+    "m3e-rich-tooltip",
+    TOOLTIP_MOTION_CSS,
+    tooltipMotionSheet,
+    "m3e-rich-tooltip"
+  );
+}
+
 const LAZY_COMPONENTS: Array<{
   selector: string;
   key: string;
@@ -131,6 +198,11 @@ const LAZY_COMPONENTS: Array<{
     selector: "m3e-heading",
     key: "heading",
     load: () => import("@m3e/web/heading"),
+  },
+  {
+    selector: "m3e-rich-tooltip, m3e-tooltip",
+    key: "tooltip",
+    load: () => ensureTooltipsM3e(),
   },
   {
     selector: "m3e-fab",
@@ -174,7 +246,9 @@ export function ensureMenuM3e(): Promise<void> {
 
 export function ensureTooltipsM3e(): Promise<void> {
   if (!tooltipsM3ePromise) {
-    tooltipsM3ePromise = import("@m3e/web/tooltip").then(() => {});
+    tooltipsM3ePromise = import("@m3e/web/tooltip").then(() => {
+      enhanceTooltipMotion();
+    });
   }
   return tooltipsM3ePromise;
 }
@@ -242,5 +316,7 @@ loadPresentLazyComponents();
 
 document.addEventListener("astro:page-load", () => {
   deduplicateActionableCardShadows();
+  enhanceSeekbarSpring();
+  enhanceTooltipMotion();
   loadPresentLazyComponents();
 });
