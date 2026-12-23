@@ -236,46 +236,127 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     color: var(--on-error);
   }
 
+  m3e-card.music-button[data-music-enter="swap"] {
+    --music-enter-delay: 85ms;
+  }
+
   m3e-card.music-button[data-reveal="waiting"] {
     opacity: 0;
-    transform: translate3d(0, 4px, 0) scale(0.94);
+    transform: translate3d(0, 12px, 0) scale(0.9);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    m3e-card.music-button[data-reveal="in"] {
-      animation: music-btn-in var(--duration-spatial-default)
-        var(--spring-spatial-default) both;
+    m3e-card.music-button {
+      transform-origin: center bottom;
     }
 
-    m3e-card.music-button[data-reveal="in"] .music-button-orb {
+    m3e-card.music-button:not([data-reveal="waiting"]):not(
+        [data-reveal="settled"]
+      ) {
+      animation:
+        music-btn-transform var(--duration-spatial-default)
+          var(--spring-spatial-default) var(--music-enter-delay, 0ms) backwards,
+        music-btn-opacity var(--duration-effects-slow)
+          var(--spring-effects-default) var(--music-enter-delay, 0ms) backwards;
+    }
+
+    m3e-card.music-button:not([data-reveal="waiting"]):not(
+        [data-reveal="settled"]
+      )
+      .music-button-orb {
       animation: music-orb-in var(--duration-spatial-fast)
-        var(--spring-spatial-fast) 55ms both;
+        var(--spring-spatial-fast) calc(var(--music-enter-delay, 0ms) + 60ms)
+        backwards;
+    }
+
+    m3e-card.music-button:not([data-reveal="waiting"]):not(
+        [data-reveal="settled"]
+      )
+      .music-button-title {
+      animation: music-meta-in var(--duration-effects-slow)
+        var(--ease-emphasized-decel) calc(var(--music-enter-delay, 0ms) + 55ms)
+        backwards;
+    }
+
+    m3e-card.music-button:not([data-reveal="waiting"]):not(
+        [data-reveal="settled"]
+      )
+      .music-button-artist {
+      animation: music-meta-in var(--duration-effects-slow)
+        var(--ease-emphasized-decel) calc(var(--music-enter-delay, 0ms) + 95ms)
+        backwards;
+    }
+
+    [dir="rtl"]
+      m3e-card.music-button:not([data-reveal="waiting"]):not(
+        [data-reveal="settled"]
+      )
+      .music-button-title,
+    [dir="rtl"]
+      m3e-card.music-button:not([data-reveal="waiting"]):not(
+        [data-reveal="settled"]
+      )
+      .music-button-artist {
+      animation-name: music-meta-in-rtl;
     }
   }
 
-  @keyframes music-btn-in {
+  @keyframes music-btn-transform {
+    from {
+      transform: translate3d(0, 12px, 0) scale(0.9);
+    }
+    to {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes music-btn-opacity {
     from {
       opacity: 0;
-      transform: translate3d(0, 4px, 0) scale(0.94);
     }
     to {
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
     }
   }
 
   @keyframes music-orb-in {
     from {
-      transform: scale(0.72);
+      opacity: 0;
+      transform: scale(0.58);
     }
     to {
+      opacity: 1;
       transform: scale(1);
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  @keyframes music-meta-in {
+    from {
+      opacity: 0;
+      transform: translate3d(-6px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes music-meta-in-rtl {
+    from {
+      opacity: 0;
+      transform: translate3d(6px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce), print {
     m3e-card.music-button,
     .music-button-orb,
+    .music-button-title,
+    .music-button-artist,
     .music-button-glyph {
       transition: none !important;
       animation: none !important;

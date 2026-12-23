@@ -56,51 +56,15 @@ const SEEKBAR_SPRING_CSS = `
   }
 `;
 
-// Separate tooltip enter/exit motion: immediate smooth dissolve over --duration-tooltip (300ms)
-// so opacity fades continuously rather than snapping at the end, plus FLIP handoff hooks.
+// Tooltip enter, exit, and FLIP motion are driven smoothly via JS springs so top-layer
+// popovers animate identically in Firefox and Chromium without relying on CSS overlay allow-discrete.
 const TOOLTIP_MOTION_CSS = `
-  .base {
-    transform: scale(0.92);
-    transition:
-      opacity var(--duration-tooltip, 300ms) var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)),
-      transform var(--duration-tooltip, 300ms) var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)),
-      overlay var(--duration-tooltip, 300ms) linear allow-discrete,
-      display var(--duration-tooltip, 300ms) linear allow-discrete;
-  }
+  .base,
   .base:popover-open {
-    transform: scale(1);
-    transition:
-      opacity var(--duration-effects-fast, 150ms) var(--spring-effects-fast, cubic-bezier(0.31, 0.94, 0.34, 1)),
-      transform var(--duration-spatial-fast, 350ms) var(--spring-spatial-fast, cubic-bezier(0.38, 1.56, 0.22, 1)),
-      overlay var(--duration-spatial-fast, 350ms) linear allow-discrete,
-      display var(--duration-spatial-fast, 350ms) linear allow-discrete;
-  }
-  @starting-style {
-    .base:popover-open {
-      opacity: 0;
-      transform: scale(0.88);
-    }
-  }
-  :host([data-flip="true"]) .base,
-  :host([data-flip="true"]) .base:popover-open {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  @starting-style {
-    :host([data-flip="true"]) .base:popover-open {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  :host([data-flip-handoff="true"]) .base {
     transition: none !important;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .base,
-    .base:popover-open {
-      transition: none !important;
-    }
+  :host([data-tooltip-anim="prep"]) .base {
+    opacity: 0 !important;
   }
 `;
 

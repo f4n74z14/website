@@ -509,7 +509,7 @@ const REVEAL_SELECTOR = [
   "#article .responsive-table",
   "#article details:not(.callout)",
   "#article section[data-footnotes] > ol > li",
-  "#article m3e-card.music-button",
+  "m3e-card.music-button",
   "#article figure:not(.m3-flow)",
   "#article .m3-flow",
   "#article .m3-dialog",
@@ -522,6 +522,28 @@ let revealObserver: IntersectionObserver | null = null;
 function disconnectReveals(): void {
   revealObserver?.disconnect();
   revealObserver = null;
+}
+
+function classifyRevealTarget(
+  el: HTMLElement,
+  foldY: number,
+  isSwap: boolean
+): boolean {
+  if (el.dataset.reveal === "in" || el.dataset.reveal === "settled") {
+    return false;
+  }
+  // Below-the-fold elements wait for scroll; on SPA swap, visible elements settle with the ViewTransition instead of flashing 1 -> 0 -> 1.
+  if (el.getBoundingClientRect().top > foldY) {
+    el.dataset.reveal = "waiting";
+    return true;
+  }
+  if (el.matches("m3e-card.music-button")) {
+    if (isSwap) el.dataset.musicEnter = "swap";
+    el.dataset.reveal = "in";
+    return false;
+  }
+  el.dataset.reveal = isSwap ? "settled" : "in";
+  return false;
 }
 
 function initScrollReveals(isSwap = false): void {
@@ -540,18 +562,7 @@ function initScrollReveals(isSwap = false): void {
   }
 
   const foldY = window.innerHeight * 0.96;
-  const pending: HTMLElement[] = [];
-
-  for (const el of targets) {
-    if (el.dataset.reveal === "in" || el.dataset.reveal === "settled") continue;
-    // Below-the-fold elements wait for scroll; on SPA swap, visible elements settle with the ViewTransition instead of flashing 1 -> 0 -> 1.
-    if (el.getBoundingClientRect().top > foldY) {
-      el.dataset.reveal = "waiting";
-      pending.push(el);
-    } else {
-      el.dataset.reveal = isSwap ? "settled" : "in";
-    }
-  }
+  const pending = targets.filter(el => classifyRevealTarget(el, foldY, isSwap));
 
   if (pending.length === 0) return;
 
