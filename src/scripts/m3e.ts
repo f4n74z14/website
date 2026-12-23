@@ -3,6 +3,7 @@ import "@m3e/web/button";
 import "@m3e/web/card";
 import "@m3e/web/divider";
 import "@m3e/web/icon-button";
+import { patchMenuMotion } from "@/scripts/menus";
 
 // @m3e/web sets box-shadow on both .base and <m3e-elevation> for actionable cards.
 const ACTIONABLE_CARD_SHADOW_FIX =
@@ -68,9 +69,39 @@ const TOOLTIP_MOTION_CSS = `
   }
 `;
 
+// Menu enter and exit motion are driven smoothly via JS springs so top-layer
+// popovers animate reliably in Firefox and Chromium without relying on overlay allow-discrete.
+const MENU_MOTION_CSS = `
+  :host,
+  :host(:popover-open) {
+    animation: none !important;
+    transition: none !important;
+  }
+  :host(:not(:is(:state(--no-animate), :--no-animate))) {
+    transition: border-radius var(--duration-effects-fast, 150ms)
+      var(--spring-effects-fast, cubic-bezier(0.31, 0.94, 0.34, 1)) !important;
+  }
+  :host(:not([submenu])),
+  :host(:not([submenu]):popover-open),
+  :host(
+    :not([submenu]):is(:state(--closing-submenus), :--closing-submenus):not(
+      :popover-open
+    )
+  ) {
+    transform: none;
+  }
+  :host([data-menu-anim="prep"]) {
+    opacity: 0 !important;
+  }
+  :host(:popover-open) {
+    display: block !important;
+  }
+`;
+
 let cardFixSheet: CSSStyleSheet | null = null;
 let seekbarSpringSheet: CSSStyleSheet | null = null;
 let tooltipMotionSheet: CSSStyleSheet | null = null;
+let menuMotionSheet: CSSStyleSheet | null = null;
 
 function patchElementStyles(
   tag: string,
@@ -129,6 +160,15 @@ function enhanceTooltipMotion(): void {
     TOOLTIP_MOTION_CSS,
     tooltipMotionSheet,
     "m3e-rich-tooltip"
+  );
+}
+
+function enhanceMenuMotion(): void {
+  menuMotionSheet = patchElementStyles(
+    "m3e-menu",
+    MENU_MOTION_CSS,
+    menuMotionSheet,
+    "m3e-menu"
   );
 }
 
@@ -203,7 +243,10 @@ export function ensureMusicPlayerM3e(): Promise<void> {
 
 export function ensureMenuM3e(): Promise<void> {
   if (!menuM3ePromise) {
-    menuM3ePromise = import("@m3e/web/menu").then(() => {});
+    menuM3ePromise = import("@m3e/web/menu").then(() => {
+      enhanceMenuMotion();
+      patchMenuMotion();
+    });
   }
   return menuM3ePromise;
 }
@@ -282,5 +325,6 @@ document.addEventListener("astro:page-load", () => {
   deduplicateActionableCardShadows();
   enhanceSeekbarSpring();
   enhanceTooltipMotion();
+  enhanceMenuMotion();
   loadPresentLazyComponents();
 });

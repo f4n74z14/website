@@ -1,5 +1,12 @@
 import { prefersReducedMotion, readDatasetJson } from "@/utils/client";
 import { bindSwipeToDismiss } from "@/scripts/motion";
+import {
+  animatePopoverEnter,
+  animatePopoverExit,
+  cancelPopoverMotion,
+  getPopoverMotionState,
+  isPopoverExiting,
+} from "@/scripts/menus";
 import { initLightbox, type LightboxStrings } from "./lightbox";
 
 type PostStrings = LightboxStrings & {
@@ -36,6 +43,16 @@ function centerActiveTocItem(list: HTMLElement | null, smooth: boolean): void {
     top: active.offsetTop - list.clientHeight / 2,
     behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
   });
+}
+
+function readPopoverOffsetY(popover: HTMLElement): number {
+  const inlineTransform = popover.style.transform;
+  if (!inlineTransform) return 0;
+  try {
+    return new DOMMatrixReadOnly(inlineTransform).m42;
+  } catch {
+    return 0;
+  }
 }
 
 let cleanupPost: (() => void) | undefined;
@@ -90,9 +107,101 @@ function initPostPage(): void {
   let sideTocHidden = sideToc?.offsetWidth === 0;
   let fabHidden = fab ? fab.offsetWidth === 0 : false;
 
-  const closePopover = () => {
-    if (popover?.hidePopover && popover.matches(":popover-open")) {
+  const getPopoverOrigin = () =>
+    root.dir === "rtl" ? "bottom left" : "bottom right";
+  const isPopoverOpen = () =>
+    Boolean(popover?.matches(":popover-open")) && !isPopoverExiting(popover!);
+
+  const closePopover = (options?: {
+    immediate?: boolean;
+    restoreFocus?: boolean;
+  }) => {
+    if (!popover?.hidePopover || !popover.matches(":popover-open")) return;
+    if (opensToc) fabButton?.setAttribute("aria-expanded", "false");
+
+    if (options?.immediate) {
+      cancelPopoverMotion(popover);
+      delete popover.dataset.popoverAnim;
       popover.hidePopover();
+      return;
+    }
+
+    if (isPopoverExiting(popover)) return;
+
+    if (options?.restoreFocus && popover.contains(document.activeElement)) {
+      fabButton?.focus();
+    }
+
+    const activeState = getPopoverMotionState(popover);
+    const swipeOffsetY = activeState ? 0 : readPopoverOffsetY(popover);
+    const startState = activeState ?? {
+      x: 0,
+      y: swipeOffsetY,
+      sx: 1,
+      sy: 1,
+      o: 1,
+    };
+
+    animatePopoverExit(
+      popover,
+      {
+        x: 0,
+        y: Math.max(10, startState.y + 12),
+        sx: 0.9,
+        sy: 0.9,
+      },
+      () => {
+        if (popover.matches(":popover-open")) {
+          popover.hidePopover();
+        }
+      },
+      {
+        origin: getPopoverOrigin(),
+        startState,
+      }
+    );
+  };
+
+  const openPopover = () => {
+    if (!popover?.showPopover || !opensToc) return;
+    const wasExiting = isPopoverExiting(popover);
+    const resumeState = wasExiting ? getPopoverMotionState(popover) : null;
+
+    if (wasExiting) {
+      cancelPopoverMotion(popover, { preserveStyles: true });
+    } else {
+      cancelPopoverMotion(popover);
+    }
+
+    if (!popover.matches(":popover-open")) {
+      if (!resumeState) {
+        popover.dataset.popoverAnim = "prep";
+      }
+      try {
+        popover.showPopover();
+      } finally {
+        delete popover.dataset.popoverAnim;
+      }
+    }
+
+    fabButton?.setAttribute("aria-expanded", "true");
+    centerActiveTocItem(
+      popover.querySelector<HTMLElement>("nav > ol") ?? null,
+      false
+    );
+
+    animatePopoverEnter(
+      popover,
+      resumeState ?? { x: 0, y: 12, sx: 0.88, sy: 0.88, o: 0 },
+      getPopoverOrigin()
+    );
+  };
+
+  const togglePopover = () => {
+    if (isPopoverOpen()) {
+      closePopover();
+    } else {
+      openPopover();
     }
   };
 
@@ -120,7 +229,7 @@ function initPostPage(): void {
   const syncFabState = (ratio: number): void => {
     if (!fab || !fabProgress) return;
     fab.toggleAttribute("data-side-toc-hidden", sideTocHidden);
-    if (fabHidden) closePopover();
+    if (fabHidden) closePopover({ immediate: true });
     const percent = ratio * 100;
     fabProgress.style.setProperty("--progress", `${percent}%`);
     fabProgress.value = percent;
@@ -169,23 +278,31 @@ function initPostPage(): void {
     if (!frame) frame = requestAnimationFrame(updateAll);
   };
 
-  let tocOpenOnPointerDown = false;
-
-  const onFabPointerDown = () => {
-    if (!opensToc) return;
-    tocOpenOnPointerDown = popover?.matches(":popover-open") ?? false;
-  };
-
   const onFabClick = () => {
     if (opensToc) {
-      if (tocOpenOnPointerDown) {
-        tocOpenOnPointerDown = false;
-        closePopover();
-      } else {
-        popover?.togglePopover?.();
-      }
+      togglePopover();
     } else {
       scrollToTop();
+    }
+  };
+
+  const replayFootnoteAnimation = (link: HTMLAnchorElement) => {
+    if (
+      !link.hash ||
+      link.hash !== window.location.hash ||
+      prefersReducedMotion()
+    ) {
+      return;
+    }
+    const target = document.getElementById(decodeHash(link.hash));
+    for (const anim of target?.getAnimations?.({ subtree: true }) ?? []) {
+      if (
+        anim instanceof CSSAnimation &&
+        anim.animationName.startsWith("footnote-target-")
+      ) {
+        anim.currentTime = 0;
+        anim.play();
+      }
     }
   };
 
@@ -197,41 +314,31 @@ function initPostPage(): void {
     } else if (e.target.closest(".toc-popover a")) {
       closePopover();
     } else {
+      if (isPopoverOpen() && !e.target.closest("#toc-popover, #post-fab")) {
+        closePopover();
+      }
       const footnoteRef = e.target.closest<HTMLAnchorElement>(
         "a[data-footnote-ref]"
       );
-      if (
-        footnoteRef &&
-        footnoteRef.hash &&
-        footnoteRef.hash === window.location.hash &&
-        !prefersReducedMotion()
-      ) {
-        const target = document.getElementById(decodeHash(footnoteRef.hash));
-        if (target?.getAnimations) {
-          for (const anim of target.getAnimations({ subtree: true })) {
-            if (
-              anim instanceof CSSAnimation &&
-              anim.animationName.startsWith("footnote-target-")
-            ) {
-              anim.currentTime = 0;
-              anim.play();
-            }
-          }
-        }
-      }
+      if (footnoteRef) replayFootnoteAnimation(footnoteRef);
+    }
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (
+      e.key === "Escape" &&
+      !e.defaultPrevented &&
+      isPopoverOpen() &&
+      !document.querySelector(".lightbox-dialog[open], m3e-menu:popover-open")
+    ) {
+      closePopover({ restoreFocus: true });
     }
   };
 
   const onPopoverToggle = (e: Event) => {
-    const isOpen = (e as ToggleEvent).newState === "open";
-    if (opensToc) {
-      fabButton?.setAttribute("aria-expanded", String(isOpen));
-    }
-    if (!isOpen) return;
-    centerActiveTocItem(
-      popover?.querySelector<HTMLElement>("nav > ol") ?? null,
-      false
-    );
+    if ((e as ToggleEvent).newState === "open") return;
+    if (popover) cancelPopoverMotion(popover);
+    if (opensToc) fabButton?.setAttribute("aria-expanded", "false");
   };
 
   const onResize = () => {
@@ -241,7 +348,8 @@ function initPostPage(): void {
 
   const cleanupTocSwipe = popover
     ? bindSwipeToDismiss(popover, {
-        onDismiss: closePopover,
+        onDismiss: () => closePopover(),
+        preserveTransformOnDismiss: true,
         ignoreSelector: "a, button, m3e-button, m3e-icon-button",
         canStart: target => {
           const list = target.closest<HTMLElement>("nav > ol");
@@ -250,30 +358,21 @@ function initPostPage(): void {
       })
     : undefined;
 
-  const onFabPointerCancel = () => {
-    tocOpenOnPointerDown = false;
-  };
-
-  fabButton?.addEventListener("pointerdown", onFabPointerDown, {
-    capture: true,
-  });
-  fabButton?.addEventListener("pointercancel", onFabPointerCancel);
   fabButton?.addEventListener("click", onFabClick);
   document.addEventListener("click", onDocClick);
+  document.addEventListener("keydown", onKeyDown);
   popover?.addEventListener("toggle", onPopoverToggle);
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", onResize, { passive: true });
   schedule();
 
   cleanupPost = () => {
+    closePopover({ immediate: true });
     cleanupLightbox();
     cleanupTocSwipe?.();
-    fabButton?.removeEventListener("pointerdown", onFabPointerDown, {
-      capture: true,
-    });
-    fabButton?.removeEventListener("pointercancel", onFabPointerCancel);
     fabButton?.removeEventListener("click", onFabClick);
     document.removeEventListener("click", onDocClick);
+    document.removeEventListener("keydown", onKeyDown);
     popover?.removeEventListener("toggle", onPopoverToggle);
     window.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", onResize);

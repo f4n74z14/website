@@ -142,6 +142,7 @@ export function bindSwipeToDismiss(
     canStart?: (target: Element) => boolean;
     distanceThreshold?: number;
     velocityThreshold?: number;
+    preserveTransformOnDismiss?: boolean;
   }
 ): () => void {
   const {
@@ -150,6 +151,7 @@ export function bindSwipeToDismiss(
     canStart,
     distanceThreshold = 48,
     velocityThreshold = 420,
+    preserveTransformOnDismiss = false,
   } = options;
 
   let pointerId: number | null = null;
@@ -252,8 +254,10 @@ export function bindSwipeToDismiss(
         velocityThreshold
       )
     ) {
-      surface.style.transform = "";
-      surface.style.willChange = "";
+      if (!preserveTransformOnDismiss) {
+        surface.style.transform = "";
+        surface.style.willChange = "";
+      }
       currentOffset = 0;
       onDismiss();
       return;
@@ -539,6 +543,11 @@ function classifyRevealTarget(
   }
   if (el.matches("m3e-card.music-button")) {
     if (isSwap) el.dataset.musicEnter = "swap";
+    el.dataset.reveal = "in";
+    return false;
+  }
+  if (el.matches(".toc-side > nav")) {
+    if (isSwap) el.dataset.tocEnter = "swap";
     el.dataset.reveal = "in";
     return false;
   }

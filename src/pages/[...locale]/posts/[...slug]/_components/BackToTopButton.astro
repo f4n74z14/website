@@ -45,7 +45,7 @@ const withToc = items.length > 0;
   <div
     id="toc-popover"
     class="toc-popover m3-floating-sheet"
-    popover
+    popover="manual"
     data-pagefind-ignore
   >
     <TocNav {items} labelId="toc-popover-label" />
@@ -209,11 +209,13 @@ const withToc = items.length > 0;
     transform: rotate(-90deg) scale(0.75);
   }
   /* Apart from the rules above: a browser without :popover-open drops the rule. */
-  .post-fab:has(+ .toc-popover:popover-open) .post-fab-icon-toc {
+  .post-fab:has(+ .toc-popover:popover-open:not([data-exiting="true"]))
+    .post-fab-icon-toc {
     opacity: 0;
     transform: rotate(90deg) scale(0.75);
   }
-  .post-fab:has(+ .toc-popover:popover-open) .post-fab-icon-close {
+  .post-fab:has(+ .toc-popover:popover-open:not([data-exiting="true"]))
+    .post-fab-icon-close {
     opacity: 1;
     transform: rotate(0deg) scale(1);
   }
@@ -223,6 +225,7 @@ const withToc = items.length > 0;
     inset: auto;
     inset-block-end: calc(var(--post-fab-bottom) + 4.25rem);
     inset-inline-end: 1rem;
+    display: none;
     margin: 0;
     width: min(20rem, calc(100vw - 2rem));
     max-height: min(calc(100dvh - var(--post-fab-bottom) - 6rem), 28rem);
@@ -230,38 +233,16 @@ const withToc = items.length > 0;
     padding: 0;
     color: var(--color-foreground);
     font-size: 0.9rem;
-    --sheet-origin: bottom right;
-    --sheet-offset-y: 12px;
-    --sheet-closed-scale: 0.88;
-    opacity: 0;
-    transform: translate3d(0, var(--sheet-offset-y), 0)
-      scale(var(--sheet-closed-scale));
-    transform-origin: var(--sheet-origin);
-    transition:
-      opacity var(--duration-effects-fast) var(--ease-emphasized-accel),
-      transform var(--duration-sheet-close) var(--spring-sheet-close),
-      display var(--duration-sheet-close) allow-discrete,
-      overlay var(--duration-sheet-close) allow-discrete;
+    transform-origin: bottom right;
   }
   .toc-popover:popover-open {
     display: flex;
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    transition:
-      opacity var(--duration-effects-default) var(--spring-effects-default),
-      transform var(--duration-sheet-open) var(--spring-sheet-open),
-      display var(--duration-sheet-close) allow-discrete,
-      overlay var(--duration-sheet-close) allow-discrete;
+  }
+  .toc-popover[data-popover-anim="prep"] {
+    opacity: 0 !important;
   }
   html[dir="rtl"] .toc-popover {
-    --sheet-origin: bottom left;
-  }
-  @starting-style {
-    .toc-popover:popover-open {
-      opacity: 0;
-      transform: translate3d(0, var(--sheet-offset-y), 0)
-        scale(var(--sheet-closed-scale));
-    }
+    transform-origin: bottom left;
   }
   .toc-popover nav {
     padding: 1rem 0.75rem 0.5rem;

@@ -83,9 +83,15 @@ const { t } = getI18n(Astro.currentLocale);
   }
   @media (prefers-reduced-motion: reduce) {
     :is(.toc-side, .toc-popover) nav a,
+    .toc-side > nav,
     .toc-back-to-top,
     .toc-back-to-top svg {
       transition: none !important;
+      animation: none !important;
+    }
+    .toc-side > nav[data-reveal="waiting"] {
+      opacity: 1 !important;
+      transform: none !important;
     }
     [data-toc-nav] a[aria-current="true"],
     [data-toc-nav] a[data-pressed="true"],
@@ -155,35 +161,62 @@ const { t } = getI18n(Astro.currentLocale);
     line-height: 1.45;
   }
 
+  .toc-side > nav[data-toc-enter="swap"] {
+    --toc-enter-delay: 85ms;
+  }
+
+  .toc-side > nav[data-reveal="waiting"] {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0) scale(0.96);
+  }
+  [dir="rtl"] .toc-side > nav[data-reveal="waiting"] {
+    transform: translate3d(-12px, 0, 0) scale(0.96);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    .toc-side > nav[data-reveal="in"] {
-      animation: toc-side-in var(--duration-effects-slow)
-        var(--ease-emphasized-decel) 80ms both;
+    .toc-side > nav {
+      transform-origin: center top;
     }
-    [dir="rtl"] .toc-side > nav[data-reveal="in"] {
-      animation-name: toc-side-in-rtl;
+
+    .toc-side > nav:not([data-reveal="waiting"]):not([data-reveal="settled"]) {
+      animation:
+        toc-side-transform var(--duration-spatial-default)
+          var(--spring-spatial-default) var(--toc-enter-delay, 0ms) backwards,
+        toc-side-opacity var(--duration-effects-slow)
+          var(--spring-effects-default) var(--toc-enter-delay, 0ms) backwards;
+    }
+
+    [dir="rtl"]
+      .toc-side
+      > nav:not([data-reveal="waiting"]):not([data-reveal="settled"]) {
+      animation-name: toc-side-transform-rtl, toc-side-opacity;
     }
   }
 
-  @keyframes toc-side-in {
+  @keyframes toc-side-transform {
     from {
-      opacity: 0;
-      transform: translate3d(8px, 0, 0);
+      transform: translate3d(12px, 0, 0) scale(0.96);
     }
     to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
+      transform: translate3d(0, 0, 0) scale(1);
     }
   }
 
-  @keyframes toc-side-in-rtl {
+  @keyframes toc-side-transform-rtl {
+    from {
+      transform: translate3d(-12px, 0, 0) scale(0.96);
+    }
+    to {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes toc-side-opacity {
     from {
       opacity: 0;
-      transform: translate3d(-8px, 0, 0);
     }
     to {
       opacity: 1;
-      transform: translate3d(0, 0, 0);
     }
   }
 
