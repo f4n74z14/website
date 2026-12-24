@@ -209,6 +209,7 @@
     --duration-ambient-ribbon-a: 22s;
     --duration-ambient-ribbon-b: 26s;
     --duration-ambient-ribbon-c: 18s;
+    --duration-bottom-pulse: 580ms;
     --duration-limit-sparkle: 760ms;
     --duration-limit-sequence: 3800ms;
     --duration-limit-reduced: 2000ms;
@@ -476,6 +477,7 @@
     --md-sys-color-inverse-surface: var(--nord-0);
     --md-sys-color-inverse-on-surface: var(--nord-6);
     --md-sys-color-inverse-primary: var(--nord-8);
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
 
     --md-sys-elevation-level0: none;
     --md-sys-elevation-level1:
@@ -590,6 +592,7 @@
     --md-sys-color-inverse-surface: var(--nord-6);
     --md-sys-color-inverse-on-surface: var(--nord-0);
     --md-sys-color-inverse-primary: var(--nord-10);
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
 
     --md-sys-elevation-level0: none;
     --md-sys-elevation-level1:

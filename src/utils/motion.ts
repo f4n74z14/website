@@ -328,3 +328,44 @@ export function formatGpuTransform(
 ): string {
   return `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale3d(${sx.toFixed(4)}, ${sy.toFixed(4)}, 1)`;
 }
+
+export function computeCircularWipeRadius(
+  x: number,
+  y: number,
+  viewportWidth: number,
+  viewportHeight: number
+): number {
+  const safeW = Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 0;
+  const safeH = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 0;
+  const safeX = Number.isFinite(x) ? x : 0;
+  const safeY = Number.isFinite(y) ? y : 0;
+  return Math.hypot(
+    Math.max(safeX, safeW - safeX),
+    Math.max(safeY, safeH - safeY)
+  );
+}
+
+export function computeMagneticPull(
+  cursorX: number,
+  cursorY: number,
+  rect: RectLike,
+  maxPullPx = 5,
+  baseLiftPx = -2
+): { x: number; y: number } {
+  if (
+    rect.width <= 0 ||
+    rect.height <= 0 ||
+    !Number.isFinite(cursorX) ||
+    !Number.isFinite(cursorY)
+  ) {
+    return { x: 0, y: 0 };
+  }
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const nx = Math.max(-1, Math.min(1, (cursorX - cx) / (rect.width / 2)));
+  const ny = Math.max(-1, Math.min(1, (cursorY - cy) / (rect.height / 2)));
+  return {
+    x: Number((nx * maxPullPx).toFixed(2)),
+    y: Number((ny * maxPullPx + baseLiftPx).toFixed(2)),
+  };
+}

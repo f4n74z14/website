@@ -161,7 +161,8 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
     );
     box-shadow: 0 1px 10px
       color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
-    transform: translate3d(calc((var(--progress, 0) - 1) * 100%), 0, 0);
+    transform-origin: left center;
+    transform: scaleX(var(--progress, 0));
     will-change: transform;
     transition:
       background var(--duration-effects-slow) var(--ease-standard),
@@ -232,7 +233,7 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
       var(--nord-9) 82%,
       var(--nord-8) 100%
     );
-    transform: translate3d(calc((1 - var(--progress, 0)) * 100%), 0, 0);
+    transform-origin: right center;
   }
 
   :global([dir="rtl"][data-theme="dark"]) .reading-progress-fill {

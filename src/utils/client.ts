@@ -58,6 +58,26 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+let lastHapticTimeMs = -Infinity;
+
+export function triggerHapticTick(durationMs = 8): boolean {
+  if (
+    prefersReducedMotion() ||
+    typeof navigator === "undefined" ||
+    typeof navigator.vibrate !== "function"
+  ) {
+    return false;
+  }
+  const now = performance.now();
+  if (now - lastHapticTimeMs < 45) return false;
+  lastHapticTimeMs = now;
+  try {
+    return Boolean(navigator.vibrate(durationMs));
+  } catch {
+    return false;
+  }
+}
+
 export function readDatasetJson<T extends Record<string, unknown>>(
   el: HTMLElement,
   attr: string,

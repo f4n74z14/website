@@ -19,6 +19,7 @@
     color-scheme: dark;
   }
   body {
+    isolation: isolate;
     overflow-x: clip;
     line-height: 1.6;
     text-rendering: optimizeLegibility;
@@ -641,6 +642,20 @@
   ::view-transition-new(music-player) {
     animation: none;
   }
+
+  html[data-theme-transition]::view-transition-old(root),
+  html[data-theme-transition]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  html[data-theme-transition]::view-transition-new(root) {
+    z-index: 2;
+  }
+
+  html[data-theme-transition] #music-player {
+    view-transition-name: none;
+  }
 }
 
 @utility focus-outline {
@@ -1059,6 +1074,78 @@
     );
   }
 
+  /* Bottom-to-top background wave layer animated via WAAPI behind elevated UI. */
+  .bottom-pulse-layer {
+    position: fixed;
+    inset-inline: -10vw;
+    top: 0;
+    height: 110vh;
+    height: 110lvh;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transform-origin: center center;
+    transform: translate3d(0, 82vh, 0) scaleY(0.88);
+    background:
+      radial-gradient(
+        118% 18% at 50% 26%,
+        transparent 0%,
+        color-mix(in srgb, var(--md-sys-color-surface-tint) 44%, transparent)
+          34%,
+        color-mix(in srgb, var(--nord-8) 46%, transparent) 56%,
+        color-mix(in srgb, var(--nord-14) 22%, transparent) 80%,
+        transparent 100%
+      ),
+      radial-gradient(
+        130% 38% at 50% 52%,
+        color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent) 0%,
+        color-mix(in srgb, var(--nord-9) 24%, transparent) 44%,
+        color-mix(in srgb, var(--nord-15) 14%, transparent) 74%,
+        transparent 100%
+      ),
+      radial-gradient(
+        70% 34% at 18% 50%,
+        color-mix(in srgb, var(--nord-15) 20%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        70% 34% at 82% 48%,
+        color-mix(in srgb, var(--md-sys-color-surface-tint) 24%, transparent)
+          0%,
+        transparent 100%
+      );
+  }
+
+  html[data-theme="dark"] .bottom-pulse-layer {
+    background:
+      radial-gradient(
+        118% 18% at 50% 26%,
+        transparent 0%,
+        color-mix(in srgb, var(--nord-7) 42%, transparent) 34%,
+        color-mix(in srgb, var(--md-sys-color-surface-tint) 48%, transparent)
+          56%,
+        color-mix(in srgb, var(--nord-14) 26%, transparent) 80%,
+        transparent 100%
+      ),
+      radial-gradient(
+        130% 38% at 50% 52%,
+        color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent) 0%,
+        color-mix(in srgb, var(--nord-10) 24%, transparent) 44%,
+        color-mix(in srgb, var(--nord-15) 16%, transparent) 74%,
+        transparent 100%
+      ),
+      radial-gradient(
+        70% 34% at 18% 50%,
+        color-mix(in srgb, var(--nord-15) 22%, transparent) 0%,
+        transparent 100%
+      ),
+      radial-gradient(
+        70% 34% at 82% 48%,
+        color-mix(in srgb, var(--nord-7) 24%, transparent) 0%,
+        transparent 100%
+      );
+  }
+
   .limit-sparkle {
     position: fixed;
     z-index: 75;
@@ -1170,6 +1257,9 @@
     animation: none !important;
     animation-delay: 0ms !important;
   }
+  .bottom-pulse-layer {
+    display: none !important;
+  }
   .season-canvas,
   .season-aurora {
     transition: none !important;
@@ -1209,7 +1299,8 @@
   .season-aurora,
   .limit-overlay,
   .limit-sparkle,
-  html[data-season] body::before {
+  html[data-season] body::before,
+  .bottom-pulse-layer {
     display: none !important;
   }
 }

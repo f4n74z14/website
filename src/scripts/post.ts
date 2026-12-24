@@ -1,5 +1,10 @@
 import { prefersReducedMotion, readDatasetJson } from "@/utils/client";
-import { bindSwipeToDismiss, readLiveVisualState } from "@/scripts/motion";
+import {
+  bindSwipeToDismiss,
+  readLiveVisualState,
+  readScrollProgress,
+  subscribeScrollMetrics,
+} from "@/scripts/motion";
 import {
   animatePopoverEnter,
   animatePopoverExit,
@@ -198,12 +203,9 @@ function initPostPage(): void {
     fabHidden = fab ? fab.offsetWidth === 0 : false;
   };
 
-  const resolveActiveHeadingId = (
-    scrollTop: number,
-    scrollHeight: number
-  ): string | null => {
+  const resolveActiveHeadingId = (atBottom: boolean): string | null => {
     if (tocEntries.length === 0 || headings.length === 0) return activeId;
-    if (scrollTop + window.innerHeight >= scrollHeight - 2) {
+    if (atBottom) {
       return headings[headings.length - 1]?.id ?? null;
     }
     let current: HTMLElement | null = null;
@@ -251,18 +253,15 @@ function initPostPage(): void {
     frame = 0;
 
     // Batch layout reads before DOM writes to prevent forced reflows during scroll.
-    const { scrollHeight, clientHeight, scrollTop } = root;
-    const scrollTotal = scrollHeight - clientHeight;
-    const ratio =
-      scrollTotal > 0 ? Math.min(1, Math.max(0, scrollTop / scrollTotal)) : 0;
-    const nextId = resolveActiveHeadingId(scrollTop, scrollHeight);
+    const progress = readScrollProgress();
+    const nextId = resolveActiveHeadingId(progress.atBottom);
 
     if (progressBar) {
-      progressBar.style.setProperty("--progress", ratio.toFixed(4));
-      progressBar.toggleAttribute("data-active", ratio > 0.004);
-      progressBar.toggleAttribute("data-complete", ratio >= 0.992);
+      progressBar.style.setProperty("--progress", progress.ratio.toFixed(4));
+      progressBar.toggleAttribute("data-active", progress.isActive);
+      progressBar.toggleAttribute("data-complete", progress.isComplete);
     }
-    syncFabState(ratio);
+    syncFabState(progress.ratio);
     syncActiveTocLinks(nextId);
   }
 
@@ -350,24 +349,27 @@ function initPostPage(): void {
       })
     : undefined;
 
+  const cleanupScrollMetrics = subscribeScrollMetrics(schedule);
+
   fabButton?.addEventListener("click", onFabClick);
   document.addEventListener("click", onDocClick);
   document.addEventListener("keydown", onKeyDown);
   popover?.addEventListener("toggle", onPopoverToggle);
-  window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", onResize, { passive: true });
+  window.visualViewport?.addEventListener("resize", onResize, { passive: true });
   schedule();
 
   cleanupPost = () => {
     closePopover({ immediate: true });
     cleanupLightbox();
     cleanupTocSwipe?.();
+    cleanupScrollMetrics();
     fabButton?.removeEventListener("click", onFabClick);
     document.removeEventListener("click", onDocClick);
     document.removeEventListener("keydown", onKeyDown);
     popover?.removeEventListener("toggle", onPopoverToggle);
-    window.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", onResize);
+    window.visualViewport?.removeEventListener("resize", onResize);
     cancelAnimationFrame(frame);
   };
 }

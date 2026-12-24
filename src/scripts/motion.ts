@@ -1,9 +1,14 @@
-import { prefersReducedMotion } from "@/utils/client";
+import {
+  prefersReducedMotion,
+  readCssDurationMs,
+  triggerHapticTick,
+} from "@/utils/client";
 import {
   SPRING_PRESETS,
   bakeCloseTrajectory,
   bakeSpringTrajectory,
   computeFlipDelta,
+  computeMagneticPull,
   formatGpuTransform,
   parseMatrixTransform,
   parseScaleValue,
@@ -15,8 +20,49 @@ import {
   type SpringConfig,
   type SpringState,
 } from "@/utils/motion";
+import {
+  computeScrollProgress,
+  createBottomArrivalDetector,
+  createScrollVelocityTracker,
+  type ScrollProgressResult,
+} from "@/utils/scrollProgress";
 
 export type { GpuVisualState };
+
+function readCurrentScrollTop(): number {
+  const scroller = document.scrollingElement ?? document.documentElement;
+  return Math.max(scroller.scrollTop, window.scrollY || 0);
+}
+
+export function readScrollProgress(): ScrollProgressResult {
+  const root = document.documentElement;
+  const scroller = document.scrollingElement ?? root;
+  const vv = window.visualViewport;
+  return computeScrollProgress({
+    scrollTop: readCurrentScrollTop(),
+    scrollHeight: scroller.scrollHeight,
+    clientHeight: scroller.clientHeight || root.clientHeight,
+    innerHeight: window.innerHeight,
+    visualViewportHeight: vv?.height ?? null,
+    visualViewportScale: vv?.scale ?? null,
+  });
+}
+
+export function subscribeScrollMetrics(listener: () => void): () => void {
+  const vv = window.visualViewport;
+  window.addEventListener("scroll", listener, { passive: true });
+  window.addEventListener("scrollend", listener, { passive: true });
+  window.addEventListener("resize", listener, { passive: true });
+  vv?.addEventListener("resize", listener, { passive: true });
+  vv?.addEventListener("scroll", listener, { passive: true });
+  return () => {
+    window.removeEventListener("scroll", listener);
+    window.removeEventListener("scrollend", listener);
+    window.removeEventListener("resize", listener);
+    vv?.removeEventListener("resize", listener);
+    vv?.removeEventListener("scroll", listener);
+  };
+}
 
 export function readLiveVisualState(el: HTMLElement): GpuVisualState {
   const cs = getComputedStyle(el);
@@ -56,6 +102,7 @@ function runWaapi(
   durationMs: number,
   options?: {
     fill?: FillMode;
+    easing?: string;
     onFinished?: () => void;
     onCancel?: () => void;
   }
@@ -66,7 +113,7 @@ function runWaapi(
   }
   const anim = el.animate(keyframes, {
     duration: durationMs,
-    easing: "linear",
+    easing: options?.easing ?? "linear",
     fill: options?.fill ?? "forwards",
   });
   if (options?.onFinished) {
@@ -335,6 +382,7 @@ export function bindSwipeToDismiss(
       }
       currentOffset = 0;
       pendingVisualY = 0;
+      triggerHapticTick(8);
       onDismiss();
       return;
     }
@@ -759,6 +807,242 @@ function initScrollReveals(isSwap = false): void {
   }
 }
 
+// ---- Global Bottom-of-Site Background Pulse (Velocity-Gated WAAPI Wave) ----
+const bottomPulseDetector = createBottomArrivalDetector();
+const scrollVelocityTracker = createScrollVelocityTracker();
+let bottomPulseAnim: Animation | null = null;
+let bottomPulseToken = 0;
+let bottomPulseFrame = 0;
+let cleanupBottomPulseScroll: (() => void) | undefined;
+
+function clearBottomPulse(): void {
+  bottomPulseToken += 1;
+  bottomPulseAnim?.cancel();
+  bottomPulseAnim = null;
+  const el = document.getElementById("bottom-pulse");
+  if (el) el.style.willChange = "";
+}
+
+function triggerBottomPulse(intensity = 1): void {
+  if (prefersReducedMotion()) return;
+  const el = document.getElementById("bottom-pulse");
+  if (!el) return;
+
+  triggerHapticTick(8);
+  const root = document.documentElement;
+  const durationMs = readCssDurationMs("--duration-bottom-pulse", 580, root);
+  const vh = window.innerHeight || 800;
+
+  const live = bottomPulseAnim ? readLiveVisualState(el) : null;
+  bottomPulseToken += 1;
+  const token = bottomPulseToken;
+  bottomPulseAnim?.cancel();
+  bottomPulseAnim = null;
+
+  const startY = live ? live.y : vh * 0.82;
+  const startSy = live ? live.sy : 0.88;
+  const startO = live
+    ? Math.max(live.o, 0.72 * intensity)
+    : 0.82 * intensity;
+  const endY = -vh * 1.04;
+  const peakO = Math.min(1, Math.max(0.55, intensity));
+  const tailO = Number((0.92 * peakO).toFixed(3));
+
+  const keyframes: Keyframe[] = [
+    {
+      opacity: startO.toFixed(3),
+      transform: `translate3d(0, ${startY.toFixed(2)}px, 0) scaleY(${startSy.toFixed(3)})`,
+      offset: 0,
+    },
+    {
+      opacity: peakO.toFixed(3),
+      offset: 0.12,
+    },
+    {
+      opacity: tailO,
+      offset: 0.76,
+    },
+    {
+      opacity: "0",
+      transform: `translate3d(0, ${endY.toFixed(2)}px, 0) scaleY(1.1)`,
+      offset: 1,
+    },
+  ];
+
+  el.style.willChange = "transform, opacity";
+  bottomPulseAnim = runWaapi(el, keyframes, durationMs, {
+    fill: "none",
+    easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    onFinished: () => {
+      if (bottomPulseToken !== token) return;
+      bottomPulseAnim = null;
+      el.style.willChange = "";
+    },
+    onCancel: () => {
+      if (bottomPulseToken !== token) return;
+      bottomPulseAnim = null;
+      el.style.willChange = "";
+    },
+  });
+}
+
+function checkBottomPulse(primeOnly = false): void {
+  const progress = readScrollProgress();
+  const velocityPxPerMs = scrollVelocityTracker.getPeak(performance.now());
+  const result = bottomPulseDetector.update(progress, {
+    primeOnly,
+    velocityPxPerMs,
+  });
+  if (result.triggered) {
+    triggerBottomPulse(result.intensity);
+  }
+}
+
+function onBottomPulseScrollMetric(): void {
+  scrollVelocityTracker.record(readCurrentScrollTop(), performance.now());
+  if (!bottomPulseFrame) {
+    bottomPulseFrame = requestAnimationFrame(() => {
+      bottomPulseFrame = 0;
+      checkBottomPulse(false);
+    });
+  }
+}
+
+function initBottomPulse(): void {
+  cleanupBottomPulseScroll?.();
+  if (bottomPulseFrame) {
+    cancelAnimationFrame(bottomPulseFrame);
+    bottomPulseFrame = 0;
+  }
+  clearBottomPulse();
+  bottomPulseDetector.reset();
+  scrollVelocityTracker.reset();
+  scrollVelocityTracker.record(readCurrentScrollTop(), performance.now());
+  checkBottomPulse(true);
+  cleanupBottomPulseScroll = subscribeScrollMetrics(onBottomPulseScrollMetric);
+}
+
+// ---- Subtle Magnetic Cursor Pull for BackToTopButton (#post-fab) ----
+const finePointerMedia = window.matchMedia("(hover: hover) and (pointer: fine)");
+let magnetAnim: Animation | null = null;
+let magnetToken = 0;
+let magnetLastX = 0;
+let magnetLastY = 0;
+let cleanupMagnet: (() => void) | undefined;
+
+function clearMagnet(el: HTMLElement | null): void {
+  magnetToken += 1;
+  magnetAnim?.cancel();
+  magnetAnim = null;
+  magnetLastX = 0;
+  magnetLastY = 0;
+  if (el) {
+    el.style.transform = "";
+    el.style.willChange = "";
+  }
+}
+
+function springFabMagnet(
+  fab: HTMLElement,
+  tx: number,
+  ty: number,
+  config: SpringConfig,
+  clearOnFinish: boolean
+): void {
+  const live = magnetAnim
+    ? readLiveVisualState(fab)
+    : { x: 0, y: 0, sx: 1, sy: 1, o: 1 };
+  magnetToken += 1;
+  const token = magnetToken;
+  magnetAnim?.cancel();
+  magnetAnim = null;
+  magnetLastX = tx;
+  magnetLastY = ty;
+
+  const trajectory = bakeSpringTrajectory(
+    { x: live.x, y: live.y },
+    { x: tx, y: ty },
+    config
+  );
+  if (trajectory.durationMs === 0) {
+    if (clearOnFinish) {
+      fab.style.transform = "";
+      fab.style.willChange = "";
+    }
+    return;
+  }
+
+  const keyframes: Keyframe[] = trajectory.samples.map((s, idx) => ({
+    transform: `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0)`,
+    offset: trajectory.offsets[idx],
+  }));
+
+  fab.style.willChange = "transform";
+  magnetAnim = runWaapi(fab, keyframes, trajectory.durationMs, {
+    fill: "forwards",
+    onFinished: () => {
+      if (magnetToken !== token) return;
+      if (clearOnFinish) {
+        magnetAnim?.cancel();
+        magnetAnim = null;
+        fab.style.transform = "";
+        fab.style.willChange = "";
+      }
+    },
+  });
+}
+
+function initMagneticFab(): void {
+  cleanupMagnet?.();
+  cleanupMagnet = undefined;
+
+  const fab = document.getElementById("post-fab");
+  if (!fab) return;
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (
+      e.pointerType === "touch" ||
+      !finePointerMedia.matches ||
+      prefersReducedMotion() ||
+      !fab.hasAttribute("data-visible")
+    ) {
+      return;
+    }
+    const live = magnetAnim ? readLiveVisualState(fab) : { x: 0, y: 0 };
+    const rect = fab.getBoundingClientRect();
+    const { x: tx, y: ty } = computeMagneticPull(e.clientX, e.clientY, {
+      left: rect.left - live.x,
+      top: rect.top - live.y,
+      width: rect.width,
+      height: rect.height,
+    });
+    if (magnetAnim && Math.hypot(tx - magnetLastX, ty - magnetLastY) < 0.4) {
+      return;
+    }
+    springFabMagnet(fab, tx, ty, SPRING_PRESETS.spatialFast, false);
+  };
+
+  const onPointerLeave = () => {
+    if (!magnetAnim) return;
+    if (prefersReducedMotion()) {
+      clearMagnet(fab);
+      return;
+    }
+    springFabMagnet(fab, 0, 0, SPRING_PRESETS.press, true);
+  };
+
+  fab.addEventListener("pointermove", onPointerMove, { passive: true });
+  fab.addEventListener("pointerleave", onPointerLeave, { passive: true });
+  fab.addEventListener("pointercancel", onPointerLeave, { passive: true });
+
+  cleanupMagnet = () => {
+    clearMagnet(fab);
+    fab.removeEventListener("pointermove", onPointerMove);
+    fab.removeEventListener("pointerleave", onPointerLeave);
+    fab.removeEventListener("pointercancel", onPointerLeave);
+  };
+}
+
 document.addEventListener("astro:before-swap", () => {
   const menu = document.getElementById("menu-items");
   const pill = menu?.querySelector<HTMLElement>(".nav-flip-indicator") ?? null;
@@ -773,6 +1057,11 @@ document.addEventListener("astro:before-swap", () => {
   stopNavAnim();
   disconnectReveals();
   releasePress();
+  cleanupBottomPulseScroll?.();
+  cleanupBottomPulseScroll = undefined;
+  clearBottomPulse();
+  cleanupMagnet?.();
+  cleanupMagnet = undefined;
 });
 
 // Run inside the ViewTransition update callback so new-page snapshots already have final reveal states.
@@ -783,6 +1072,8 @@ document.addEventListener("astro:after-swap", () => {
 document.addEventListener("astro:page-load", () => {
   const isNavigated = document.documentElement.hasAttribute("data-navigated");
   initScrollReveals(isNavigated);
+  initBottomPulse();
+  initMagneticFab();
   requestAnimationFrame(() => {
     syncHeaderFlipNav();
   });
@@ -795,6 +1086,8 @@ window.addEventListener("resize", () => {
 });
 desktopNavMedia.addEventListener("change", syncHeaderFlipNav);
 initScrollReveals(false);
+initBottomPulse();
+initMagneticFab();
 requestAnimationFrame(() => {
   syncHeaderFlipNav();
 });

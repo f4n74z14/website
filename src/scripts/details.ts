@@ -3,6 +3,7 @@ import {
   prefersReducedMotion,
   readCssDurationMs,
   readCssMotionVar,
+  triggerHapticTick,
 } from "@/utils/client";
 
 const activeAnimations = new WeakMap<HTMLDetailsElement, Animation[]>();
@@ -40,6 +41,7 @@ function toggleDetails(
   details: HTMLDetailsElement,
   summary: HTMLElement
 ): void {
+  triggerHapticTick(8);
   const opening = !details.open || details.dataset.animating === "close";
   const startHeight = details.getBoundingClientRect().height;
   stopAnimations(details);

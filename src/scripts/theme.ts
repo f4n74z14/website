@@ -1,8 +1,14 @@
 import {
+  EASE_DRAWER,
+  prefersReducedMotion,
+  readCssDurationMs,
+  readCssMotionVar,
   safeStorageGet,
   safeStorageRemove,
   safeStorageSet,
+  triggerHapticTick,
 } from "@/utils/client";
+import { computeCircularWipeRadius } from "@/utils/motion";
 import {
   DARK,
   LIGHT,
@@ -83,20 +89,99 @@ function reflect(): void {
 
 reflect();
 
+let activeThemeTransition: ViewTransition | null = null;
+let activeWipeAnim: Animation | null = null;
+
+function clearThemeTransition(): void {
+  activeWipeAnim?.cancel();
+  activeWipeAnim = null;
+  if (activeThemeTransition) {
+    try {
+      activeThemeTransition.skipTransition();
+    } catch {
+      // Ignore if the ViewTransition has already finished or been skipped.
+    }
+    activeThemeTransition = null;
+  }
+  delete document.documentElement.dataset.themeTransition;
+}
+
+function toggleThemeWithWipe(btn: HTMLElement): void {
+  const nextTheme: Theme = themeValue === LIGHT ? DARK : LIGHT;
+  triggerHapticTick(8);
+
+  const startVt = document.startViewTransition?.bind(document);
+  if (prefersReducedMotion() || !startVt) {
+    themeValue = nextTheme;
+    persist();
+    return;
+  }
+
+  const rect = btn.getBoundingClientRect();
+  const x = rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const y = rect.height > 0 ? rect.top + rect.height / 2 : 0;
+  const endRadius = computeCircularWipeRadius(
+    x,
+    y,
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  clearThemeTransition();
+
+  const root = document.documentElement;
+  root.dataset.themeTransition = "true";
+  const transition = startVt(() => {
+    themeValue = nextTheme;
+    persist();
+  });
+  activeThemeTransition = transition;
+
+  transition.ready.then(
+    () => {
+      if (activeThemeTransition !== transition) return;
+      const durationMs = readCssDurationMs("--duration-spatial-default", 460, root);
+      const easing = readCssMotionVar("--ease-out-expo", EASE_DRAWER, root);
+      activeWipeAnim = root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`,
+            `circle(${endRadius.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`,
+          ],
+        },
+        {
+          duration: durationMs,
+          easing,
+          fill: "forwards",
+          pseudoElement: "::view-transition-new(root)",
+        }
+      );
+    },
+    () => {}
+  );
+
+  transition.finished.finally(() => {
+    if (activeThemeTransition !== transition) return;
+    activeWipeAnim?.cancel();
+    activeWipeAnim = null;
+    activeThemeTransition = null;
+    delete root.dataset.themeTransition;
+  });
+}
+
 // Delegated click listener avoids re-binding on every View Transitions swap.
 document.addEventListener("click", event => {
   if (!(event.target instanceof Element)) return;
-  if (!event.target.closest("#theme-btn")) return;
-  themeValue = themeValue === LIGHT ? DARK : LIGHT;
-  persist();
+  const btn = event.target.closest<HTMLElement>("#theme-btn");
+  if (!btn) return;
+  toggleThemeWithWipe(btn);
 });
 
 document.addEventListener("astro:after-swap", reflect);
 
-// Carry theme state and theme-color across View Transitions before Astro swaps
-// <html> attributes, preventing newly connected M3E elements from briefly
-// resolving light tokens and transitioning white-to-black.
+// Carry theme state across View Transitions before Astro swaps <html> attributes.
 document.addEventListener("astro:before-swap", event => {
+  clearThemeTransition();
   const newDoc = (event as Event & { newDocument?: Document }).newDocument;
   if (!newDoc) return;
   const root = newDoc.documentElement;

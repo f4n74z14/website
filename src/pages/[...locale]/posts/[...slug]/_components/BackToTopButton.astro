@@ -80,7 +80,6 @@ const withToc = items.length > 0;
     transition:
       opacity var(--duration-effects-default) var(--spring-effects-default),
       translate var(--duration-spatial-default) var(--spring-spatial-default),
-      transform var(--duration-spatial-default) var(--spring-spatial-default),
       box-shadow var(--duration-effects-default) var(--spring-effects-default),
       inset-block-end var(--duration-spatial-default)
         var(--spring-spatial-default),
@@ -172,7 +171,6 @@ const withToc = items.length > 0;
   /* Only with a real pointer: on touch screens hover sticks after a tap. */
   @media (hover: hover) {
     .post-fab[data-visible]:has(.post-fab-btn:hover) {
-      transform: translateY(-2px);
       box-shadow: var(--md-sys-elevation-level3);
     }
     .post-fab-btn:hover {

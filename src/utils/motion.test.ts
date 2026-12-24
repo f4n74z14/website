@@ -4,7 +4,9 @@ import {
   SPRING_PRESETS,
   bakeCloseTrajectory,
   bakeSpringTrajectory,
+  computeCircularWipeRadius,
   computeFlipDelta,
+  computeMagneticPull,
   formatGpuTransform,
   getSpringTolerance,
   isSpringSettled,
@@ -179,4 +181,21 @@ test("parseCssDurationMs converts ms/s strings and falls back safely", () => {
   assert.equal(parseCssDurationMs("", 200), 200);
   assert.equal(parseCssDurationMs("-50ms", 200), 200);
   assert.equal(parseCssDurationMs("invalid", 200), 200);
+});
+
+test("computeCircularWipeRadius covers farthest viewport corner", () => {
+  const radius = computeCircularWipeRadius(900, 32, 1000, 800);
+  assert.ok(Math.abs(radius - Math.hypot(900, 768)) < 1e-6);
+  assert.equal(computeCircularWipeRadius(0, 0, 0, 0), 0);
+});
+
+test("computeMagneticPull clamps pointer pull safely and applies resting lift", () => {
+  const rect = { left: 100, top: 200, width: 60, height: 60 };
+  assert.deepEqual(computeMagneticPull(130, 230, rect, 5, -2), { x: 0, y: -2 });
+  assert.deepEqual(computeMagneticPull(200, 150, rect, 5, -2), { x: 5, y: -7 });
+  assert.deepEqual(computeMagneticPull(100, 260, rect, 5, -2), { x: -5, y: 3 });
+  assert.deepEqual(computeMagneticPull(100, 200, { left: 0, top: 0, width: 0, height: 0 }), {
+    x: 0,
+    y: 0,
+  });
 });
