@@ -1,14 +1,11 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
-import IconExternalLink from "@/assets/icons/IconExternalLink.svg";
 import Breadcrumb from "@/components/Breadcrumb.astro";
+import CreditCard from "@/components/CreditCard.astro";
+import ExternalLinkIcon from "@/components/ExternalLinkIcon.astro";
 import LinkButton from "@/components/LinkButton.astro";
-import {
-  NORD_SWATCHES,
-  THANKS_CONTENT,
-  type ThanksCreditItem,
-} from "@/data/thanks";
+import { NORD_SWATCHES, THANKS_CONTENT } from "@/data/thanks";
 import { getI18n, getStaticLocalePaths } from "@/i18n";
 import Layout from "@/layouts/Layout.astro";
 import { buildLocaleAlternates } from "@/utils/localeUrl";
@@ -21,35 +18,6 @@ const localeAlternates = buildLocaleAlternates(
   () => true,
   () => "thanks"
 );
-
-const cardInteractiveClass = "flex h-full flex-col p-6";
-
-const cardStaticClass = "flex h-full flex-col p-6 sm:p-7";
-
-const getMarkSvg = (id: ThanksCreditItem["id"]) => {
-  switch (id) {
-    case "astro":
-      return `<path d="M12 3L4.5 20h4.2l1.4-3.5h3.8L15.3 20h4.2L12 3zm0 5.6l1.3 4.9h-2.6L12 8.6z" fill="currentColor" opacity="0.9"/>`;
-    case "cloudflare":
-      return `<path d="M7.5 17h9.2a3.3 3.3 0 0 0 .4-6.57A5 5 0 0 0 7.4 9.1 3.9 3.9 0 0 0 7.5 17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-    case "github":
-      return `<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 19v-2.2c0-.6.3-1.1.7-1.4-2.1-.3-3.7-1.2-3.7-3.6 0-.9.3-1.7.9-2.3-.1-.3-.4-1.2.1-2.3 0 0 .8-.2 2.4.9a8 8 0 0 1 5.2 0c1.6-1.1 2.4-.9 2.4-.9.5 1.1.2 2 .1 2.3.6.6.9 1.4.9 2.3 0 2.4-1.6 3.3-3.7 3.6.4.3.7.8.7 1.5V19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    case "nord":
-      return `<path d="M4 17l5-9 3.6 5.4L15 10l5 7H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-    case "m3":
-      return `<rect x="4.5" y="4.5" width="15" height="15" rx="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>`;
-    case "audius":
-      return `<path d="M5 10v4M8.5 7v10M12 4.5v15M15.5 8v8M19 10.5v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>`;
-    case "zed":
-      return `<path d="M6 6h12L7 18h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
-    case "ai":
-      return `<path d="M12 4l1.9 5.3L19 11l-5.1 1.7L12 18l-1.9-5.3L5 11l5.1-1.7L12 4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>`;
-    case "microsoft":
-      return `<rect x="4.5" y="4.5" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="4.5" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4.5" y="13" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/>`;
-    default:
-      return `<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/>`;
-  }
-};
 ---
 
 <Layout
@@ -79,7 +47,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
           <!-- Compact Nord Polar-to-Frost tonal preview -->
           <div
             aria-hidden="true"
-            class="flex shrink-0 items-center gap-1.5 self-start lg:self-end"
+            class="flex shrink-0 items-center gap-2 self-start lg:self-end"
           >
             {[
               "var(--nord-0)",
@@ -88,7 +56,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
               "var(--nord-8)",
             ].map(color => (
               <span
-                class="h-8 w-3.5 rounded-full sm:h-10 sm:w-4"
+                class="h-8 w-4 rounded-full sm:h-10"
                 style={`background-color: ${color};`}
               />
             ))}
@@ -121,393 +89,176 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
               if (item.id === "astro" && item.subCredit) {
                 const sub = item.subCredit;
                 return (
-                  <m3e-card
-                    variant="elevated"
-                    class="stagger-item md:col-span-2"
-                    style={`--i:${staggerIndex}`}
-                  >
-                    <article class={cardStaticClass}>
-                      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                        <div class="flex items-start gap-4">
-                          <div
-                            class="bg-primary-container text-on-primary-container flex size-12 shrink-0 items-center justify-center rounded-2xl"
-                            aria-hidden="true"
-                          >
-                            <svg
-                              viewBox="0 0 24 24"
-                              class="size-6"
-                              set:html={getMarkSvg("astro")}
-                            />
-                          </div>
-                          <div>
-                            <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                              <h3 class="text-foreground text-headline-small font-bold tracking-tight">
-                                {item.name}
-                              </h3>
-                              <span class="text-muted-foreground text-sm">
-                                {item.role}
-                              </span>
-                            </div>
-                            <p class="text-muted-foreground mt-2 max-w-prose text-base/relaxed">
-                              {item.description}
-                            </p>
-                          </div>
-                        </div>
-
-                        <m3e-button
-                          variant="tonal"
-                          size="small"
-                          href={item.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="group max-w-full shrink-0 self-start"
-                        >
-                          <span class="font-mono text-xs font-normal">
-                            {item.domain}
+                  <CreditCard {item} {staggerIndex} featured>
+                    <m3e-divider class="divider-fade mt-6"></m3e-divider>
+                    <div class="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div class="max-w-prose">
+                        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <h4 class="text-foreground text-base font-bold">
+                            {sub.name}
+                          </h4>
+                          <span class="text-muted-foreground text-xs">
+                            · {sub.role}
                           </span>
-                          <IconExternalLink
-                            slot="trailing-icon"
-                            aria-hidden="true"
-                            class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                          />
-                        </m3e-button>
-                      </div>
-
-                      {/* Connected starter theme sub-row (M3E divider, no nested card box) */}
-                      <m3e-divider class="divider-fade mt-6"></m3e-divider>
-                      <div class="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div class="max-w-prose">
-                          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <h4 class="text-foreground text-base font-bold">
-                              {sub.name}
-                            </h4>
-                            <span class="text-muted-foreground text-xs">
-                              · {sub.role}
-                            </span>
-                          </div>
-                          <p class="text-muted-foreground mt-1 text-sm/relaxed">
-                            {sub.description}
-                          </p>
                         </div>
-
-                        <a
-                          href={sub.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="group text-accent hover:text-accent/80 inline-flex max-w-full shrink-0 items-center gap-1.5 self-start text-sm font-semibold underline decoration-2 underline-offset-4 sm:self-center"
-                        >
-                          <span>{sub.domain}</span>
-                          <IconExternalLink
-                            aria-hidden="true"
-                            class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                          />
-                        </a>
+                        <p class="text-muted-foreground mt-1 text-sm/relaxed">
+                          {sub.description}
+                        </p>
                       </div>
-                    </article>
-                  </m3e-card>
+
+                      <a
+                        href={sub.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="group text-accent hover:text-accent/80 inline-flex max-w-full shrink-0 items-center gap-1.5 self-start text-sm font-semibold underline decoration-2 underline-offset-4 sm:self-center"
+                      >
+                        <span>{sub.domain}</span>
+                        <ExternalLinkIcon class="size-3.5" />
+                      </a>
+                    </div>
+                  </CreditCard>
                 );
               }
 
               if (item.id === "nord") {
                 return (
-                  <m3e-card
-                    variant="elevated"
-                    class="stagger-item md:col-span-2"
-                    style={`--i:${staggerIndex}`}
-                  >
-                    <article class={cardStaticClass}>
-                      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                        <div class="flex items-start gap-4">
-                          <div
-                            class="bg-primary-container text-on-primary-container flex size-12 shrink-0 items-center justify-center rounded-2xl"
-                            aria-hidden="true"
+                  <CreditCard {item} {staggerIndex} featured>
+                    <div id="nord-palette" class="mt-6">
+                      <div
+                        id="nord-swatch-grid"
+                        class="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12"
+                      >
+                        {NORD_SWATCHES.map(swatch => (
+                          <button
+                            type="button"
+                            data-nord-hex={swatch.hex}
+                            data-nord-name={swatch.name}
+                            data-nord-label={swatch.label}
+                            aria-label={content.paletteWaveAria(
+                              swatch.name,
+                              swatch.hex
+                            )}
+                            title={`${swatch.name} · ${swatch.hex}`}
+                            class="nord-swatch group relative flex h-12 flex-col justify-end overflow-hidden rounded-xl p-1.5 ring-1 ring-black/10 transition-[border-radius,box-shadow] duration-(--duration-spatial-fast) ease-spring-fast active:rounded-lg data-[active=true]:rounded-lg data-[active=true]:ring-2 data-[active=true]:ring-accent data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-surface-container-low focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none dark:ring-white/15"
+                            style={`background-color: ${swatch.hex};`}
                           >
-                            <svg
-                              viewBox="0 0 24 24"
-                              class="size-6"
-                              set:html={getMarkSvg("nord")}
-                            />
-                          </div>
-                          <div>
-                            <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                              <h3 class="text-foreground text-headline-small font-bold tracking-tight">
-                                {item.name}
-                              </h3>
-                              <span class="text-muted-foreground text-sm">
-                                {item.role}
-                              </span>
-                            </div>
-                            <p class="text-muted-foreground mt-2 max-w-prose text-base/relaxed">
-                              {item.description}
-                            </p>
-                          </div>
-                        </div>
-
-                        <m3e-button
-                          variant="tonal"
-                          size="small"
-                          href={item.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="group max-w-full shrink-0 self-start"
-                        >
-                          <span class="font-mono text-xs font-normal">
-                            {item.domain}
-                          </span>
-                          <IconExternalLink
-                            slot="trailing-icon"
-                            aria-hidden="true"
-                            class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                          />
-                        </m3e-button>
-                      </div>
-
-                      {/* Interactive Nord chromatic wave palette */}
-                      <div id="nord-palette" class="mt-6">
-                        <div
-                          id="nord-swatch-grid"
-                          class="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12"
-                        >
-                          {NORD_SWATCHES.map(swatch => (
-                            <button
-                              type="button"
-                              data-nord-hex={swatch.hex}
-                              data-nord-name={swatch.name}
-                              data-nord-label={swatch.label}
-                              aria-label={content.paletteWaveAria(
-                                swatch.name,
-                                swatch.hex
-                              )}
-                              title={`${swatch.name} · ${swatch.hex}`}
-                              class="nord-swatch group relative flex h-12 flex-col justify-end overflow-hidden rounded-xl p-1.5 ring-1 ring-black/10 transition-[border-radius,box-shadow] duration-(--duration-spatial-fast) ease-spring-fast active:rounded-lg data-[active=true]:rounded-lg data-[active=true]:ring-2 data-[active=true]:ring-accent data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-surface-container-low focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none dark:ring-white/15"
-                              style={`background-color: ${swatch.hex};`}
-                            >
-                              <span
-                                class="nord-swatch-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          ))}
-                        </div>
-
-                        <div
-                          id="nord-wave-stage"
-                          data-testid="nord-wave-stage"
-                          class="bg-surface-container/45 relative mt-4 h-14 w-full overflow-hidden rounded-2xl"
-                        >
-                          <svg
-                            id="nord-wave-svg"
-                            class="block size-full"
-                            preserveAspectRatio="none"
-                            aria-hidden="true"
-                          >
-                            <defs>
-                              <linearGradient
-                                id="nord-wave-grad-back"
-                                x1="0"
-                                y1="0"
-                                x2="0"
-                                y2="1"
-                              >
-                                <stop
-                                  id="nord-wave-back-top"
-                                  offset="0%"
-                                  stop-color="#5e81ac"
-                                  stop-opacity="0.22"
-                                />
-                                <stop
-                                  offset="100%"
-                                  stop-color="#5e81ac"
-                                  stop-opacity="0"
-                                />
-                              </linearGradient>
-                              <linearGradient
-                                id="nord-wave-grad-front"
-                                x1="0"
-                                y1="0"
-                                x2="0"
-                                y2="1"
-                              >
-                                <stop
-                                  id="nord-wave-front-top"
-                                  offset="0%"
-                                  stop-color="#88c0d0"
-                                  stop-opacity="0.36"
-                                />
-                                <stop
-                                  offset="100%"
-                                  stop-color="#88c0d0"
-                                  stop-opacity="0"
-                                />
-                              </linearGradient>
-                              <radialGradient
-                                id="nord-wave-origin-grad"
-                                cx="50%"
-                                cy="55%"
-                                r="42%"
-                              >
-                                <stop
-                                  id="nord-wave-origin-stop"
-                                  offset="0%"
-                                  stop-color="#88c0d0"
-                                  stop-opacity="0.22"
-                                />
-                                <stop
-                                  offset="100%"
-                                  stop-color="#88c0d0"
-                                  stop-opacity="0"
-                                />
-                              </radialGradient>
-                            </defs>
-                            <rect
-                              id="nord-wave-origin-bloom"
-                              width="100%"
-                              height="100%"
-                              fill="url(#nord-wave-origin-grad)"
-                              opacity="0"
-                            />
-                            <path
-                              id="nord-wave-back-fill"
-                              fill="url(#nord-wave-grad-back)"
-                            />
-                            <path
-                              id="nord-wave-back-stroke"
-                              fill="none"
-                              stroke="#5e81ac"
-                              stroke-opacity="0.35"
-                              stroke-width="1.5"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                            />
-                            <path
-                              id="nord-wave-front-fill"
-                              fill="url(#nord-wave-grad-front)"
-                            />
-                            <path
-                              id="nord-wave-front-stroke"
-                              fill="none"
-                              stroke="#88c0d0"
-                              stroke-width="2.5"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                            />
-                          </svg>
-                        </div>
-                      </div>
-                    </article>
-                  </m3e-card>
-                );
-              }
-
-              if (item.links && item.links.length > 0) {
-                return (
-                  <m3e-card
-                    variant="elevated"
-                    class="stagger-item"
-                    style={`--i:${staggerIndex}`}
-                  >
-                    <article class={cardStaticClass}>
-                      <div class="flex items-start gap-3.5">
-                        <div
-                          class="bg-secondary-container text-on-secondary-container flex size-11 shrink-0 items-center justify-center rounded-2xl"
-                          aria-hidden="true"
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            class="size-5"
-                            set:html={getMarkSvg(item.id)}
-                          />
-                        </div>
-                        <div>
-                          <h3 class="text-foreground text-title-large font-bold tracking-tight">
-                            {item.name}
-                          </h3>
-                          <p class="text-muted-foreground text-xs">
-                            {item.role}
-                          </p>
-                        </div>
-                      </div>
-
-                      <p class="text-muted-foreground mt-4 flex-1 text-sm/relaxed sm:text-[15px]">
-                        {item.description}
-                      </p>
-
-                      <div class="mt-5 flex flex-wrap gap-2.5">
-                        {item.links.map(link => (
-                          <m3e-button
-                            variant="tonal"
-                            size="small"
-                            href={link.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="group max-w-full"
-                          >
-                            <span>{link.label}</span>
-                            <IconExternalLink
-                              slot="trailing-icon"
+                            <span
+                              class="nord-swatch-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0"
                               aria-hidden="true"
-                              class="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
                             />
-                          </m3e-button>
+                          </button>
                         ))}
                       </div>
-                    </article>
-                  </m3e-card>
+
+                      <div
+                        id="nord-wave-stage"
+                        data-testid="nord-wave-stage"
+                        class="bg-surface-container-high/55 relative mt-4 h-14 w-full overflow-hidden rounded-2xl"
+                      >
+                        <svg
+                          id="nord-wave-svg"
+                          class="block size-full"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <defs>
+                            <linearGradient
+                              id="nord-wave-grad-back"
+                              x1="0"
+                              y1="0"
+                              x2="0"
+                              y2="1"
+                            >
+                              <stop
+                                id="nord-wave-back-top"
+                                offset="0%"
+                                style="stop-color: var(--nord-10)"
+                                stop-opacity="0.22"
+                              />
+                              <stop
+                                offset="100%"
+                                style="stop-color: var(--nord-10)"
+                                stop-opacity="0"
+                              />
+                            </linearGradient>
+                            <linearGradient
+                              id="nord-wave-grad-front"
+                              x1="0"
+                              y1="0"
+                              x2="0"
+                              y2="1"
+                            >
+                              <stop
+                                id="nord-wave-front-top"
+                                offset="0%"
+                                style="stop-color: var(--nord-8)"
+                                stop-opacity="0.36"
+                              />
+                              <stop
+                                offset="100%"
+                                style="stop-color: var(--nord-8)"
+                                stop-opacity="0"
+                              />
+                            </linearGradient>
+                            <radialGradient
+                              id="nord-wave-origin-grad"
+                              cx="50%"
+                              cy="55%"
+                              r="42%"
+                            >
+                              <stop
+                                id="nord-wave-origin-stop"
+                                offset="0%"
+                                style="stop-color: var(--nord-8)"
+                                stop-opacity="0.22"
+                              />
+                              <stop
+                                offset="100%"
+                                style="stop-color: var(--nord-8)"
+                                stop-opacity="0"
+                              />
+                            </radialGradient>
+                          </defs>
+                          <rect
+                            id="nord-wave-origin-bloom"
+                            width="100%"
+                            height="100%"
+                            fill="url(#nord-wave-origin-grad)"
+                            opacity="0"
+                          />
+                          <path
+                            id="nord-wave-back-fill"
+                            fill="url(#nord-wave-grad-back)"
+                          />
+                          <path
+                            id="nord-wave-back-stroke"
+                            fill="none"
+                            style="stroke: var(--nord-10)"
+                            stroke-opacity="0.35"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                          <path
+                            id="nord-wave-front-fill"
+                            fill="url(#nord-wave-grad-front)"
+                          />
+                          <path
+                            id="nord-wave-front-stroke"
+                            fill="none"
+                            style="stroke: var(--nord-8)"
+                            stroke-width="2.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+                  </CreditCard>
                 );
               }
 
-              return (
-                <m3e-card
-                  variant="elevated"
-                  actionable
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class:list={[
-                    "m3-card-host stagger-item group",
-                    item.featured && "md:col-span-2",
-                  ]}
-                  style={`--i:${staggerIndex}`}
-                >
-                  <div class={cardInteractiveClass}>
-                    <div class="flex items-start justify-between gap-3">
-                      <div class="flex items-start gap-3.5">
-                        <div
-                          class="bg-secondary-container text-on-secondary-container group-hover:bg-primary-container group-hover:text-on-primary-container flex size-11 shrink-0 items-center justify-center rounded-2xl transition-colors duration-200 motion-reduce:transition-none"
-                          aria-hidden="true"
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            class="size-5"
-                            set:html={getMarkSvg(item.id)}
-                          />
-                        </div>
-                        <div>
-                          <h3 class="text-foreground text-title-large group-hover:text-accent font-bold tracking-tight transition-colors duration-200 motion-reduce:transition-none">
-                            {item.name}
-                          </h3>
-                          <p class="text-muted-foreground text-xs">
-                            {item.role}
-                          </p>
-                        </div>
-                      </div>
-
-                      <IconExternalLink
-                        aria-hidden="true"
-                        class="text-muted-foreground group-hover:text-accent mt-1 size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                      />
-                    </div>
-
-                    <p class="text-muted-foreground mt-4 flex-1 text-sm/relaxed sm:text-[15px]">
-                      {item.description}
-                    </p>
-
-                    <p class="text-accent mt-5 font-mono text-xs font-normal">
-                      {item.domain}
-                    </p>
-                  </div>
-                </m3e-card>
-              );
+              return <CreditCard {item} {staggerIndex} />;
             })}
           </div>
         </section>
@@ -517,7 +268,7 @@ const getMarkSvg = (id: ThanksCreditItem["id"]) => {
     <!-- Closing CTA Strip -->
     <section class="mt-14">
       <m3e-card variant="elevated">
-        <div class="flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-8">
+        <div class="flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
           <p class="text-foreground min-w-0 max-w-md flex-1 text-base/relaxed font-medium text-pretty">
             {content.closingText}
           </p>

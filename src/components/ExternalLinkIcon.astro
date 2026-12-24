@@ -1,0 +1,17 @@
+---
+import IconExternalLink from "@/assets/icons/IconExternalLink.svg";
+
+type Props = {
+  class?: string;
+};
+
+const { class: className = "size-3.5" } = Astro.props;
+---
+
+<IconExternalLink
+  aria-hidden="true"
+  class:list={[
+    "shrink-0 transition-transform duration-(--duration-spatial-fast) ease-spring-fast group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-none",
+    className,
+  ]}
+/>

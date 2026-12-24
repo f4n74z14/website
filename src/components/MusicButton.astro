@@ -30,10 +30,10 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
 >
   <span class="music-button-content">
     <span class="music-button-orb" aria-hidden="true">
-      <IconPlay class="music-button-glyph music-button-glyph-play" />
-      <IconPause class="music-button-glyph music-button-glyph-pause" />
-      <IconRefresh class="music-button-glyph music-button-glyph-retry" />
-      <span class="music-button-glyph music-button-glyph-loading">
+      <IconPlay class="music-glyph music-button-glyph music-button-glyph-play" />
+      <IconPause class="music-glyph music-button-glyph music-button-glyph-pause" />
+      <IconRefresh class="music-glyph music-button-glyph music-button-glyph-retry" />
+      <span class="music-glyph music-button-glyph music-button-glyph-loading">
         <m3e-loading-indicator class="music-button-loader"></m3e-loading-indicator>
       </span>
     </span>
@@ -45,13 +45,11 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
 </m3e-card>
 
 <style is:global>
-  /* Concentric radii: 24px outer shell - 7px pad = 17px orb radius. */
-  m3e-card.music-button:not(:defined) {
-    background-color: var(--md-sys-color-surface-container-low);
-    color: var(--md-sys-color-on-surface);
-  }
-
+  /* Concentric radii via token math: outer radius - padding = orb radius (16px - 4px = 12px). */
   m3e-card.music-button {
+    --music-btn-radius: var(--md-sys-shape-corner-large);
+    --music-btn-pad: 0.25rem;
+    --m3e-card-shape: var(--music-btn-radius);
     display: inline-flex;
     width: auto;
     max-width: 100%;
@@ -72,20 +70,21 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
   .music-button-content {
     display: inline-flex;
     align-items: center;
-    gap: 0.6875rem;
+    gap: 0.75rem;
     min-width: 0;
     max-width: 100%;
-    padding: 0.4375rem 1rem 0.4375rem 0.4375rem;
+    padding: var(--music-btn-pad) 1rem var(--music-btn-pad)
+      var(--music-btn-pad);
   }
 
   .music-button-orb {
     position: relative;
     display: grid;
     place-items: center;
-    width: 2.125rem;
-    height: 2.125rem;
+    width: 2.25rem;
+    height: 2.25rem;
     flex: none;
-    border-radius: 17px;
+    border-radius: calc(var(--music-btn-radius) - var(--music-btn-pad));
     background-color: var(--primary-container);
     color: var(--on-primary-container);
     transition:
@@ -93,22 +92,6 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
         var(--spring-effects-default),
       color var(--duration-effects-default) var(--spring-effects-default),
       transform var(--duration-spatial-default) var(--spring-spatial-default);
-  }
-
-  .music-button-glyph {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    display: grid;
-    place-items: center;
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(0.6);
-    pointer-events: none;
-    transition:
-      opacity var(--duration-effects-fast) var(--spring-effects-fast),
-      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
-      visibility 0s linear var(--duration-effects-fast);
   }
 
   .music-button-glyph:is(svg),
@@ -170,10 +153,6 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
   }
 
   m3e-card.music-button[data-pressed="true"] {
-    --m3e-elevated-card-container-color: var(--md-sys-color-surface-container);
-  }
-
-  html[data-theme="dark"] m3e-card.music-button[data-pressed="true"] {
     --m3e-elevated-card-container-color: var(
       --md-sys-color-surface-container-high
     );
@@ -187,12 +166,6 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
 
   @media (hover: hover) {
     m3e-card.music-button:hover {
-      --m3e-elevated-card-container-color: var(
-        --md-sys-color-surface-container
-      );
-    }
-
-    html[data-theme="dark"] m3e-card.music-button:hover {
       --m3e-elevated-card-container-color: var(
         --md-sys-color-surface-container-high
       );
@@ -298,57 +271,6 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
       )
       .music-button-artist {
       animation-name: music-meta-in-rtl;
-    }
-  }
-
-  @keyframes music-btn-transform {
-    from {
-      transform: translate3d(0, 12px, 0) scale(0.9);
-    }
-    to {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-  }
-
-  @keyframes music-btn-opacity {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes music-orb-in {
-    from {
-      opacity: 0;
-      transform: scale(0.58);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes music-meta-in {
-    from {
-      opacity: 0;
-      transform: translate3d(-6px, 0, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-
-  @keyframes music-meta-in-rtl {
-    from {
-      opacity: 0;
-      transform: translate3d(6px, 0, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
     }
   }
 

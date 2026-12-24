@@ -8,8 +8,7 @@ import {
   type Locale,
 } from "@/i18n";
 import PostLayout from "@/layouts/PostLayout.astro";
-import Datetime from "@/components/Datetime.astro";
-import MdxContent from "@/components/MdxContent.astro";
+import PostArticleShell from "@/components/PostArticleShell.astro";
 import Tag from "@/components/Tag.astro";
 import { getPostSlug, getPostSlugPath, getPostUrl } from "@/utils/getPostPaths";
 import { getLocalePosts } from "@/utils/getSortedPosts";
@@ -17,9 +16,7 @@ import { buildLocaleAlternates } from "@/utils/localeUrl";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
 import { slugifyStr } from "@/utils/slugify";
 import EditPost from "./_components/EditPost.astro";
-import BackToTopButton from "./_components/BackToTopButton.astro";
 import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
-import PostToc from "./_components/PostToc.astro";
 import config from "@/config";
 
 export async function getStaticPaths() {
@@ -144,17 +141,16 @@ const clientStrings = getPostClientStrings(t);
   pubDatetime={pubDatetime}
   modDatetime={modDatetime}
 >
-  <main
-    id="main-content"
-    class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
-    data-pagefind-body
+  <PostArticleShell
+    {title}
+    {pubDatetime}
+    {modDatetime}
+    {timezone}
+    {tocItems}
+    {Content}
+    {clientStrings}
   >
-    <h1 class="text-foreground text-headline-large sm:text-display-small inline-block font-extrabold tracking-tight text-balance wrap-break-word max-w-full">
-      {title}
-    </h1>
-
-    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
+    <Fragment slot="meta">
       <span
         aria-hidden="true"
         class:list={[
@@ -165,25 +161,10 @@ const clientStrings = getPostClientStrings(t);
         ·
       </span>
       <EditPost {hideEditPost} {post} class="max-sm:hidden" />
-    </div>
+    </Fragment>
 
-    <div class="post-body mt-8">
-      <PostToc items={tocItems} />
-      <article
-        id="article"
-        data-i18n={JSON.stringify(clientStrings)}
-        class:list={["w-full", "app-prose max-w-app"]}
-      >
-        <MdxContent {Content} />
-      </article>
-    </div>
-
-    <hr class="my-10" />
-
-    <BackToTopButton items={tocItems} />
-
-    <div class="sm:my-8 sm:flex sm:items-start sm:justify-between sm:gap-8">
-      <div class="mt-4 mb-8 flex flex-wrap items-center justify-between gap-4 sm:my-0">
+    <Fragment slot="after">
+      <div class="mt-4 mb-8 flex flex-wrap items-center justify-between gap-4 sm:my-8 sm:items-start sm:gap-8">
         <m3e-chip-set class="m3-chip-set-compact">
           {tags.map(tag => (
             <Tag tag={slugifyStr(tag)} tagName={tag} size="sm" />
@@ -191,14 +172,20 @@ const clientStrings = getPostClientStrings(t);
         </m3e-chip-set>
         <EditPost class="flex-none sm:hidden" {hideEditPost} {post} />
       </div>
-    </div>
 
-    <hr class="my-10" />
+      <hr class="my-10" />
 
-    <AdjacentPostNav {prevPost} {nextPost} />
-  </main>
+      <AdjacentPostNav {prevPost} {nextPost} />
+    </Fragment>
+  </PostArticleShell>
 </PostLayout>
 
 <script>
   import "@/scripts/post";
 </script>
+
+<style>
+  .m3-chip-set-compact {
+    --m3e-chip-set-spacing: 0.625rem;
+  }
+</style>

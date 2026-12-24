@@ -198,6 +198,20 @@
     --duration-lightbox: var(--duration-spatial-fast);
     --duration-lightbox-zoom: var(--duration-effects-default);
     --duration-tooltip: var(--duration-effects-slow);
+    --duration-press: 100ms;
+    --duration-toc-hover: 160ms;
+    --duration-page-out: 180ms;
+    --duration-page-in: 280ms;
+    --duration-shimmer: 1800ms;
+    --duration-footnote-target: 3200ms;
+    --duration-ambient-canvas: 1100ms;
+    --duration-ambient-in: 1200ms;
+    --duration-ambient-ribbon-a: 22s;
+    --duration-ambient-ribbon-b: 26s;
+    --duration-ambient-ribbon-c: 18s;
+    --duration-limit-sparkle: 760ms;
+    --duration-limit-sequence: 3800ms;
+    --duration-limit-reduced: 2000ms;
 
     --spring-spatial-fast: cubic-bezier(0.38, 1.56, 0.22, 1);
     --spring-spatial-default: cubic-bezier(0.36, 1.42, 0.22, 1);
@@ -210,8 +224,10 @@
     --spring-sheet-open: var(--spring-spatial-fast);
     --spring-sheet-close: var(--spring-spatial-exit);
 
-    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --ease-drawer: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --md-sys-motion-easing-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --md-sys-motion-easing-drawer: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-out-expo: var(--md-sys-motion-easing-out-expo);
+    --ease-drawer: var(--md-sys-motion-easing-drawer);
 
     --md-sys-motion-duration-short-1: 50ms;
     --md-sys-motion-duration-short-2: 120ms;
@@ -287,7 +303,7 @@
     --m3e-elevation-lift-easing: var(--spring-effects-default);
     --m3e-elevation-settle-duration: var(--duration-effects-fast);
     --m3e-elevation-settle-easing: var(--ease-emphasized-accel);
-    --m3e-card-shape: 24px;
+    --m3e-card-shape: var(--md-sys-shape-corner-large);
     --m3e-filled-card-container-color: var(
       --md-sys-color-surface-container-low
     );
@@ -321,15 +337,15 @@
     --m3e-chip-label-text-color: var(--md-sys-color-on-secondary-container);
     --m3e-chip-icon-color: var(--md-sys-color-primary);
     --m3e-menu-container-color: var(--md-sys-color-surface-container-lowest);
-    --m3e-menu-container-shape: var(--md-sys-shape-corner-large-increased);
-    --m3e-menu-active-container-shape: var(
-      --md-sys-shape-corner-large-increased
-    );
-    --m3e-menu-container-padding-block: 0.375rem;
-    --m3e-menu-container-padding-inline: 0.375rem;
+    --m3e-menu-container-shape: var(--md-sys-shape-corner-medium);
+    --m3e-menu-active-container-shape: var(--md-sys-shape-corner-medium);
+    --m3e-menu-container-padding-block: 0.25rem;
+    --m3e-menu-container-padding-inline: 0.25rem;
     --m3e-menu-gap: 0.125rem;
-    --m3e-menu-item-shape: 14px;
-    --m3e-menu-item-selected-shape: 14px;
+    --m3e-menu-item-shape: calc(var(--md-sys-shape-corner-medium) - 0.25rem);
+    --m3e-menu-item-selected-shape: calc(
+      var(--md-sys-shape-corner-medium) - 0.25rem
+    );
     --m3e-menu-container-elevation: var(--md-sys-elevation-level2);
     --m3e-primary-container-fab-container-elevation: var(
       --md-sys-elevation-level3
@@ -347,7 +363,7 @@
       --md-sys-color-surface-container-lowest
     );
     --m3e-rich-tooltip-supporting-text-color: var(--md-sys-color-on-surface);
-    --m3e-rich-tooltip-shape: var(--md-sys-shape-corner-large);
+    --m3e-rich-tooltip-shape: var(--md-sys-shape-corner-medium);
     --m3e-rich-tooltip-max-width: min(280px, calc(100vw - 24px));
     --m3e-rich-tooltip-padding-top: 0.625rem;
     --m3e-rich-tooltip-padding-bottom: 0.625rem;
@@ -361,18 +377,31 @@
       var(--md-sys-color-surface-container-low) 80%,
       transparent
     );
+    --m3e-linear-progress-indicator-thickness: 4px;
     --m3e-button-extra-small-container-height: 32px;
     --m3e-button-small-container-height: 40px;
     --m3e-button-medium-container-height: 46px;
-    /* Match height/2 so M3E does not interpolate clamped 23px -> 9999px on press. */
-    --m3e-button-extra-small-shape-round: 16px;
-    --m3e-button-extra-small-shape-pressed-morph: 16px;
-    --m3e-button-small-shape-round: 20px;
-    --m3e-button-small-shape-pressed-morph: 20px;
-    --m3e-button-medium-shape-round: 23px;
-    --m3e-button-medium-shape-pressed-morph: 23px;
-    --m3e-icon-button-shape-round: 50%;
-    --m3e-icon-button-shape-pressed-morph: 50%;
+    /* Match height/2 via token math so M3E avoids clamped -> 9999px press interpolation. */
+    --m3e-button-extra-small-shape-round: calc(
+      var(--m3e-button-extra-small-container-height) / 2
+    );
+    --m3e-button-extra-small-shape-pressed-morph: calc(
+      var(--m3e-button-extra-small-container-height) / 2
+    );
+    --m3e-button-small-shape-round: calc(
+      var(--m3e-button-small-container-height) / 2
+    );
+    --m3e-button-small-shape-pressed-morph: calc(
+      var(--m3e-button-small-container-height) / 2
+    );
+    --m3e-button-medium-shape-round: calc(
+      var(--m3e-button-medium-container-height) / 2
+    );
+    --m3e-button-medium-shape-pressed-morph: calc(
+      var(--m3e-button-medium-container-height) / 2
+    );
+    --m3e-icon-button-shape-round: var(--md-sys-shape-corner-full);
+    --m3e-icon-button-shape-pressed-morph: var(--md-sys-shape-corner-full);
   }
 
   /* Light theme — Nord Snow Storm mapped to M3E --md-sys-color-* roles */
@@ -822,9 +851,9 @@
   --shadow-elevation-4: var(--md-sys-elevation-level4);
   --shadow-elevation-5: var(--md-sys-elevation-level5);
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-drawer: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
-  --ease-spring-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
-  --ease-spring-default: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --ease-out-expo: var(--md-sys-motion-easing-out-expo);
+  --ease-drawer: var(--md-sys-motion-easing-drawer);
+  --ease-emphasized: var(--md-sys-motion-easing-emphasized);
+  --ease-spring-fast: var(--spring-spatial-fast);
+  --ease-spring-default: var(--spring-spatial-default);
 }

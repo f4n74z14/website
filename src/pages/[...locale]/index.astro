@@ -4,7 +4,7 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import IconArrowNarrowUp from "@/assets/icons/IconArrowNarrowUp.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
-import Card from "@/components/Card.astro";
+import PostList from "@/components/PostList.astro";
 import LinkButton from "@/components/LinkButton.astro";
 import { getLocalePosts } from "@/utils/getSortedPosts";
 import { getAssetPath } from "@/utils/withBase";
@@ -29,11 +29,11 @@ const firstPostsAnchor =
     id="main-content"
     data-layout="index"
     data-backurl={homePath}
-    class="app-layout py-5 sm:py-7"
+    class="app-layout py-6 sm:py-8"
   >
     <section id="hero">
       <m3e-card variant="elevated" class="m3-card-hero">
-        <div class="p-6 sm:p-9">
+        <div class="p-6 sm:p-8">
           <h1 class="text-foreground text-headline-large sm:text-display-medium font-extrabold tracking-tight text-balance">
             {t.home.heroTitle}
           </h1>
@@ -45,11 +45,10 @@ const firstPostsAnchor =
 
           {sortedPosts.length > 0 && (
             <div class="mt-6 flex flex-wrap items-center gap-3">
-              <m3e-button
+              <LinkButton
                 variant="filled"
                 size="medium"
                 href={firstPostsAnchor}
-                class="group"
               >
                 <span>{t.home.readPosts}</span>
                 <IconArrowNarrowUp
@@ -57,7 +56,7 @@ const firstPostsAnchor =
                   aria-hidden="true"
                   class="size-4 rotate-180 transition-transform duration-(--duration-spatial-fast) ease-spring-fast group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
                 />
-              </m3e-button>
+              </LinkButton>
               <LinkButton
                 variant="tonal"
                 size="medium"
@@ -86,11 +85,7 @@ const firstPostsAnchor =
         <h2 class="text-foreground text-headline-small sm:text-headline-medium mb-4 font-bold tracking-tight">
           {t.home.featured}
         </h2>
-        <ul class="space-y-3.5">
-          {featuredPosts.map((data, index) => (
-            <Card variant="h3" {index} {...data} />
-          ))}
-        </ul>
+        <PostList posts={featuredPosts} variant="h3" />
       </section>
     )}
 
@@ -99,15 +94,15 @@ const firstPostsAnchor =
         <h2 class="text-foreground text-headline-small sm:text-headline-medium mb-4 font-bold tracking-tight">
           {t.home.recentPosts}
         </h2>
-        <ul class="space-y-3.5">
-          {recentPosts.slice(0, postsConfig.perIndex).map((data, index) => (
-            <Card variant="h3" index={featuredPosts.length + index} {...data} />
-          ))}
-        </ul>
+        <PostList
+          posts={recentPosts.slice(0, postsConfig.perIndex)}
+          variant="h3"
+          startIndex={featuredPosts.length}
+        />
       </section>
     )}
 
-    <div class="mt-9 mb-4 text-center">
+    <div class="mt-8 mb-4 text-center">
       <LinkButton
         variant="tonal"
         size="medium"

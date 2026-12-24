@@ -1,5 +1,5 @@
 import { prefersReducedMotion, readDatasetJson } from "@/utils/client";
-import { bindSwipeToDismiss } from "@/scripts/motion";
+import { bindSwipeToDismiss, readLiveVisualState } from "@/scripts/motion";
 import {
   animatePopoverEnter,
   animatePopoverExit,
@@ -45,16 +45,6 @@ function centerActiveTocItem(list: HTMLElement | null, smooth: boolean): void {
   });
 }
 
-function readPopoverOffsetY(popover: HTMLElement): number {
-  const inlineTransform = popover.style.transform;
-  if (!inlineTransform) return 0;
-  try {
-    return new DOMMatrixReadOnly(inlineTransform).m42;
-  } catch {
-    return 0;
-  }
-}
-
 let cleanupPost: (() => void) | undefined;
 
 function initPostPage(): void {
@@ -68,8 +58,7 @@ function initPostPage(): void {
   const cleanupLightbox = initLightbox(article, strings);
 
   const root = document.documentElement;
-  const progressBar = document.getElementById("myBar") as
-    (HTMLElement & { value?: number }) | null;
+  const progressBar = document.getElementById("myBar");
   const fab = document.getElementById("post-fab");
   const fabButton = fab?.querySelector<HTMLElement>("m3e-fab, button") ?? null;
   const fabProgress = fab?.querySelector<HTMLElement & { value?: number }>(
@@ -132,15 +121,9 @@ function initPostPage(): void {
       fabButton?.focus();
     }
 
+    // Sample live composited state before cancelling any active spring or swipe offset.
     const activeState = getPopoverMotionState(popover);
-    const swipeOffsetY = activeState ? 0 : readPopoverOffsetY(popover);
-    const startState = activeState ?? {
-      x: 0,
-      y: swipeOffsetY,
-      sx: 1,
-      sy: 1,
-      o: 1,
-    };
+    const startState = activeState ?? readLiveVisualState(popover);
 
     animatePopoverExit(
       popover,
@@ -165,7 +148,7 @@ function initPostPage(): void {
   const openPopover = () => {
     if (!popover?.showPopover || !opensToc) return;
     const wasExiting = isPopoverExiting(popover);
-    const resumeState = wasExiting ? getPopoverMotionState(popover) : null;
+    const resumeState = wasExiting ? readLiveVisualState(popover) : null;
 
     if (wasExiting) {
       cancelPopoverMotion(popover, { preserveStyles: true });
@@ -179,16 +162,21 @@ function initPostPage(): void {
       }
       try {
         popover.showPopover();
+        centerActiveTocItem(
+          popover.querySelector<HTMLElement>("nav > ol") ?? null,
+          false
+        );
       } finally {
         delete popover.dataset.popoverAnim;
       }
+    } else {
+      centerActiveTocItem(
+        popover.querySelector<HTMLElement>("nav > ol") ?? null,
+        false
+      );
     }
 
     fabButton?.setAttribute("aria-expanded", "true");
-    centerActiveTocItem(
-      popover.querySelector<HTMLElement>("nav > ol") ?? null,
-      false
-    );
 
     animatePopoverEnter(
       popover,
@@ -269,7 +257,11 @@ function initPostPage(): void {
       scrollTotal > 0 ? Math.min(1, Math.max(0, scrollTop / scrollTotal)) : 0;
     const nextId = resolveActiveHeadingId(scrollTop, scrollHeight);
 
-    if (progressBar) progressBar.value = ratio;
+    if (progressBar) {
+      progressBar.style.setProperty("--progress", ratio.toFixed(4));
+      progressBar.toggleAttribute("data-active", ratio > 0.004);
+      progressBar.toggleAttribute("data-complete", ratio >= 0.992);
+    }
     syncFabState(ratio);
     syncActiveTocLinks(nextId);
   }

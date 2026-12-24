@@ -2,7 +2,6 @@ import type { UIStrings } from "./types";
 import { tplStr } from "./format";
 import { DEFAULT_LOCALE, resolveLocale, type Locale } from "./locales";
 
-export { tplStr };
 export {
   DEFAULT_LOCALE,
   LOCALES,

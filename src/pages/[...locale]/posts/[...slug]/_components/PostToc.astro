@@ -43,14 +43,14 @@ const { t } = getI18n(Astro.currentLocale);
   :is(.toc-side, .toc-popover) nav a {
     display: block;
     padding: 0.4375rem 0.75rem;
-    border-radius: 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
     line-height: 1.48;
     color: var(--muted-foreground);
     overflow-wrap: break-word;
     text-wrap: pretty;
     transition:
-      background-color 160ms var(--ease-out-expo),
-      color 160ms var(--ease-out-expo),
+      background-color var(--duration-toc-hover) var(--ease-out-expo),
+      color var(--duration-toc-hover) var(--ease-out-expo),
       border-radius var(--duration-shape) var(--ease-emphasized);
   }
   :is(.toc-side, .toc-popover) nav a > span {
@@ -65,7 +65,7 @@ const { t } = getI18n(Astro.currentLocale);
   }
   @media (hover: hover) {
     [data-toc-nav] a:hover {
-      background-color: var(--md-sys-color-surface-container);
+      background-color: var(--md-sys-color-surface-container-high);
       color: var(--md-sys-color-on-surface);
     }
   }
@@ -73,12 +73,12 @@ const { t } = getI18n(Astro.currentLocale);
   [data-toc-nav] a:active {
     background-color: var(--md-sys-color-surface-container-high);
     color: var(--md-sys-color-on-surface);
-    border-radius: 16px;
+    border-radius: var(--md-sys-shape-corner-large);
   }
   [data-toc-nav] a[aria-current="true"] {
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
-    border-radius: 18px;
+    border-radius: var(--md-sys-shape-corner-large);
     font-weight: 600;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -96,7 +96,7 @@ const { t } = getI18n(Astro.currentLocale);
     [data-toc-nav] a[aria-current="true"],
     [data-toc-nav] a[data-pressed="true"],
     [data-toc-nav] a:active {
-      border-radius: 12px;
+      border-radius: var(--md-sys-shape-corner-medium);
     }
     .toc-back-to-top:hover svg {
       transform: none;
@@ -137,7 +137,7 @@ const { t } = getI18n(Astro.currentLocale);
     inset-inline-start: 0;
     z-index: 1;
     padding: 0.25rem 0.625rem;
-    border-radius: 9999px;
+    border-radius: var(--md-sys-shape-corner-full);
     background: var(--primary-container);
     color: var(--on-primary-container);
     font-size: 0.8125rem;
@@ -153,8 +153,8 @@ const { t } = getI18n(Astro.currentLocale);
     position: sticky;
     top: 2rem;
     max-height: calc(100dvh - 4rem);
-    padding: 1rem 0.875rem;
-    border-radius: var(--md-sys-shape-corner-extra-large, 1.5rem);
+    padding: 1rem 0.75rem;
+    border-radius: var(--md-sys-shape-corner-large);
     background-color: var(--md-sys-color-surface-container-low);
     box-shadow: var(--md-sys-elevation-level1);
     font-size: 0.875rem;
@@ -193,38 +193,11 @@ const { t } = getI18n(Astro.currentLocale);
     }
   }
 
-  @keyframes toc-side-transform {
-    from {
-      transform: translate3d(12px, 0, 0) scale(0.96);
-    }
-    to {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-  }
-
-  @keyframes toc-side-transform-rtl {
-    from {
-      transform: translate3d(-12px, 0, 0) scale(0.96);
-    }
-    to {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-  }
-
-  @keyframes toc-side-opacity {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
   .toc-back-to-top {
     display: flex;
     width: 100%;
     --m3e-button-small-container-height: 2.25rem;
-    --m3e-button-small-shape-square: 0.75rem;
+    --m3e-button-small-shape-square: var(--md-sys-shape-corner-medium);
     --m3e-button-small-label-text-font-size: 0.8125rem;
     --m3e-button-small-label-text-font-weight: 600;
     --m3e-button-small-icon-size: 1rem;

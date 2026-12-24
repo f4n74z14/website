@@ -1,101 +1,117 @@
 import { prefersReducedMotion } from "@/utils/client";
 import {
   SPRING_PRESETS,
+  bakeCloseTrajectory,
+  bakeSpringTrajectory,
   computeFlipDelta,
-  isSpringSettled,
+  formatGpuTransform,
+  parseMatrixTransform,
+  parseScaleValue,
   rubberBand,
   shouldDismissGesture,
-  stepSpring,
+  type BakedTrajectory,
+  type GpuVisualState,
   type RectLike,
   type SpringConfig,
   type SpringState,
 } from "@/utils/motion";
 
-export type SpringDriver<K extends string> = {
-  setTarget: (targets: Record<K, number>) => void;
-  snap: (values: Record<K, number>) => void;
-  stop: () => void;
-};
+export type { GpuVisualState };
 
-export function createSpringDriver<K extends string>(
-  initial: Record<K, number>,
-  onUpdate: (values: Record<K, number>) => void,
-  config: SpringConfig = SPRING_PRESETS.spatialFast,
-  onSettled?: () => void
-): SpringDriver<K> {
-  const keys = Object.keys(initial) as K[];
-  const states = {} as Record<K, SpringState>;
-  const targets = {} as Record<K, number>;
-  const snapshot = {} as Record<K, number>;
-  let rafId = 0;
-  let lastTime = 0;
+export function readLiveVisualState(el: HTMLElement): GpuVisualState {
+  const cs = getComputedStyle(el);
+  const matrix = parseMatrixTransform(cs.transform);
+  const parsedOpacity = Number.parseFloat(cs.opacity);
+  const opacity = Number.isFinite(parsedOpacity)
+    ? Math.max(0, Math.min(1, parsedOpacity))
+    : 1;
+  return {
+    x: matrix.x,
+    y: matrix.y,
+    sx: matrix.sx,
+    sy: matrix.sy,
+    o: opacity,
+  };
+}
 
-  for (const key of keys) {
-    states[key] = { position: initial[key], velocity: 0 };
-    targets[key] = initial[key];
-    snapshot[key] = initial[key];
+export function buildTransformKeyframes(
+  trajectory: BakedTrajectory<keyof GpuVisualState>,
+  includeOpacity = true
+): Keyframe[] {
+  return trajectory.samples.map((s, idx) => {
+    const frame: Keyframe = {
+      transform: formatGpuTransform(s.x, s.y, s.sx, s.sy),
+      offset: trajectory.offsets[idx],
+    };
+    if (includeOpacity) {
+      frame.opacity = Math.max(0, Math.min(1, s.o)).toFixed(3);
+    }
+    return frame;
+  });
+}
+
+function runWaapi(
+  el: HTMLElement,
+  keyframes: Keyframe[],
+  durationMs: number,
+  options?: {
+    fill?: FillMode;
+    onFinished?: () => void;
+    onCancel?: () => void;
   }
+): Animation | null {
+  if (durationMs <= 0 || keyframes.length < 2 || typeof el.animate !== "function") {
+    options?.onFinished?.();
+    return null;
+  }
+  const anim = el.animate(keyframes, {
+    duration: durationMs,
+    easing: "linear",
+    fill: options?.fill ?? "forwards",
+  });
+  if (options?.onFinished) {
+    anim.finished.then(options.onFinished, () => {
+      options?.onCancel?.();
+    });
+  }
+  return anim;
+}
 
-  const stop = () => {
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-    lastTime = 0;
-  };
+export function playGpuSpring(
+  el: HTMLElement,
+  initial: Record<keyof GpuVisualState, SpringState | number>,
+  target: GpuVisualState,
+  config: SpringConfig = SPRING_PRESETS.spatialFast,
+  options?: {
+    includeOpacity?: boolean;
+    fill?: FillMode;
+    onFinished?: () => void;
+  }
+): Animation | null {
+  const trajectory = bakeSpringTrajectory(initial, target, config);
+  const keyframes = buildTransformKeyframes(
+    trajectory,
+    options?.includeOpacity ?? true
+  );
+  return runWaapi(el, keyframes, trajectory.durationMs, {
+    fill: options?.fill ?? "forwards",
+    onFinished: options?.onFinished,
+  });
+}
 
-  const snap = (values: Record<K, number>) => {
-    stop();
-    for (const key of keys) {
-      states[key] = { position: values[key], velocity: 0 };
-      targets[key] = values[key];
-      snapshot[key] = values[key];
-    }
-    onUpdate(snapshot);
-    onSettled?.();
-  };
-
-  const tick = (now: number) => {
-    const dt = lastTime > 0 ? (now - lastTime) / 1000 : 1 / 60;
-    lastTime = now;
-    let settled = true;
-
-    for (const key of keys) {
-      const next = stepSpring(states[key], targets[key], config, dt);
-      if (isSpringSettled(next, targets[key])) {
-        states[key] = { position: targets[key], velocity: 0 };
-      } else {
-        states[key] = next;
-        settled = false;
-      }
-      snapshot[key] = states[key].position;
-    }
-
-    onUpdate(snapshot);
-    if (settled) {
-      rafId = 0;
-      lastTime = 0;
-      onSettled?.();
-      return;
-    }
-    rafId = requestAnimationFrame(tick);
-  };
-
-  const setTarget = (nextTargets: Record<K, number>) => {
-    if (prefersReducedMotion()) {
-      snap(nextTargets);
-      return;
-    }
-    for (const key of keys) {
-      targets[key] = nextTargets[key];
-    }
-    if (!rafId) {
-      lastTime = 0;
-      rafId = requestAnimationFrame(tick);
-    }
-  };
-
-  return { setTarget, snap, stop };
+export function playGpuClose(
+  el: HTMLElement,
+  start: GpuVisualState,
+  target: { x?: number; y: number; sx: number; sy: number; o?: number },
+  durationMs: number,
+  options?: { onFinished?: () => void }
+): Animation | null {
+  const trajectory = bakeCloseTrajectory(start, target, durationMs);
+  const keyframes = buildTransformKeyframes(trajectory, true);
+  return runWaapi(el, keyframes, trajectory.durationMs, {
+    fill: "forwards",
+    onFinished: options?.onFinished,
+  });
 }
 
 export function playFlipEntrance(
@@ -115,23 +131,31 @@ export function playFlipEntrance(
   const startSy = Math.max(0.86, Math.min(1, delta.sy * 0.5 + 0.5));
 
   el.style.willChange = "transform";
-  const driver = createSpringDriver(
-    { x: startX, y: startY, sx: startSx, sy: startSy },
-    v => {
-      el.style.transform = `translate3d(${v.x.toFixed(2)}px, ${v.y.toFixed(2)}px, 0) scale(${v.sx.toFixed(4)}, ${v.sy.toFixed(4)})`;
-    },
-    config,
-    () => {
-      el.style.transform = "";
-      el.style.willChange = "";
-    }
-  );
-  driver.setTarget({ x: 0, y: 0, sx: 1, sy: 1 });
-  return () => {
-    driver.stop();
-    el.style.transform = "";
+  let cancelled = false;
+  let anim: Animation | null = null;
+
+  const stop = () => {
+    if (cancelled) return;
+    cancelled = true;
+    anim?.cancel();
+    anim = null;
     el.style.willChange = "";
   };
+
+  anim = playGpuSpring(
+    el,
+    { x: startX, y: startY, sx: startSx, sy: startSy, o: 1 },
+    { x: 0, y: 0, sx: 1, sy: 1, o: 1 },
+    config,
+    {
+      includeOpacity: false,
+      onFinished: () => {
+        if (!cancelled) stop();
+      },
+    }
+  );
+
+  return stop;
 }
 
 export function bindSwipeToDismiss(
@@ -157,30 +181,66 @@ export function bindSwipeToDismiss(
   let pointerId: number | null = null;
   let startY = 0;
   let startX = 0;
+  let baseOffsetY = 0;
   let lastY = 0;
   let lastTime = 0;
   let velocity = 0;
   let dragging = false;
   let currentOffset = 0;
+  let pendingVisualY = 0;
+  let dragRaf = 0;
+  let snapAnim: Animation | null = null;
+  let snapToken = 0;
 
-  const snapDriver = createSpringDriver(
-    { y: 0 },
-    v => {
-      currentOffset = v.y;
-      surface.style.transform = `translate3d(0, ${v.y.toFixed(2)}px, 0)`;
-    },
-    SPRING_PRESETS.sheet,
-    () => {
-      if (Math.abs(currentOffset) < 0.2) {
-        surface.style.transform = "";
-        surface.style.willChange = "";
-      }
+  const cancelSnap = () => {
+    snapToken += 1;
+    snapAnim?.cancel();
+    snapAnim = null;
+  };
+
+  const cancelDragRaf = () => {
+    if (dragRaf) {
+      cancelAnimationFrame(dragRaf);
+      dragRaf = 0;
     }
-  );
+  };
+
+  const flushDragFrame = () => {
+    dragRaf = 0;
+    currentOffset = pendingVisualY;
+    surface.style.transform = `translate3d(0, ${pendingVisualY.toFixed(2)}px, 0)`;
+  };
 
   const resetPointer = () => {
     pointerId = null;
     dragging = false;
+    baseOffsetY = 0;
+  };
+
+  const runSnapBack = (fromY: number, fromVelocity: number) => {
+    cancelSnap();
+    const token = snapToken;
+    const trajectory = bakeSpringTrajectory(
+      { y: { position: fromY, velocity: fromVelocity } },
+      { y: 0 },
+      SPRING_PRESETS.sheet
+    );
+    const keyframes: Keyframe[] = trajectory.samples.map((s, idx) => ({
+      transform: `translate3d(0, ${s.y.toFixed(2)}px, 0)`,
+      offset: trajectory.offsets[idx],
+    }));
+    surface.style.transform = "";
+    surface.style.willChange = "transform";
+    snapAnim = runWaapi(surface, keyframes, trajectory.durationMs, {
+      fill: "forwards",
+      onFinished: () => {
+        if (snapToken !== token) return;
+        snapAnim = null;
+        currentOffset = 0;
+        surface.style.transform = "";
+        surface.style.willChange = "";
+      },
+    });
   };
 
   const onPointerDown = (e: PointerEvent) => {
@@ -191,7 +251,15 @@ export function bindSwipeToDismiss(
     ) {
       return;
     }
-    snapDriver.stop();
+    const liveY = snapAnim
+      ? parseMatrixTransform(getComputedStyle(surface).transform).y
+      : currentOffset;
+    if (snapAnim) {
+      cancelSnap();
+      surface.style.transform = `translate3d(0, ${liveY.toFixed(2)}px, 0)`;
+    }
+    baseOffsetY = liveY;
+    currentOffset = liveY;
     pointerId = e.pointerId;
     startY = e.clientY;
     startX = e.clientX;
@@ -203,11 +271,13 @@ export function bindSwipeToDismiss(
 
   const onPointerMove = (e: PointerEvent) => {
     if (e.pointerId !== pointerId) return;
-    const rawDy = e.clientY - startY;
+    const rawDy = e.clientY - startY + baseOffsetY;
     const rawDx = e.clientX - startX;
 
     if (!dragging) {
-      if (Math.abs(rawDy) < 8 || Math.abs(rawDx) > Math.abs(rawDy)) return;
+      if (Math.abs(e.clientY - startY) < 8 || Math.abs(rawDx) > Math.abs(e.clientY - startY)) {
+        return;
+      }
       dragging = true;
       surface.style.willChange = "transform";
       try {
@@ -223,19 +293,22 @@ export function bindSwipeToDismiss(
     lastY = e.clientY;
     lastTime = now;
 
-    const visualY =
+    pendingVisualY =
       rawDy < 0
         ? rubberBand(rawDy, Math.max(80, surface.offsetHeight), 0.32)
         : rawDy;
-    currentOffset = visualY;
-    surface.style.transform = `translate3d(0, ${visualY.toFixed(2)}px, 0)`;
+    currentOffset = pendingVisualY;
+    if (!dragRaf) {
+      dragRaf = requestAnimationFrame(flushDragFrame);
+    }
   };
 
   const finishDrag = (e: PointerEvent, cancelled: boolean) => {
     if (e.pointerId !== pointerId) return;
     const wasDragging = dragging;
-    const finalOffset = currentOffset;
+    const finalOffset = pendingVisualY || currentOffset;
     const finalVelocity = velocity;
+    cancelDragRaf();
     resetPointer();
     if (!wasDragging) return;
 
@@ -257,14 +330,17 @@ export function bindSwipeToDismiss(
       if (!preserveTransformOnDismiss) {
         surface.style.transform = "";
         surface.style.willChange = "";
+      } else {
+        surface.style.transform = `translate3d(0, ${finalOffset.toFixed(2)}px, 0)`;
       }
       currentOffset = 0;
+      pendingVisualY = 0;
       onDismiss();
       return;
     }
 
-    snapDriver.snap({ y: finalOffset });
-    snapDriver.setTarget({ y: 0 });
+    pendingVisualY = 0;
+    runSnapBack(finalOffset, finalVelocity);
   };
 
   const onPointerUp = (e: PointerEvent) => finishDrag(e, false);
@@ -276,7 +352,8 @@ export function bindSwipeToDismiss(
   surface.addEventListener("pointercancel", onPointerCancel);
 
   return () => {
-    snapDriver.stop();
+    cancelDragRaf();
+    cancelSnap();
     surface.removeEventListener("pointerdown", onPointerDown);
     surface.removeEventListener("pointermove", onPointerMove);
     surface.removeEventListener("pointerup", onPointerUp);
@@ -286,10 +363,17 @@ export function bindSwipeToDismiss(
   };
 }
 
-// ---- Desktop Header FLIP Active Nav Indicator ----
+// ---- Desktop Header FLIP Active Nav Indicator (GPU WAAPI) ----
 const desktopNavMedia = window.matchMedia("(min-width: 768px)");
 let prevNavRect: { x: number; y: number; w: number; h: number } | null = null;
-let navDriver: SpringDriver<"x" | "y" | "w" | "h" | "o"> | null = null;
+let navAnim: Animation | null = null;
+let navToken = 0;
+
+function stopNavAnim(): void {
+  navToken += 1;
+  navAnim?.cancel();
+  navAnim = null;
+}
 
 function measureNavItem(
   menu: HTMLElement,
@@ -309,7 +393,6 @@ function getActiveDesktopNavItem(menu: HTMLElement): HTMLElement | null {
   const candidates = menu.querySelectorAll<HTMLElement>(
     'm3e-button.nav-pill-btn[aria-current="page"]'
   );
-  if (candidates.length === 0) return null;
   for (const el of candidates) {
     const rect = el.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) return el;
@@ -322,16 +405,21 @@ function syncHeaderFlipNav(): void {
   if (!menu) return;
 
   if (!desktopNavMedia.matches) {
+    stopNavAnim();
     delete menu.dataset.flipActive;
     menu.querySelector(".nav-flip-indicator")?.remove();
-    navDriver?.stop();
-    navDriver = null;
     return;
   }
 
+  // Batch all DOM reads before any style or attribute writes.
   const active = getActiveDesktopNavItem(menu);
   let pill = menu.querySelector<HTMLElement>(".nav-flip-indicator");
-  if (!active) {
+  const nextRect = active ? measureNavItem(menu, active) : null;
+  const liveFromRect =
+    navAnim && pill ? measureNavItem(menu, pill) : prevNavRect;
+
+  if (!active || !nextRect || nextRect.w === 0 || nextRect.h === 0) {
+    stopNavAnim();
     delete menu.dataset.flipActive;
     if (pill) pill.style.opacity = "0";
     prevNavRect = null;
@@ -345,103 +433,165 @@ function syncHeaderFlipNav(): void {
     menu.prepend(pill);
   }
 
-  const nextRect = measureNavItem(menu, active);
-  if (nextRect.w === 0 || nextRect.h === 0) return;
-
-  menu.dataset.flipActive = "true";
   const indicator = pill;
+  stopNavAnim();
+  menu.dataset.flipActive = "true";
+  indicator.style.transformOrigin = "top left";
+  indicator.style.width = `${nextRect.w.toFixed(2)}px`;
+  indicator.style.height = `${nextRect.h.toFixed(2)}px`;
+  indicator.style.transform = `translate3d(${nextRect.x.toFixed(2)}px, ${nextRect.y.toFixed(2)}px, 0)`;
+  indicator.style.opacity = "1";
 
-  const apply = (v: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    o: number;
-  }) => {
-    indicator.style.transform = `translate3d(${v.x.toFixed(2)}px, ${v.y.toFixed(2)}px, 0)`;
-    indicator.style.width = `${Math.max(0, v.w).toFixed(2)}px`;
-    indicator.style.height = `${Math.max(0, v.h).toFixed(2)}px`;
-    indicator.style.opacity = `${Math.max(0, Math.min(1, v.o)).toFixed(3)}`;
-  };
+  const needsFlip =
+    liveFromRect &&
+    !prefersReducedMotion() &&
+    (Math.abs(liveFromRect.x - nextRect.x) > 0.5 ||
+      Math.abs(liveFromRect.y - nextRect.y) > 0.5 ||
+      Math.abs(liveFromRect.w - nextRect.w) > 0.5 ||
+      Math.abs(liveFromRect.h - nextRect.h) > 0.5);
 
-  navDriver?.stop();
-  if (prevNavRect && !prefersReducedMotion()) {
-    navDriver = createSpringDriver(
-      {
-        x: prevNavRect.x,
-        y: prevNavRect.y,
-        w: prevNavRect.w,
-        h: prevNavRect.h,
-        o: 1,
+  if (needsFlip && liveFromRect) {
+    const token = navToken;
+    const dx = liveFromRect.x - nextRect.x;
+    const dy = liveFromRect.y - nextRect.y;
+    const sx = liveFromRect.w / nextRect.w;
+    const sy = liveFromRect.h / nextRect.h;
+
+    const trajectory = bakeSpringTrajectory(
+      { x: dx, y: dy, sx, sy },
+      { x: 0, y: 0, sx: 1, sy: 1 },
+      SPRING_PRESETS.spatialFast
+    );
+    const keyframes: Keyframe[] = trajectory.samples.map((s, idx) => ({
+      transform: formatGpuTransform(
+        nextRect.x + s.x,
+        nextRect.y + s.y,
+        s.sx,
+        s.sy
+      ),
+      offset: trajectory.offsets[idx],
+    }));
+
+    indicator.style.willChange = "transform";
+    navAnim = runWaapi(indicator, keyframes, trajectory.durationMs, {
+      fill: "forwards",
+      onFinished: () => {
+        if (navToken !== token) return;
+        navAnim?.cancel();
+        navAnim = null;
+        indicator.style.willChange = "";
       },
-      apply,
-      SPRING_PRESETS.spatialFast
-    );
-    navDriver.setTarget({ ...nextRect, o: 1 });
+    });
   } else {
-    navDriver = createSpringDriver(
-      { ...nextRect, o: 1 },
-      apply,
-      SPRING_PRESETS.spatialFast
-    );
-    navDriver.snap({ ...nextRect, o: 1 });
+    indicator.style.willChange = "";
   }
+
   prevNavRect = nextRect;
 }
 
-// ---- Tactile rAF Spring Press for Buttons, Cards & Interactive Surfaces ----
+// ---- Tactile GPU WAAPI Spring Press-and-Hold for Interactive Surfaces ----
 const PRESS_SELECTOR = [
   "m3e-button",
   "m3e-icon-button",
+  "m3e-assist-chip",
   "m3e-card.music-button",
   "m3e-card.m3-card-host",
   "#post-fab",
+  "m3e-fab:not(.post-fab-btn)",
+  "a[data-site-brand]",
+  ".pagefind-ui__button",
   "details:not(.callout) > summary",
   '.callout[data-collapsible="true"] > .callout-title',
   ".m3-flow-step",
   ".m3-flow-cycle",
   ".m3-dialog-bubble",
   "a[data-footnote-ref]",
+  "a[data-footnote-backref]",
+  "a.heading-link",
   ".music-link",
   ".toc-side nav a",
   ".toc-popover nav a",
   "abbr.custom-tooltip",
 ].join(", ");
 
-const SUBTLE_PRESS_SELECTOR =
-  "m3e-card.m3-card-host, details:not(.callout) > summary, .callout[data-collapsible='true'] > .callout-title, .m3-flow-step, .m3-flow-cycle, .m3-dialog-bubble, .toc-side nav a, .toc-popover nav a";
+const SUBTLE_PRESS_SELECTOR = [
+  "m3e-card.m3-card-host",
+  "a[data-site-brand]",
+  "details:not(.callout) > summary",
+  '.callout[data-collapsible="true"] > .callout-title',
+  ".m3-flow-step",
+  ".m3-flow-cycle",
+  ".m3-dialog-bubble",
+  ".toc-side nav a",
+  ".toc-popover nav a",
+].join(", ");
 
-const activePressDrivers = new WeakMap<HTMLElement, SpringDriver<"s">>();
+const NESTED_INTERACTIVE_SELECTOR =
+  "a, button, m3e-button, m3e-icon-button, m3e-assist-chip, m3e-card.music-button, abbr.custom-tooltip";
+
+type PressEntry = {
+  anim: Animation | null;
+  token: number;
+};
+
+const activePressEntries = new WeakMap<HTMLElement, PressEntry>();
 
 function animatePress(el: HTMLElement, target: number): void {
-  if (prefersReducedMotion()) return;
-  let driver = activePressDrivers.get(el);
-  if (!driver) {
-    let current = 1;
-    driver = createSpringDriver(
-      { s: 1 },
-      v => {
-        current = v.s;
-        el.style.scale = `${v.s.toFixed(4)}`;
-      },
-      SPRING_PRESETS.press,
-      () => {
-        if (Math.abs(current - 1) < 0.002) {
-          el.style.scale = "";
-        }
-      }
-    );
-    activePressDrivers.set(el, driver);
+  const existing = activePressEntries.get(el);
+  if (prefersReducedMotion()) {
+    if (existing) {
+      existing.token += 1;
+      existing.anim?.cancel();
+      existing.anim = null;
+    }
+    el.style.scale = "";
+    el.style.willChange = "";
+    return;
   }
-  driver.setTarget({ s: target });
+
+  // Sample live composited scale before cancelling so rapid reversals never snap.
+  const startScale = existing?.anim
+    ? parseScaleValue(getComputedStyle(el).scale)
+    : parseScaleValue(el.style.scale);
+
+  const entry: PressEntry = existing ?? { anim: null, token: 0 };
+  entry.token += 1;
+  const token = entry.token;
+  entry.anim?.cancel();
+  entry.anim = null;
+  activePressEntries.set(el, entry);
+
+  const trajectory = bakeSpringTrajectory(
+    { s: startScale },
+    { s: target },
+    SPRING_PRESETS.press
+  );
+  const keyframes: Keyframe[] = trajectory.samples.map((s, idx) => ({
+    scale: s.s.toFixed(4),
+    offset: trajectory.offsets[idx],
+  }));
+
+  el.style.willChange = "scale";
+  el.style.scale = "";
+
+  const isRelease = Math.abs(target - 1) < 0.001;
+  entry.anim = runWaapi(el, keyframes, trajectory.durationMs, {
+    fill: "forwards",
+    onFinished: () => {
+      if (entry.token !== token) return;
+      if (isRelease) {
+        entry.anim?.cancel();
+        entry.anim = null;
+        el.style.scale = "";
+        el.style.willChange = "";
+      }
+    },
+  });
 }
 
 function getPressTarget(node: EventTarget | null): HTMLElement | null {
   if (!(node instanceof Element)) return null;
-  // Let nested links/controls receive their own press instead of squishing the outer container.
-  const nestedInteractive = node.closest(
-    "a, button, m3e-button, m3e-icon-button, m3e-card.music-button, abbr.custom-tooltip"
-  );
+  const nestedInteractive = node.closest(NESTED_INTERACTIVE_SELECTOR);
   const el =
     nestedInteractive && nestedInteractive.matches(PRESS_SELECTOR)
       ? (nestedInteractive as HTMLElement)
@@ -460,6 +610,15 @@ let pressedEl: HTMLElement | null = null;
 let pressStartX = 0;
 let pressStartY = 0;
 let pressPointerId: number | null = null;
+
+const releasePress = () => {
+  if (!pressedEl) return;
+  const el = pressedEl;
+  pressedEl = null;
+  pressPointerId = null;
+  delete el.dataset.pressed;
+  animatePress(el, 1);
+};
 
 document.addEventListener("pointerdown", e => {
   if (e.button !== 0 || !e.isPrimary) return;
@@ -488,21 +647,20 @@ document.addEventListener(
   { passive: true }
 );
 
-const releasePress = () => {
-  if (!pressedEl) return;
-  const el = pressedEl;
-  pressedEl = null;
-  pressPointerId = null;
-  delete el.dataset.pressed;
-  animatePress(el, 1);
-};
-
 document.addEventListener("pointerup", releasePress);
 document.addEventListener("pointercancel", releasePress);
-document.addEventListener("pointerleave", e => {
-  if (e.target === document.documentElement) releasePress();
-});
-window.addEventListener("scroll", releasePress, { passive: true });
+document.addEventListener(
+  "pointerleave",
+  e => {
+    if (!pressedEl) return;
+    if (e.target === pressedEl || e.target === document.documentElement) {
+      releasePress();
+    }
+  },
+  { capture: true, passive: true }
+);
+window.addEventListener("blur", releasePress);
+window.addEventListener("scroll", releasePress, { passive: true, capture: true });
 
 // ---- Progressive Scroll Reveals for Article Components ----
 const REVEAL_SELECTOR = [
@@ -528,16 +686,13 @@ function disconnectReveals(): void {
   revealObserver = null;
 }
 
-function classifyRevealTarget(
+function applyRevealState(
   el: HTMLElement,
+  top: number,
   foldY: number,
   isSwap: boolean
 ): boolean {
-  if (el.dataset.reveal === "in" || el.dataset.reveal === "settled") {
-    return false;
-  }
-  // Below-the-fold elements wait for scroll; on SPA swap, visible elements settle with the ViewTransition instead of flashing 1 -> 0 -> 1.
-  if (el.getBoundingClientRect().top > foldY) {
+  if (top > foldY) {
     el.dataset.reveal = "waiting";
     return true;
   }
@@ -570,8 +725,20 @@ function initScrollReveals(isSwap = false): void {
     return;
   }
 
+  // Batch all layout reads strictly before writing data-reveal attributes.
   const foldY = window.innerHeight * 0.96;
-  const pending = targets.filter(el => classifyRevealTarget(el, foldY, isSwap));
+  const measurements = targets
+    .filter(
+      el => el.dataset.reveal !== "in" && el.dataset.reveal !== "settled"
+    )
+    .map(el => ({ el, top: el.getBoundingClientRect().top }));
+
+  const pending: HTMLElement[] = [];
+  for (const { el, top } of measurements) {
+    if (applyRevealState(el, top, foldY, isSwap)) {
+      pending.push(el);
+    }
+  }
 
   if (pending.length === 0) return;
 
@@ -594,10 +761,16 @@ function initScrollReveals(isSwap = false): void {
 
 document.addEventListener("astro:before-swap", () => {
   const menu = document.getElementById("menu-items");
+  const pill = menu?.querySelector<HTMLElement>(".nav-flip-indicator") ?? null;
   const active =
     menu && desktopNavMedia.matches ? getActiveDesktopNavItem(menu) : null;
-  prevNavRect = menu && active ? measureNavItem(menu, active) : null;
-  navDriver?.stop();
+  prevNavRect =
+    menu && navAnim && pill
+      ? measureNavItem(menu, pill)
+      : menu && active
+        ? measureNavItem(menu, active)
+        : null;
+  stopNavAnim();
   disconnectReveals();
   releasePress();
 });

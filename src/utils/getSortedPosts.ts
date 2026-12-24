@@ -11,7 +11,7 @@ import { postFilter } from "./postFilter";
 const getSortTimestamp = (post: CollectionEntry<"posts">) =>
   Math.floor((post.data.modDatetime ?? post.data.pubDatetime).getTime() / 1000);
 
-export function getSortedPosts(posts: CollectionEntry<"posts">[]) {
+function getSortedPosts(posts: CollectionEntry<"posts">[]) {
   return posts
     .filter(postFilter)
     .map(post => ({ post, timestamp: getSortTimestamp(post) }))

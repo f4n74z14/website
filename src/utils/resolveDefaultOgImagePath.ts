@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import type { ResolvedAstroPaperConfig } from "@/types/config";
+import type { ResolvedAppConfig } from "@/types/config";
 import { DEFAULT_LOCALE, resolveLocale } from "@/i18n/locales";
 import { getAssetPath } from "./withBase";
 
@@ -25,7 +25,7 @@ function existsInPublic(filename: string): boolean {
  * - When disabled, requires `public/{site.ogImage}` to exist.
  */
 export function resolveDefaultOgImagePath(
-  config: ResolvedAstroPaperConfig,
+  config: ResolvedAppConfig,
   locale?: string
 ): string {
   const filename = config.site.ogImage;
@@ -49,7 +49,7 @@ export function resolveDefaultOgImagePath(
 
   if (!existsInPublic(filename)) {
     throw new Error(
-      `AstroPaper: missing public/${filename}. Add that file, or set site.ogImage to an existing file under public/, or enable features.dynamicOgImage to fall back to /og.png.`
+      `[config] Missing public/${filename}. Add that file, or set site.ogImage to an existing file under public/, or enable features.dynamicOgImage to fall back to /og.png.`
     );
   }
 

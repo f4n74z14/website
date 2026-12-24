@@ -14,8 +14,8 @@ export type LightboxTransform = {
 export const LIGHTBOX_MIN_SCALE = 1;
 export const LIGHTBOX_MAX_SCALE = 4;
 export const LIGHTBOX_DOUBLE_TAP_SCALE = 2.5;
-export const LIGHTBOX_SWIPE_DISMISS_PX = 90;
-export const LIGHTBOX_SWIPE_VELOCITY_THRESHOLD = 0.45;
+const LIGHTBOX_SWIPE_DISMISS_PX = 90;
+const LIGHTBOX_SWIPE_VELOCITY_THRESHOLD = 0.45;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));

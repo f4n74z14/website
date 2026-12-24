@@ -17,50 +17,54 @@ type Props = {
 
 const { prevPost, nextPost } = Astro.props;
 const { locale, t } = getI18n(Astro.currentLocale);
+
+const items = [
+  prevPost
+    ? { post: prevPost, label: t.post.previousPost, direction: "prev" as const }
+    : null,
+  nextPost
+    ? { post: nextPost, label: t.post.nextPost, direction: "next" as const }
+    : null,
+].filter((item): item is NonNullable<typeof item> => item !== null);
 ---
 
 <div data-pagefind-ignore class="my-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-  {prevPost && (
-    <m3e-card
-      variant="filled"
-      actionable
-      href={getPostUrl(prevPost.id, prevPost.filePath, locale)}
-      data-transition-back
-      class="m3-card-host group"
-    >
-      <div class="flex size-full flex-col items-start p-5 sm:p-6">
-        <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-200">
-          <IconArrowLeft
-            aria-hidden="true"
-            class="size-4 flex-none transition-transform duration-200 ease-out-expo group-hover:-translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:rotate-180"
-          />
-          <span>{t.post.previousPost}</span>
-        </span>
-        <div class="text-foreground group-hover:text-accent mt-2 text-base font-bold tracking-tight transition-colors duration-200">
-          {prevPost.title}
+  {items.map(({ post, label, direction }) => {
+    const isPrev = direction === "prev";
+    return (
+      <m3e-card
+        variant="filled"
+        actionable
+        href={getPostUrl(post.id, post.filePath, locale)}
+        data-transition-back={isPrev ? "" : undefined}
+        class:list={["m3-card-host group", !isPrev && "sm:col-start-2"]}
+      >
+        <div
+          class:list={[
+            "flex size-full flex-col p-5 sm:p-6",
+            isPrev ? "items-start" : "items-end text-end",
+          ]}
+        >
+          <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-(--duration-effects-fast)">
+            {isPrev && (
+              <IconArrowLeft
+                aria-hidden="true"
+                class="size-4 flex-none transition-transform duration-(--duration-effects-fast) ease-out-expo group-hover:-translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:rotate-180"
+              />
+            )}
+            <span>{label}</span>
+            {!isPrev && (
+              <IconArrowRight
+                aria-hidden="true"
+                class="size-4 flex-none transition-transform duration-(--duration-effects-fast) ease-out-expo group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:rotate-180"
+              />
+            )}
+          </span>
+          <div class="text-foreground group-hover:text-accent mt-2 text-base font-bold tracking-tight transition-colors duration-(--duration-effects-fast)">
+            {post.title}
+          </div>
         </div>
-      </div>
-    </m3e-card>
-  )}
-  {nextPost && (
-    <m3e-card
-      variant="filled"
-      actionable
-      href={getPostUrl(nextPost.id, nextPost.filePath, locale)}
-      class="m3-card-host group sm:col-start-2"
-    >
-      <div class="flex size-full flex-col items-end p-5 text-end sm:p-6">
-        <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-200">
-          <span>{t.post.nextPost}</span>
-          <IconArrowRight
-            aria-hidden="true"
-            class="size-4 flex-none transition-transform duration-200 ease-out-expo group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 rtl:rotate-180"
-          />
-        </span>
-        <div class="text-foreground group-hover:text-accent mt-2 text-base font-bold tracking-tight transition-colors duration-200">
-          {nextPost.title}
-        </div>
-      </div>
-    </m3e-card>
-  )}
+      </m3e-card>
+    );
+  })}
 </div>

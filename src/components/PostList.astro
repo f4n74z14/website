@@ -1,0 +1,24 @@
+---
+import type { CollectionEntry } from "astro:content";
+import Card from "@/components/Card.astro";
+
+type Props = {
+  posts: CollectionEntry<"posts">[];
+  variant?: "h2" | "h3";
+  startIndex?: number;
+  class?: string;
+};
+
+const {
+  posts,
+  variant = "h2",
+  startIndex = 0,
+  class: className = "space-y-4",
+} = Astro.props;
+---
+
+<ul class={className}>
+  {posts.map((data, idx) => (
+    <Card {variant} index={startIndex + idx} {...data} />
+  ))}
+</ul>

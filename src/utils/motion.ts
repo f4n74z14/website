@@ -57,6 +57,13 @@ export function stepSpring(
   return { position, velocity };
 }
 
+export function getSpringTolerance(key: string): { pos: number; vel: number } {
+  if (key === "s" || key === "sx" || key === "sy" || key === "o") {
+    return { pos: 0.001, vel: 0.005 };
+  }
+  return { pos: 0.05, vel: 0.05 };
+}
+
 export function isSpringSettled(
   state: SpringState,
   target: number,
@@ -116,4 +123,208 @@ export function parseCssDurationMs(
   const value = Number.parseFloat(match[1]);
   if (!Number.isFinite(value) || value < 0) return fallbackMs;
   return match[2]?.toLowerCase() === "s" ? value * 1000 : value;
+}
+
+function sampleCloseEasing(rawProgress: number): {
+  progress: number;
+  spatialEase: number;
+  opacityFactor: number;
+} {
+  const progress = Math.min(1, Math.max(0, rawProgress));
+  return {
+    progress,
+    spatialEase: 1 - Math.pow(1 - progress, 2.2),
+    opacityFactor: Math.pow(1 - progress, 1.65),
+  };
+}
+
+export type GpuVisualState = {
+  x: number;
+  y: number;
+  sx: number;
+  sy: number;
+  o: number;
+};
+
+export type BakedTrajectory<K extends string> = {
+  durationMs: number;
+  offsets: number[];
+  samples: Array<Record<K, number>>;
+};
+
+const DEFAULT_SAMPLE_INTERVAL_MS = 8;
+const MAX_SPRING_DURATION_MS = 1500;
+
+export function bakeSpringTrajectory<K extends string>(
+  initial: Record<K, SpringState | number>,
+  targets: Record<K, number>,
+  config: SpringConfig = SPRING_PRESETS.spatialFast,
+  sampleIntervalMs = DEFAULT_SAMPLE_INTERVAL_MS,
+  maxDurationMs = MAX_SPRING_DURATION_MS
+): BakedTrajectory<K> {
+  const keys = Object.keys(targets) as K[];
+  const intervalMs = Math.max(4, sampleIntervalMs);
+  const dtSeconds = intervalMs / 1000;
+  const maxSteps = Math.max(1, Math.ceil(maxDurationMs / intervalMs));
+
+  const states = {} as Record<K, SpringState>;
+  const firstSample = {} as Record<K, number>;
+  let allAtTarget = true;
+
+  for (const key of keys) {
+    const raw = initial[key];
+    const startState: SpringState =
+      typeof raw === "number" ? { position: raw, velocity: 0 } : { ...raw };
+    states[key] = startState;
+    firstSample[key] = startState.position;
+    const tol = getSpringTolerance(key);
+    if (!isSpringSettled(startState, targets[key], tol.pos, tol.vel)) {
+      allAtTarget = false;
+    }
+  }
+
+  if (allAtTarget) {
+    const finalSample = {} as Record<K, number>;
+    for (const key of keys) {
+      finalSample[key] = targets[key];
+    }
+    return { durationMs: 0, offsets: [0], samples: [finalSample] };
+  }
+
+  const times: number[] = [0];
+  const samples: Array<Record<K, number>> = [firstSample];
+
+  let elapsedMs = 0;
+  for (let step = 1; step <= maxSteps; step++) {
+    elapsedMs = step * intervalMs;
+    const frame = {} as Record<K, number>;
+    let settled = true;
+
+    for (const key of keys) {
+      const next = stepSpring(states[key], targets[key], config, dtSeconds);
+      const tol = getSpringTolerance(key);
+      if (isSpringSettled(next, targets[key], tol.pos, tol.vel)) {
+        states[key] = { position: targets[key], velocity: 0 };
+      } else {
+        states[key] = next;
+        settled = false;
+      }
+      frame[key] = states[key].position;
+    }
+
+    times.push(elapsedMs);
+    samples.push(frame);
+    if (settled) break;
+  }
+
+  const last = samples[samples.length - 1];
+  for (const key of keys) {
+    last[key] = targets[key];
+  }
+
+  const durationMs = Math.max(intervalMs, elapsedMs);
+  const offsets = times.map((t, i) =>
+    i === times.length - 1 ? 1 : t / durationMs
+  );
+  return { durationMs, offsets, samples };
+}
+
+export function bakeCloseTrajectory(
+  start: GpuVisualState,
+  target: { x?: number; y: number; sx: number; sy: number; o?: number },
+  durationMs: number,
+  sampleIntervalMs = DEFAULT_SAMPLE_INTERVAL_MS
+): BakedTrajectory<keyof GpuVisualState> {
+  const safeDuration = Math.max(0, durationMs);
+  const targetX = target.x ?? 0;
+  const targetO = target.o ?? 0;
+
+  if (safeDuration === 0) {
+    return {
+      durationMs: 0,
+      offsets: [0],
+      samples: [
+        { x: targetX, y: target.y, sx: target.sx, sy: target.sy, o: targetO },
+      ],
+    };
+  }
+
+  const steps = Math.max(
+    1,
+    Math.ceil(safeDuration / Math.max(4, sampleIntervalMs))
+  );
+  const offsets: number[] = [];
+  const samples: GpuVisualState[] = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const rawProgress = i / steps;
+    const { progress, spatialEase, opacityFactor } =
+      sampleCloseEasing(rawProgress);
+    offsets.push(progress);
+    samples.push({
+      x: start.x + (targetX - start.x) * spatialEase,
+      y: start.y + (target.y - start.y) * spatialEase,
+      sx: start.sx + (target.sx - start.sx) * spatialEase,
+      sy: start.sy + (target.sy - start.sy) * spatialEase,
+      o: targetO + (start.o - targetO) * opacityFactor,
+    });
+  }
+
+  return { durationMs: safeDuration, offsets, samples };
+}
+
+export function parseMatrixTransform(matrixStr: string | null | undefined): {
+  x: number;
+  y: number;
+  sx: number;
+  sy: number;
+} {
+  const fallback = { x: 0, y: 0, sx: 1, sy: 1 };
+  if (!matrixStr || matrixStr === "none") return fallback;
+
+  const trimmed = matrixStr.trim();
+  const is3d = trimmed.startsWith("matrix3d(");
+  const is2d = trimmed.startsWith("matrix(");
+  if (!is2d && !is3d) return fallback;
+
+  const end = trimmed.lastIndexOf(")");
+  if (end <= 0) return fallback;
+  const inner = trimmed.slice(trimmed.indexOf("(") + 1, end);
+  const vals = inner.split(",").map(v => Number.parseFloat(v.trim()));
+  if (vals.some(v => !Number.isFinite(v))) return fallback;
+
+  if (is3d && vals.length === 16) {
+    return {
+      x: vals[12],
+      y: vals[13],
+      sx: Math.hypot(vals[0], vals[1], vals[2]) || 1,
+      sy: Math.hypot(vals[4], vals[5], vals[6]) || 1,
+    };
+  }
+  if (is2d && vals.length === 6) {
+    return {
+      x: vals[4],
+      y: vals[5],
+      sx: Math.hypot(vals[0], vals[1]) || 1,
+      sy: Math.hypot(vals[2], vals[3]) || 1,
+    };
+  }
+  return fallback;
+}
+
+export function parseScaleValue(raw: string | null | undefined): number {
+  const trimmed = raw?.trim();
+  if (!trimmed || trimmed === "none") return 1;
+  const first = trimmed.split(/\s+/)[0];
+  const parsed = Number.parseFloat(first);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
+export function formatGpuTransform(
+  x: number,
+  y: number,
+  sx: number,
+  sy: number
+): string {
+  return `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale3d(${sx.toFixed(4)}, ${sy.toFixed(4)}, 1)`;
 }

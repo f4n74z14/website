@@ -26,7 +26,7 @@ export type NordWavePulse = {
   strength: number;
 };
 
-export type SwatchSpringState = {
+type SwatchSpringState = {
   x: number;
   y: number;
   vy: number;
@@ -145,7 +145,7 @@ export function getNordWaveProfile(hex: string): NordWaveProfile {
   return WAVE_PROFILES[getNordWaveGroup(hex)];
 }
 
-export function parseHexRgb(hex: string): [number, number, number] {
+function parseHexRgb(hex: string): [number, number, number] {
   const clean = hex.trim().replace(/^#/, "");
   if (/^[0-9a-f]{3}$/i.test(clean)) {
     return [
@@ -164,7 +164,7 @@ export function parseHexRgb(hex: string): [number, number, number] {
   return [136, 192, 208];
 }
 
-export function rgbToHex(r: number, g: number, b: number): string {
+function rgbToHex(r: number, g: number, b: number): string {
   const toByte = (v: number) =>
     Math.round(clamp(v, 0, 255))
       .toString(16)

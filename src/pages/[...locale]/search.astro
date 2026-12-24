@@ -123,7 +123,7 @@ const pagefindTranslations = {
       if (import.meta.env.DEV) {
         const warning = document.createElement("div");
         warning.className =
-          "bg-surface-container-low rounded-3xl p-5 space-y-3 mb-5";
+          "bg-surface-container-low rounded-2xl p-6 space-y-3 mb-6";
         const p = document.createElement("p");
         p.className = "text-muted-foreground leading-relaxed";
         const strong = document.createElement("strong");
@@ -275,14 +275,14 @@ const pagefindTranslations = {
 
     @media (hover: hover) {
       .pagefind-ui__result:hover {
-        background-color: var(--md-sys-color-surface-container);
+        background-color: var(--md-sys-color-surface-container-high);
         box-shadow: var(--md-sys-elevation-level1);
       }
     }
 
     .pagefind-ui__result:focus-visible,
     .pagefind-ui__result:has(:focus-visible) {
-      background-color: var(--md-sys-color-surface-container);
+      background-color: var(--md-sys-color-surface-container-high);
       box-shadow: var(--md-sys-elevation-level1);
     }
 
@@ -334,8 +334,7 @@ const pagefindTranslations = {
       transition:
         background-color var(--duration-effects-default)
           var(--spring-effects-default),
-        color var(--duration-effects-default) var(--spring-effects-default),
-        transform var(--duration-spatial-fast) var(--spring-spatial-fast);
+        color var(--duration-effects-default) var(--spring-effects-default);
     }
 
     @media (hover: hover) {
@@ -345,16 +344,7 @@ const pagefindTranslations = {
       }
     }
 
-    .pagefind-ui__button:active {
-      transform: scale(0.97);
-    }
-
     mark {
-      color: var(--foreground);
-      background-color: var(--mark-bg);
-      padding: 0.0625rem 0.35rem;
-      border-radius: var(--md-sys-shape-corner-extra-small);
-      box-shadow: inset 0 -1.5px 0 var(--mark-border);
       font-weight: 600;
     }
   }

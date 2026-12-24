@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import type { GetStaticPathsOptions } from "astro";
 import PageLayout from "@/layouts/PageLayout.astro";
-import Card from "@/components/Card.astro";
+import PostList from "@/components/PostList.astro";
 import { getUniqueTags } from "@/utils/getUniqueTags";
 import { getLocalePosts } from "@/utils/getSortedPosts";
 import { buildLocaleAlternates } from "@/utils/localeUrl";
@@ -66,9 +66,5 @@ const { t } = getI18n(Astro.currentLocale);
   {localeAlternates}
   {page}
 >
-  <ul>
-    {page.data.map((data, index) => (
-      <Card {index} {...data} />
-    ))}
-  </ul>
+  <PostList posts={page.data} class="" />
 </PageLayout>

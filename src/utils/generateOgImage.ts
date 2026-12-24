@@ -163,7 +163,7 @@ function el(
   };
 }
 
-export async function generateOgImage(
+async function generateOgImage(
   markup: Parameters<typeof satori>[0]
 ): Promise<Response> {
   const { regular, bold, mono } = getFonts();

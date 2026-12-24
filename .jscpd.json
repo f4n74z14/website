@@ -1,0 +1,22 @@
+{
+  "threshold": 0,
+  "minLines": 10,
+  "minTokens": 80,
+  "reporters": ["console"],
+  "path": ["src"],
+  "ignore": [
+    "**/dist/**",
+    "**/.astro/**",
+    "**/public/pagefind/**",
+    "**/node_modules/**",
+    "**/.playwright-cli/**",
+    "**/*.test.ts",
+    "src/content/**",
+    "src/pages/test.astro",
+    "src/styles/theme.css",
+    "src/styles/motion.css"
+  ],
+  "formatsExts": {
+    "markup": ["astro"]
+  }
+}

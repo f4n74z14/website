@@ -1,0 +1,497 @@
+/* Centralized motion keyframes for tidal-trappist.
+ * All signature micro-interactions (tooltip FLIP, menu/popover JS springs,
+ * split cold-load entrances, scroll reveals, seekbar morph, task checkmark draw,
+ * and seasonal ambient drift) live here so nothing falls back to generic fades.
+ */
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes m3-page-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes m3-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes m3-page-back-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@keyframes m3-page-back-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes m3-callout-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes m3-icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes m3-flow-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes m3-dialog-in-start {
+  from {
+    opacity: 0;
+    transform: translate3d(-8px, 4px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes m3-dialog-in-end {
+  from {
+    opacity: 0;
+    transform: translate3d(8px, 4px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Split transform/opacity cold-load entrances so spring overshoot never clips opacity */
+@keyframes music-btn-transform {
+  from {
+    transform: translate3d(0, 12px, 0) scale(0.9);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes music-btn-opacity {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes music-orb-in {
+  from {
+    opacity: 0;
+    transform: scale(0.58);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes music-meta-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes music-meta-in-rtl {
+  from {
+    opacity: 0;
+    transform: translate3d(6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes toc-side-transform {
+  from {
+    transform: translate3d(12px, 0, 0) scale(0.96);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toc-side-transform-rtl {
+  from {
+    transform: translate3d(-12px, 0, 0) scale(0.96);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toc-side-opacity {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Prose scroll-reveal and micro-interaction keyframes */
+@keyframes image-skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes task-box-check {
+  0% {
+    background-color: transparent;
+    border-color: var(--muted-foreground);
+    transform: scale(0.9);
+  }
+  55% {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1.08);
+  }
+  100% {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1);
+  }
+}
+
+@keyframes task-mark-draw {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes footnote-target-card {
+  0% {
+    background-color: var(--surface-container-low);
+    box-shadow: var(--md-sys-elevation-level1);
+    animation-timing-function: var(--ease-emphasized-decel);
+  }
+  8%,
+  30% {
+    background-color: var(--primary-container);
+    box-shadow: var(--md-sys-elevation-level2);
+    animation-timing-function: var(--ease-standard);
+  }
+  100% {
+    background-color: var(--surface-container-low);
+    box-shadow: var(--md-sys-elevation-level1);
+  }
+}
+
+@keyframes footnote-target-badge {
+  0% {
+    background-color: var(--surface-container);
+    color: var(--muted-foreground);
+    animation-timing-function: var(--ease-emphasized-decel);
+  }
+  8%,
+  30% {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+    animation-timing-function: var(--ease-standard);
+  }
+  100% {
+    background-color: var(--surface-container);
+    color: var(--muted-foreground);
+  }
+}
+
+@keyframes reveal-shelf-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-shelf-in-rtl {
+  from {
+    opacity: 0;
+    transform: translate3d(6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-card-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes reveal-sheet-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reveal-soft-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes reveal-footnote-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Seasonal ambient aurora and Easter-egg limit sequence */
+@keyframes season-ribbon-drift-a {
+  0% {
+    transform: translate3d(-4%, 0, 0) scaleX(0.98) scaleY(0.92);
+    opacity: 0.36;
+  }
+  50% {
+    transform: translate3d(2%, 0.45rem, 0) scaleX(1.04) scaleY(1.08);
+    opacity: 0.48;
+  }
+  100% {
+    transform: translate3d(5%, -0.2rem, 0) scaleX(0.96) scaleY(0.95);
+    opacity: 0.38;
+  }
+}
+
+@keyframes season-ribbon-drift-b {
+  0% {
+    transform: translate3d(4%, 0.25rem, 0) scaleX(1.02) scaleY(0.95);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(-3%, -0.15rem, 0) scaleX(0.97) scaleY(1.1);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(-5%, 0.4rem, 0) scaleX(1.05) scaleY(0.9);
+    opacity: 0.32;
+  }
+}
+
+@keyframes season-ribbon-drift-c {
+  0% {
+    transform: translate3d(-2%, 0, 0) scaleX(0.99);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(3%, 0.2rem, 0) scaleX(1.03);
+    opacity: 0.44;
+  }
+  100% {
+    transform: translate3d(-1%, 0.1rem, 0) scaleX(0.98);
+    opacity: 0.32;
+  }
+}
+
+@keyframes season-glow-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes limit-sparkle-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+      scale(1.05) rotate(var(--rot));
+  }
+}
+
+@keyframes limit-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  58% {
+    opacity: 0.96;
+    transform: scale(1.06);
+  }
+  70% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  78% {
+    opacity: 0.86;
+    transform: scale(1.03);
+  }
+  87% {
+    opacity: 0.25;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes limit-sequence {
+  0% {
+    opacity: 0;
+  }
+  14%,
+  56% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.56;
+  }
+  76% {
+    opacity: 0.92;
+  }
+  85% {
+    opacity: 0.3;
+  }
+  92% {
+    opacity: 0.58;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes limit-reduced-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  78% {
+    opacity: 1;
+  }
+}
+
+@keyframes reading-progress-sheen {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+}

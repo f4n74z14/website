@@ -1,9 +1,6 @@
 ---
 import PostLayout from "@/layouts/PostLayout.astro";
-import Datetime from "@/components/Datetime.astro";
-import MdxContent from "@/components/MdxContent.astro";
-import BackToTopButton from "./[...locale]/posts/[...slug]/_components/BackToTopButton.astro";
-import PostToc from "./[...locale]/posts/[...slug]/_components/PostToc.astro";
+import PostArticleShell from "@/components/PostArticleShell.astro";
 import TestPost, { getHeadings } from "@/content/_sandbox/test.mdx";
 import { getI18n, getPostClientStrings } from "@/i18n";
 import { buildTocTree, hasToc } from "@/utils/buildTocTree";
@@ -31,38 +28,21 @@ const clientStrings = getPostClientStrings(t);
   {pubDatetime}
   noindex
 >
-  <main
-    id="main-content"
-    class:list={["app-layout", { "mt-8": !config.features.showBackButton }]}
-    data-pagefind-ignore
+  <PostArticleShell
+    {title}
+    {pubDatetime}
+    {tocItems}
+    Content={TestPost}
+    {clientStrings}
+    pagefindIgnore
   >
-    <h1 class="text-foreground text-headline-large sm:text-display-small inline-block max-w-full font-extrabold tracking-tight text-balance wrap-break-word">
-      {title}
-    </h1>
-
-    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <Datetime {pubDatetime} size="lg" />
+    <Fragment slot="meta">
       <span aria-hidden="true" class="text-muted-foreground/60">
         ·
       </span>
       <span class="text-muted-foreground text-sm italic">unlisted /test</span>
-    </div>
-
-    <div class="post-body mt-8">
-      <PostToc items={tocItems} />
-      <article
-        id="article"
-        data-i18n={JSON.stringify(clientStrings)}
-        class="app-prose max-w-app w-full"
-      >
-        <MdxContent Content={TestPost} />
-      </article>
-    </div>
-
-    <hr class="my-10" />
-
-    <BackToTopButton items={tocItems} />
-  </main>
+    </Fragment>
+  </PostArticleShell>
 </PostLayout>
 
 <script>

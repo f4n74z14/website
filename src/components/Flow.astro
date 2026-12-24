@@ -56,17 +56,6 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
 </figure>
 
 <style is:global>
-  @keyframes m3-flow-in {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 6px, 0) scale(0.985);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-  }
-
   .m3-flow-list {
     counter-reset: flow-step;
   }
@@ -184,7 +173,7 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
 
   .m3-flow-node {
     --m3e-avatar-size: 2.375rem;
-    --m3e-avatar-shape: 13px;
+    --m3e-avatar-shape: var(--md-sys-shape-corner-medium);
     --m3e-avatar-color: var(--flow-node-bg);
     --m3e-avatar-label-color: var(--flow-fg);
     --m3e-avatar-font-size: 0.8125rem;
@@ -192,7 +181,7 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
 
     flex: none;
     margin-top: 0.125rem;
-    border-radius: 13px;
+    border-radius: var(--md-sys-shape-corner-medium);
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     transition:
@@ -207,8 +196,8 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
   @media (min-width: 640px) {
     .m3-flow-node {
       --m3e-avatar-size: 2.625rem;
-      --m3e-avatar-shape: 14px;
-      border-radius: 14px;
+      --m3e-avatar-shape: var(--md-sys-shape-corner-medium);
+      border-radius: var(--md-sys-shape-corner-medium);
     }
   }
 
@@ -259,7 +248,7 @@ const loopPaths = getFlowIconPaths("loop") ?? [];
 
   .m3-flow-card {
     min-width: 0;
-    border-radius: var(--md-sys-shape-corner-large-increased);
+    border-radius: var(--md-sys-shape-corner-large);
     background-color: var(--flow-card-bg);
     color: var(--foreground);
     padding: 0.875rem 1rem;

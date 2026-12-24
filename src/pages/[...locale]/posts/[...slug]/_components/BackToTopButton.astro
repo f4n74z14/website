@@ -101,9 +101,8 @@ const withToc = items.length > 0;
     display: inline-flex;
     width: 3rem;
     height: 3rem;
-    border-radius: var(--md-sys-shape-corner-full);
     --m3e-fab-medium-container-height: 48px;
-    --m3e-fab-medium-shape: 24px;
+    --m3e-fab-medium-shape: calc(var(--m3e-fab-medium-container-height) / 2);
     --m3e-fab-medium-leading-space: 12px;
     --m3e-fab-medium-trailing-space: 12px;
     --m3e-fab-medium-icon-size: 20px;
@@ -132,9 +131,6 @@ const withToc = items.length > 0;
     --m3e-primary-container-fab-pressed-container-elevation: var(
       --md-sys-elevation-level0
     );
-  }
-  m3e-fab.post-fab-btn:not(:defined) {
-    box-shadow: none;
   }
   /* Concentric M3E circular progress indicator sitting cleanly inside the elevated shell. */
   .post-fab-progress {
@@ -180,10 +176,9 @@ const withToc = items.length > 0;
       box-shadow: var(--md-sys-elevation-level3);
     }
     .post-fab-btn:hover {
-      filter: brightness(0.97);
-    }
-    html[data-theme="dark"] .post-fab-btn:hover {
-      filter: brightness(1.06);
+      --m3e-primary-container-fab-hover-state-layer-opacity: var(
+        --md-sys-state-focus-state-layer-opacity
+      );
     }
   }
   .post-fab-btn:focus-visible {

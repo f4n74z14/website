@@ -1,6 +1,6 @@
-import { defineAstroPaperConfig } from "./src/types/config";
+import { defineAppConfig } from "./src/types/config";
 
-export default defineAstroPaperConfig({
+export default defineAppConfig({
   site: {
     url: "https://fantazia.pages.dev/",
     title: "Предел фантазии",

@@ -6,7 +6,7 @@ export interface NordSwatch {
   label: string;
 }
 
-export interface ThanksLink {
+interface ThanksLink {
   label: string;
   domain: string;
   href: string;
@@ -34,7 +34,7 @@ export interface ThanksCreditItem {
   subCredit?: Omit<ThanksCreditItem, "featured" | "subCredit">;
 }
 
-export interface ThanksSection {
+interface ThanksSection {
   number: string;
   title: string;
   description: string;

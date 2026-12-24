@@ -56,7 +56,7 @@ const navItems = [
       href={getRelativeLocaleUrl(locale, "")}
       data-site-brand
       data-limit-message={t.a11y.limitReached}
-      class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-[color,transform] duration-(--duration-spatial-fast) ease-spring-fast active:scale-[0.97] active:duration-100 active:ease-out-expo motion-reduce:transition-none motion-reduce:active:scale-100 md:shrink-0 md:px-2"
+      class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-colors duration-(--duration-spatial-fast) ease-spring-fast motion-reduce:transition-none md:shrink-0 md:px-2"
     >
       {t.site.title}
     </a>
@@ -176,7 +176,7 @@ const navItems = [
           </li>
         )}
         <li class="col-span-2 flex items-center justify-center md:col-span-1">
-          <div class="lang-switcher static md:relative">
+          <div class="static md:relative">
             <m3e-button
               id="lang-btn"
               variant="text"
@@ -191,7 +191,7 @@ const navItems = [
                 aria-hidden="true"
               />
               <m3e-menu-trigger for="lang-menu">
-                <span class="lang-code text-xs leading-none font-bold tracking-wide">
+                <span class="text-xs leading-none font-bold tracking-wide">
                   {LOCALE_LABELS[locale].code}
                 </span>
               </m3e-menu-trigger>
@@ -235,11 +235,15 @@ const navItems = [
   </div>
 </header>
 
-<style is:global>
+<style>
   .nav-pill-btn {
     --m3e-button-small-container-height: 44px;
-    --m3e-button-small-shape-round: 22px;
-    --m3e-button-small-shape-pressed-morph: 22px;
+    --m3e-button-small-shape-round: calc(
+      var(--m3e-button-small-container-height) / 2
+    );
+    --m3e-button-small-shape-pressed-morph: calc(
+      var(--m3e-button-small-container-height) / 2
+    );
     --m3e-button-small-leading-space: 16px;
     --m3e-button-small-trailing-space: 16px;
     --m3e-button-small-label-text-font-size: 0.875rem;
@@ -292,13 +296,12 @@ const navItems = [
     --m3e-tonal-icon-button-icon-color: var(
       --md-sys-color-on-primary-container
     );
-    border-radius: 50%;
     transition:
-      background-color var(--duration-effects-default)
+      --m3e-standard-icon-button-container-color var(--duration-effects-default)
         var(--spring-effects-default),
       color var(--duration-effects-default) var(--spring-effects-default);
   }
-  .nav-flip-indicator {
+  :global(.nav-flip-indicator) {
     display: none;
   }
   @media (min-width: 768px) {
@@ -307,8 +310,12 @@ const navItems = [
     }
     .nav-pill-btn {
       --m3e-button-small-container-height: 36px;
-      --m3e-button-small-shape-round: 18px;
-      --m3e-button-small-shape-pressed-morph: 18px;
+      --m3e-button-small-shape-round: calc(
+        var(--m3e-button-small-container-height) / 2
+      );
+      --m3e-button-small-shape-pressed-morph: calc(
+        var(--m3e-button-small-container-height) / 2
+      );
       --m3e-button-small-leading-space: 14px;
       --m3e-button-small-trailing-space: 14px;
     }
@@ -324,13 +331,13 @@ const navItems = [
       position: relative;
       z-index: 1;
     }
-    .nav-flip-indicator {
+    :global(.nav-flip-indicator) {
       display: block;
       position: absolute;
       top: 0;
       left: 0;
       z-index: 0;
-      border-radius: 9999px;
+      border-radius: var(--md-sys-shape-corner-full);
       background-color: var(--md-sys-color-primary-container);
       pointer-events: none;
       opacity: 0;
@@ -342,14 +349,15 @@ const navItems = [
     }
   }
   .menu-btn[aria-expanded="true"] {
+    --m3e-standard-icon-button-container-color: var(
+      --md-sys-color-primary-container
+    );
     --m3e-standard-icon-button-icon-color: var(
       --md-sys-color-on-primary-container
     );
     --m3e-standard-icon-button-hover-icon-color: var(
       --md-sys-color-on-primary-container
     );
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
   }
   .lang-btn {
     --m3e-button-small-container-height: 44px;
@@ -357,8 +365,12 @@ const navItems = [
     --m3e-button-small-trailing-space: 10px;
     --m3e-button-small-icon-label-space: 4px;
     --m3e-button-small-icon-size: 18px;
-    --m3e-button-small-shape-round: 22px;
-    --m3e-button-small-shape-pressed-morph: 22px;
+    --m3e-button-small-shape-round: calc(
+      var(--m3e-button-small-container-height) / 2
+    );
+    --m3e-button-small-shape-pressed-morph: calc(
+      var(--m3e-button-small-container-height) / 2
+    );
     --m3e-text-button-label-text-color: color-mix(
       in srgb,
       var(--md-sys-color-on-surface) 85%,
@@ -372,9 +384,8 @@ const navItems = [
     --m3e-text-button-hover-label-text-color: var(--md-sys-color-on-surface);
     --m3e-text-button-hover-icon-color: var(--md-sys-color-on-surface);
     --m3e-text-button-hover-state-layer-color: var(--md-sys-color-on-surface);
-    border-radius: var(--md-sys-shape-corner-full);
     transition:
-      background-color var(--duration-effects-default)
+      --m3e-text-button-container-color var(--duration-effects-default)
         var(--spring-effects-default),
       color var(--duration-effects-default) var(--spring-effects-default);
   }
@@ -385,8 +396,12 @@ const navItems = [
       --m3e-button-small-trailing-space: 12px;
       --m3e-button-small-icon-label-space: 6px;
       --m3e-button-small-icon-size: 16px;
-      --m3e-button-small-shape-round: 18px;
-      --m3e-button-small-shape-pressed-morph: 18px;
+      --m3e-button-small-shape-round: calc(
+        var(--m3e-button-small-container-height) / 2
+      );
+      --m3e-button-small-shape-pressed-morph: calc(
+        var(--m3e-button-small-container-height) / 2
+      );
     }
   }
   .menu-toggle-icon {
@@ -443,25 +458,26 @@ const navItems = [
         transform var(--duration-sheet-open) var(--spring-sheet-open),
         visibility 0s;
     }
-    [dir="rtl"] .mobile-menu-sheet {
+    :global([dir="rtl"]) .mobile-menu-sheet {
       --sheet-origin: top left;
     }
   }
 
-  .lang-icon .lang-glyph-top,
-  .lang-icon .lang-glyph-bottom {
+  .lang-icon :global(.lang-glyph-top),
+  .lang-icon :global(.lang-glyph-bottom) {
     transition: transform var(--duration-spatial-fast)
       var(--spring-spatial-fast);
   }
   @media (hover: hover) {
-    .lang-btn:hover .lang-glyph-top {
+    .lang-btn:hover :global(.lang-glyph-top) {
       transform: translate(-0.75px, -0.75px);
     }
-    .lang-btn:hover .lang-glyph-bottom {
+    .lang-btn:hover :global(.lang-glyph-bottom) {
       transform: translate(0.75px, 0.75px);
     }
   }
   .lang-btn[aria-expanded="true"] {
+    --m3e-text-button-container-color: var(--md-sys-color-primary-container);
     --m3e-text-button-label-text-color: var(
       --md-sys-color-on-primary-container
     );
@@ -472,17 +488,15 @@ const navItems = [
     --m3e-text-button-hover-icon-color: var(
       --md-sys-color-on-primary-container
     );
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
   }
   .lang-btn[aria-expanded="true"] .lang-icon {
     stroke: var(--md-sys-color-on-primary-container);
     transform: scale(1.05);
   }
-  .lang-btn[aria-expanded="true"] .lang-glyph-top {
+  .lang-btn[aria-expanded="true"] :global(.lang-glyph-top) {
     transform: translate(-0.75px, -0.75px);
   }
-  .lang-btn[aria-expanded="true"] .lang-glyph-bottom {
+  .lang-btn[aria-expanded="true"] :global(.lang-glyph-bottom) {
     transform: translate(0.75px, 0.75px);
   }
 
@@ -504,19 +518,19 @@ const navItems = [
     .mobile-menu-sheet,
     .lang-btn,
     .lang-icon,
-    .lang-icon .lang-glyph-top,
-    .lang-icon .lang-glyph-bottom,
-    .nav-flip-indicator {
+    .lang-icon :global(.lang-glyph-top),
+    .lang-icon :global(.lang-glyph-bottom),
+    :global(.nav-flip-indicator) {
       transition: none !important;
       transition-delay: 0ms !important;
     }
     .menu-toggle-icon,
     .mobile-menu-sheet,
-    .lang-btn:hover .lang-glyph-top,
-    .lang-btn:hover .lang-glyph-bottom,
+    .lang-btn:hover :global(.lang-glyph-top),
+    .lang-btn:hover :global(.lang-glyph-bottom),
     .lang-btn[aria-expanded="true"] .lang-icon,
-    .lang-btn[aria-expanded="true"] .lang-glyph-top,
-    .lang-btn[aria-expanded="true"] .lang-glyph-bottom {
+    .lang-btn[aria-expanded="true"] :global(.lang-glyph-top),
+    .lang-btn[aria-expanded="true"] :global(.lang-glyph-bottom) {
       transform: none !important;
     }
   }

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/pages/**/*.{astro,ts,js}",
+    "src/scripts/*.ts",
+    "src/**/*.test.ts",
+    "src/components/MdxContent.astro"
+  ],
+  "project": [
+    "src/**/*.{astro,ts,tsx,js,mjs}",
+    "scripts/**/*.{js,mjs}",
+    "*.{ts,js,mjs}"
+  ],
+  "ignoreDependencies": ["@tailwindcss/typography", "@astrojs/check", "satori-html"],
+  "ignoreBinaries": ["playwright-cli"],
+  "astro": true
+}

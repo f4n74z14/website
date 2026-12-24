@@ -2,9 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   SPRING_PRESETS,
+  bakeCloseTrajectory,
+  bakeSpringTrajectory,
   computeFlipDelta,
+  formatGpuTransform,
+  getSpringTolerance,
   isSpringSettled,
   parseCssDurationMs,
+  parseMatrixTransform,
+  parseScaleValue,
   rubberBand,
   shouldDismissGesture,
   stepSpring,
@@ -19,6 +25,29 @@ test("stepSpring converges cleanly toward target and settles", () => {
   assert.equal(isSpringSettled(state, 100, 0.2, 0.5), true);
 });
 
+test("getSpringTolerance prevents premature snapping on scale and opacity springs", () => {
+  const scaleTol = getSpringTolerance("sx");
+  const pressTol = getSpringTolerance("s");
+  const opacityTol = getSpringTolerance("o");
+  const pixelTol = getSpringTolerance("y");
+
+  assert.ok(scaleTol.pos <= 0.002);
+  assert.equal(pressTol.pos, scaleTol.pos);
+  assert.equal(opacityTol.pos, scaleTol.pos);
+  assert.equal(pixelTol.pos, 0.05);
+
+  // Press scale starts at 0.955 -> 1.0 (delta 0.045), which must NOT be treated as settled.
+  assert.equal(
+    isSpringSettled({ position: 0.955, velocity: 0 }, 1, pressTol.pos, pressTol.vel),
+    false
+  );
+  // Slight scale overshoot near peak must keep animating smoothly back to 1.0.
+  assert.equal(
+    isSpringSettled({ position: 1.004, velocity: 0.01 }, 1, scaleTol.pos, scaleTol.vel),
+    false
+  );
+});
+
 test("stepSpring clamps large dt spikes to prevent instability", () => {
   const start = { position: 0, velocity: 0 };
   const large = stepSpring(start, 1, SPRING_PRESETS.press, 5);
@@ -26,6 +55,89 @@ test("stepSpring clamps large dt spikes to prevent instability", () => {
   assert.equal(Number.isFinite(large.position), true);
   assert.ok(Math.abs(large.position - capped.position) < 1e-6);
   assert.ok(Math.abs(large.velocity - capped.velocity) < 1e-6);
+});
+
+test("bakeSpringTrajectory samples 120Hz trajectory with overshoot and settles at target", () => {
+  const baked = bakeSpringTrajectory(
+    { s: 0.955 },
+    { s: 1 },
+    SPRING_PRESETS.press
+  );
+  assert.ok(baked.durationMs > 150 && baked.durationMs <= 1500);
+  assert.equal(baked.offsets[0], 0);
+  assert.equal(baked.offsets[baked.offsets.length - 1], 1);
+  assert.equal(baked.samples[0].s, 0.955);
+  assert.equal(baked.samples[baked.samples.length - 1].s, 1);
+
+  for (let i = 1; i < baked.offsets.length; i++) {
+    assert.ok(baked.offsets[i] > baked.offsets[i - 1]);
+  }
+  const peak = Math.max(...baked.samples.map(sample => sample.s));
+  assert.ok(peak > 1.002, `expected spring overshoot, got peak ${peak}`);
+});
+
+test("bakeSpringTrajectory preserves initial velocity and short-circuits when settled", () => {
+  const idle = bakeSpringTrajectory({ s: 1 }, { s: 1 }, SPRING_PRESETS.press);
+  assert.equal(idle.durationMs, 0);
+  assert.equal(idle.samples.length, 1);
+
+  const withVel = bakeSpringTrajectory(
+    { y: { position: 24, velocity: 650 } },
+    { y: 0 },
+    SPRING_PRESETS.sheet
+  );
+  const withoutVel = bakeSpringTrajectory(
+    { y: { position: 24, velocity: 0 } },
+    { y: 0 },
+    SPRING_PRESETS.sheet
+  );
+  assert.ok(withVel.samples[1].y > withoutVel.samples[1].y);
+  assert.equal(withVel.samples[withVel.samples.length - 1].y, 0);
+});
+
+test("bakeCloseTrajectory interpolates smoothly from live start state to target", () => {
+  const baked = bakeCloseTrajectory(
+    { x: 10, y: -4, sx: 0.95, sy: 0.95, o: 0.8 },
+    { x: 0, y: 12, sx: 0.9, sy: 0.9, o: 0 },
+    220
+  );
+  assert.equal(baked.durationMs, 220);
+  assert.equal(baked.offsets[0], 0);
+  assert.equal(baked.offsets[baked.offsets.length - 1], 1);
+  assert.deepEqual(baked.samples[0], { x: 10, y: -4, sx: 0.95, sy: 0.95, o: 0.8 });
+  assert.deepEqual(baked.samples[baked.samples.length - 1], {
+    x: 0,
+    y: 12,
+    sx: 0.9,
+    sy: 0.9,
+    o: 0,
+  });
+});
+
+test("parseMatrixTransform and parseScaleValue parse CSS compositor values safely", () => {
+  assert.deepEqual(parseMatrixTransform("none"), { x: 0, y: 0, sx: 1, sy: 1 });
+  assert.deepEqual(parseMatrixTransform("matrix(0.92, 0, 0, 0.95, 12.5, -8)"), {
+    x: 12.5,
+    y: -8,
+    sx: 0.92,
+    sy: 0.95,
+  });
+  assert.deepEqual(
+    parseMatrixTransform(
+      "matrix3d(0.9, 0, 0, 0, 0, 1.02, 0, 0, 0, 0, 1, 0, -14, 6, 0, 1)"
+    ),
+    { x: -14, y: 6, sx: 0.9, sy: 1.02 }
+  );
+  assert.deepEqual(parseMatrixTransform("invalid"), { x: 0, y: 0, sx: 1, sy: 1 });
+
+  assert.equal(parseScaleValue("none"), 1);
+  assert.equal(parseScaleValue("0.9632"), 0.9632);
+  assert.equal(parseScaleValue("0.985 0.985"), 0.985);
+  assert.equal(parseScaleValue(""), 1);
+  assert.equal(
+    formatGpuTransform(4, -8.5, 0.95, 1.01),
+    "translate3d(4.00px, -8.50px, 0) scale3d(0.9500, 1.0100, 1)"
+  );
 });
 
 test("rubberBand resists pulls asymptotically while preserving sign", () => {

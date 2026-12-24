@@ -1,14 +1,13 @@
 import { prefersReducedMotion, readCssDurationMs } from "@/utils/client";
-import { SPRING_PRESETS } from "@/utils/motion";
-import { createSpringDriver, type SpringDriver } from "@/scripts/motion";
+import { SPRING_PRESETS, formatGpuTransform } from "@/utils/motion";
+import {
+  playGpuClose,
+  playGpuSpring,
+  readLiveVisualState,
+  type GpuVisualState,
+} from "@/scripts/motion";
 
-export type PopoverVisualState = {
-  x: number;
-  y: number;
-  sx: number;
-  sy: number;
-  o: number;
-};
+export type PopoverVisualState = GpuVisualState;
 
 export type PopoverMotionHandle = {
   kind: "enter" | "exit";
@@ -41,10 +40,9 @@ export function getSheetExitDurationMs(): number {
   );
 }
 
-function applyVisual(el: HTMLElement, v: PopoverVisualState): void {
-  const opacity = Math.max(0, Math.min(1, v.o));
-  el.style.transform = `translate3d(${v.x.toFixed(2)}px, ${v.y.toFixed(2)}px, 0) scale(${v.sx.toFixed(4)}, ${v.sy.toFixed(4)})`;
-  el.style.opacity = `${opacity.toFixed(3)}`;
+function holdInlineState(el: HTMLElement, state: PopoverVisualState): void {
+  el.style.transform = formatGpuTransform(state.x, state.y, state.sx, state.sy);
+  el.style.opacity = Math.max(0, Math.min(1, state.o)).toFixed(3);
 }
 
 export function clearPopoverVisual(el: HTMLElement | null): void {
@@ -104,9 +102,11 @@ export function animatePopoverEnter(
     return;
   }
 
-  let current: PopoverVisualState = { ...initial };
   let stopped = false;
+  let anim: Animation | null = null;
 
+  el.style.transform = "";
+  el.style.opacity = "";
   el.style.willChange = "transform, opacity";
   if (origin) el.style.transformOrigin = origin;
   el.style.pointerEvents = "";
@@ -114,43 +114,32 @@ export function animatePopoverEnter(
   const cleanup = (opts?: { preserveStyles?: boolean }) => {
     if (stopped) return;
     stopped = true;
-    driver.stop();
+    const snapshot = opts?.preserveStyles ? readLiveVisualState(el) : null;
+    anim?.cancel();
+    anim = null;
     if (activeMotions.get(el) === handle) {
       activeMotions.delete(el);
     }
-    if (!opts?.preserveStyles) {
+    if (snapshot) {
+      holdInlineState(el, snapshot);
+    } else if (!opts?.preserveStyles) {
       clearPopoverVisual(el);
     }
   };
 
-  const driver: SpringDriver<"x" | "y" | "sx" | "sy" | "o"> =
-    createSpringDriver(
-      initial,
-      v => {
-        current = {
-          x: v.x,
-          y: v.y,
-          sx: v.sx,
-          sy: v.sy,
-          o: Math.max(0, Math.min(1, v.o)),
-        };
-        applyVisual(el, current);
-      },
-      SPRING_PRESETS.spatialFast,
-      () => {
-        cleanup();
-      }
-    );
-
   const handle: PopoverMotionHandle = {
     kind: "enter",
-    getState: () => ({ ...current }),
+    getState: () => readLiveVisualState(el),
     cancel: cleanup,
   };
 
   activeMotions.set(el, handle);
-  applyVisual(el, current);
-  driver.setTarget({ ...RESTING_STATE });
+  anim = playGpuSpring(el, initial, RESTING_STATE, SPRING_PRESETS.spatialFast, {
+    fill: "forwards",
+    onFinished: () => {
+      if (!stopped) cleanup();
+    },
+  });
 }
 
 export function animatePopoverExit(
@@ -164,16 +153,15 @@ export function animatePopoverExit(
     onCleanup?: () => void;
   }
 ): void {
-  const prevState = options?.startState ??
-    getPopoverMotionState(el) ?? { ...RESTING_STATE };
+  // Sample live composited state strictly before cancelling any active animation.
+  const prevState =
+    options?.startState ??
+    (activeMotions.has(el) ? readLiveVisualState(el) : { ...RESTING_STATE });
   cancelPopoverMotion(el, { preserveStyles: true });
 
   const durationMs = options?.durationMs ?? getSheetExitDurationMs();
-  const targetX = target.x ?? 0;
-  let current: PopoverVisualState = { ...prevState };
-  let rafId = 0;
   let stopped = false;
-  const startTime = performance.now();
+  let anim: Animation | null = null;
 
   el.dataset.exiting = "true";
   el.style.pointerEvents = "none";
@@ -183,57 +171,39 @@ export function animatePopoverExit(
   const cleanup = (opts?: { preserveStyles?: boolean }) => {
     if (stopped) return;
     stopped = true;
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
+    const snapshot = opts?.preserveStyles ? readLiveVisualState(el) : null;
+    anim?.cancel();
+    anim = null;
     delete el.dataset.exiting;
     options?.onCleanup?.();
     if (activeMotions.get(el) === handle) {
       activeMotions.delete(el);
     }
-    if (!opts?.preserveStyles) {
+    if (snapshot) {
+      holdInlineState(el, snapshot);
+    } else if (!opts?.preserveStyles) {
       clearPopoverVisual(el);
     }
   };
 
   const finish = () => {
     if (stopped) return;
-    cleanup({ preserveStyles: true });
-    onComplete();
-    clearPopoverVisual(el);
-  };
-
-  const tick = (now: number) => {
-    if (stopped) return;
-    const progress =
-      durationMs > 0
-        ? Math.min(1, Math.max(0, (now - startTime) / durationMs))
-        : 1;
-    // Matches --ease-emphasized-accel spatial tuck + crisp opacity fade.
-    const spatialEase = 1 - Math.pow(1 - progress, 2.2);
-    const opacityFactor = Math.pow(1 - progress, 1.65);
-
-    current = {
-      x: prevState.x + (targetX - prevState.x) * spatialEase,
-      y: prevState.y + (target.y - prevState.y) * spatialEase,
-      sx: prevState.sx + (target.sx - prevState.sx) * spatialEase,
-      sy: prevState.sy + (target.sy - prevState.sy) * spatialEase,
-      o: prevState.o * opacityFactor,
-    };
-
-    applyVisual(el, current);
-
-    if (progress >= 1) {
-      finish();
-      return;
+    stopped = true;
+    delete el.dataset.exiting;
+    options?.onCleanup?.();
+    if (activeMotions.get(el) === handle) {
+      activeMotions.delete(el);
     }
-    rafId = requestAnimationFrame(tick);
+    // Hide the popover while fill:forwards still holds opacity 0 to avoid a 1-frame flash.
+    onComplete();
+    anim?.cancel();
+    anim = null;
+    clearPopoverVisual(el);
   };
 
   const handle: PopoverMotionHandle = {
     kind: "exit",
-    getState: () => ({ ...current }),
+    getState: () => readLiveVisualState(el),
     cancel: cleanup,
     flushExit: finish,
   };
@@ -245,7 +215,13 @@ export function animatePopoverExit(
     return;
   }
 
-  rafId = requestAnimationFrame(tick);
+  el.style.transform = "";
+  el.style.opacity = "";
+  anim = playGpuClose(el, prevState, target, durationMs, {
+    onFinished: () => {
+      if (!stopped) finish();
+    },
+  });
 }
 
 function resolveMenuPlacement(
@@ -282,7 +258,8 @@ function flushAllExitingMenus(): void {
 export function patchMenuMotion(): void {
   if (menuMotionPatched) return;
   const Ctor = customElements.get("m3e-menu") as
-    { prototype: MenuHost } | undefined;
+    | { prototype: MenuHost }
+    | undefined;
   if (!Ctor) return;
 
   const proto = Ctor.prototype;
@@ -302,7 +279,7 @@ export function patchMenuMotion(): void {
   proto.show = async function (this: MenuHost, trigger: HTMLElement) {
     const prevTrigger = menuTriggers.get(this);
     const wasExiting = isPopoverExiting(this);
-    const resumeState = wasExiting ? getPopoverMotionState(this) : null;
+    const resumeState = wasExiting ? readLiveVisualState(this) : null;
 
     if (wasExiting && prevTrigger && prevTrigger !== trigger) {
       flushPopoverExit(this);
@@ -368,6 +345,9 @@ export function patchMenuMotion(): void {
     }
 
     const trigger = menuTriggers.get(this) ?? null;
+    const { isBelow, origin } = resolveMenuPlacement(this, trigger);
+    const startState = readLiveVisualState(this);
+
     if (trigger) {
       trigger.ariaExpanded = "false";
       if (restoreFocus && trigger.isConnected) {
@@ -375,7 +355,6 @@ export function patchMenuMotion(): void {
       }
     }
 
-    const { isBelow, origin } = resolveMenuPlacement(this, trigger);
     exitingMenus.add(this);
 
     animatePopoverExit(
@@ -386,6 +365,7 @@ export function patchMenuMotion(): void {
       },
       {
         origin,
+        startState,
         onCleanup: () => {
           exitingMenus.delete(this);
         },

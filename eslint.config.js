@@ -78,8 +78,12 @@ export default [
     },
   },
   {
-    // Dynamic data-open/data-state attributes and compiled SVG selectors are toggled at runtime.
-    files: ["src/components/MusicPlayer.astro"],
+    // Dynamic aria-expanded/data-open/data-state/data-flip-active/data-active/data-complete attributes and compiled SVG selectors are toggled at runtime.
+    files: [
+      "src/components/MusicPlayer.astro",
+      "src/components/Header.astro",
+      "src/layouts/PostLayout.astro",
+    ],
     rules: {
       "astro/no-unused-css-selector": "off",
     },

@@ -1,0 +1,168 @@
+---
+import type { ThanksCreditItem } from "@/data/thanks";
+import ExternalLinkIcon from "@/components/ExternalLinkIcon.astro";
+import { getCreditMarkSvg } from "@/utils/thanksMarks";
+
+type Props = {
+  item: ThanksCreditItem;
+  staggerIndex: number;
+  featured?: boolean;
+};
+
+const { item, staggerIndex, featured = false } = Astro.props;
+const hasSubSlot = Astro.slots.has("default");
+const hasLinks = Boolean(item.links && item.links.length > 0);
+const isWide = Boolean(featured || item.featured || hasSubSlot);
+const isInteractive = !hasSubSlot && !hasLinks && Boolean(item.href);
+const iconBoxTone = isWide
+  ? "bg-primary-container text-on-primary-container size-12"
+  : "bg-secondary-container text-on-secondary-container size-11";
+const iconSize = isWide ? "size-6" : "size-5";
+---
+
+{isInteractive ? (
+  <m3e-card
+    variant="elevated"
+    actionable
+    href={item.href}
+    target="_blank"
+    rel="noopener noreferrer"
+    class:list={[
+      "m3-card-host stagger-item group",
+      isWide && "md:col-span-2",
+    ]}
+    style={`--i:${staggerIndex}`}
+  >
+    <div class="flex h-full flex-col p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-4">
+          <div
+            class:list={[
+              iconBoxTone,
+              "group-hover:bg-primary-container group-hover:text-on-primary-container flex shrink-0 items-center justify-center rounded-xl transition-colors duration-(--duration-effects-fast) motion-reduce:transition-none",
+            ]}
+            aria-hidden="true"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class={iconSize}
+              set:html={getCreditMarkSvg(item.id)}
+            />
+          </div>
+          <div>
+            <h3 class="text-foreground text-title-large group-hover:text-accent font-bold tracking-tight transition-colors duration-(--duration-effects-fast) motion-reduce:transition-none">
+              {item.name}
+            </h3>
+            <p class="text-muted-foreground text-xs">{item.role}</p>
+          </div>
+        </div>
+        <ExternalLinkIcon class="text-muted-foreground group-hover:text-accent mt-1 size-4" />
+      </div>
+
+      <p class="text-muted-foreground mt-4 flex-1 text-sm/relaxed sm:text-[15px]">
+        {item.description}
+      </p>
+
+      {item.domain && (
+        <p class="text-accent mt-5 font-mono text-xs font-normal">
+          {item.domain}
+        </p>
+      )}
+    </div>
+  </m3e-card>
+) : (
+  <m3e-card
+    variant="elevated"
+    class:list={["stagger-item", isWide && "md:col-span-2"]}
+    style={`--i:${staggerIndex}`}
+  >
+    <article class="flex h-full flex-col p-6 sm:p-7">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-4">
+          <div
+            class:list={[
+              iconBoxTone,
+              "flex shrink-0 items-center justify-center rounded-xl",
+            ]}
+            aria-hidden="true"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class={iconSize}
+              set:html={getCreditMarkSvg(item.id)}
+            />
+          </div>
+          <div>
+            <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h3
+                class:list={[
+                  "text-foreground font-bold tracking-tight",
+                  isWide ? "text-headline-small" : "text-title-large",
+                ]}
+              >
+                {item.name}
+              </h3>
+              <span
+                class:list={[
+                  "text-muted-foreground",
+                  isWide ? "text-sm" : "text-xs",
+                ]}
+              >
+                {item.role}
+              </span>
+            </div>
+            {isWide && (
+              <p class="text-muted-foreground mt-2 max-w-prose text-base/relaxed">
+                {item.description}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {isWide && item.href && item.domain && (
+          <m3e-button
+            variant="tonal"
+            size="small"
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group max-w-full shrink-0 self-start"
+          >
+            <span class="font-mono text-xs font-normal">{item.domain}</span>
+            <span slot="trailing-icon" class="inline-flex">
+              <ExternalLinkIcon class="size-3.5" />
+            </span>
+          </m3e-button>
+        )}
+      </div>
+
+      {!isWide && (
+        <p class="text-muted-foreground mt-4 flex-1 text-sm/relaxed sm:text-[15px]">
+          {item.description}
+        </p>
+      )}
+
+      {hasLinks && (
+        <div class="mt-5 flex flex-wrap gap-2.5">
+          {item.links!.map(link => (
+            <m3e-button
+              variant="tonal"
+              size="small"
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group max-w-full"
+            >
+              <span>{link.label}</span>
+              <span slot="trailing-icon" class="inline-flex">
+                <ExternalLinkIcon class="size-3.5" />
+              </span>
+            </m3e-button>
+          ))}
+        </div>
+      )}
+
+      <slot />
+    </article>
+  </m3e-card>
+)}

@@ -1,4 +1,4 @@
-export const DEFAULT_AUDIUS_SERVERS = [
+const DEFAULT_AUDIUS_SERVERS = [
   "https://api.audius.co",
   "https://discoveryprovider.audius.co",
   "https://discoveryprovider2.audius.co",

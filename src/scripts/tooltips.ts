@@ -1,7 +1,12 @@
 import { prefersReducedMotion, readCssDurationMs } from "@/utils/client";
-import { SPRING_PRESETS } from "@/utils/motion";
+import { SPRING_PRESETS, formatGpuTransform } from "@/utils/motion";
 import { ensureTooltipsM3e } from "@/scripts/m3e";
-import { createSpringDriver, type SpringDriver } from "@/scripts/motion";
+import {
+  playGpuClose,
+  playGpuSpring,
+  readLiveVisualState,
+  type GpuVisualState,
+} from "@/scripts/motion";
 
 type TooltipHost = HTMLElement & {
   isOpen?: boolean;
@@ -12,17 +17,9 @@ type TooltipHost = HTMLElement & {
   updateComplete?: Promise<boolean>;
 };
 
-type VisualState = {
-  x: number;
-  y: number;
-  sx: number;
-  sy: number;
-  o: number;
-};
-
 type TooltipMotionHandle = {
   kind: "enter" | "flip" | "exit";
-  getState: () => VisualState;
+  getState: () => GpuVisualState;
   cancel: (opts?: { preserveStyles?: boolean }) => void;
   flushExit?: () => void;
 };
@@ -40,7 +37,7 @@ type FlipSource = {
   handoff: TooltipHost;
 };
 
-const RESTING_STATE: VisualState = { x: 0, y: 0, sx: 1, sy: 1, o: 1 };
+const RESTING_STATE: GpuVisualState = { x: 0, y: 0, sx: 1, sy: 1, o: 1 };
 const DEFAULT_EXIT_MS = 280;
 const ENTER_OFFSET_PX = 8;
 const EXIT_OFFSET_PX = 6;
@@ -68,12 +65,11 @@ function getTooltipControl(tooltip: TooltipHost): HTMLElement | null {
   return document.getElementById(forId);
 }
 
-function getVerticalSign(tooltip: TooltipHost, base: HTMLElement): 1 | -1 {
-  const control = getTooltipControl(tooltip);
-  if (!control) return 1;
-  const baseRect = base.getBoundingClientRect();
-  const controlRect = control.getBoundingClientRect();
-  if (baseRect.height <= 0 || controlRect.height <= 0) return 1;
+function resolveVerticalSign(
+  baseRect: DOMRect,
+  controlRect: DOMRect | null
+): 1 | -1 {
+  if (!controlRect || baseRect.height <= 0 || controlRect.height <= 0) return 1;
   const baseCy = baseRect.top + baseRect.height / 2;
   const controlCy = controlRect.top + controlRect.height / 2;
   return baseCy <= controlCy ? 1 : -1;
@@ -86,10 +82,14 @@ function getExitDurationMs(): number {
   );
 }
 
-function applyVisual(base: HTMLElement, v: VisualState): void {
-  const opacity = Math.max(0, Math.min(1, v.o));
-  base.style.transform = `translate3d(${v.x.toFixed(2)}px, ${v.y.toFixed(2)}px, 0) scale(${v.sx.toFixed(4)}, ${v.sy.toFixed(4)})`;
-  base.style.opacity = `${opacity.toFixed(3)}`;
+function holdInlineState(base: HTMLElement, state: GpuVisualState): void {
+  base.style.transform = formatGpuTransform(
+    state.x,
+    state.y,
+    state.sx,
+    state.sy
+  );
+  base.style.opacity = Math.max(0, Math.min(1, state.o)).toFixed(3);
 }
 
 function clearVisual(base: HTMLElement | null): void {
@@ -127,18 +127,20 @@ function flushAllExitingTooltips(): void {
 function runSpringMotion(
   tooltip: TooltipHost,
   base: HTMLElement,
-  initial: VisualState,
+  initial: GpuVisualState,
   kind: "enter" | "flip",
   origin: string
 ): void {
   cancelTooltipMotion(tooltip);
 
-  let current: VisualState = { ...initial };
   let stopped = false;
+  let anim: Animation | null = null;
 
   if (kind === "flip") {
     tooltip.dataset.flip = "true";
   }
+  base.style.transform = "";
+  base.style.opacity = "";
   base.style.willChange = "transform, opacity";
   base.style.transformOrigin = origin;
   base.style.pointerEvents = "";
@@ -146,61 +148,49 @@ function runSpringMotion(
   const cleanup = (opts?: { preserveStyles?: boolean }) => {
     if (stopped) return;
     stopped = true;
-    driver.stop();
+    const snapshot = opts?.preserveStyles ? readLiveVisualState(base) : null;
+    anim?.cancel();
+    anim = null;
     if (activeMotions.get(tooltip) === handle) {
       activeMotions.delete(tooltip);
     }
     delete tooltip.dataset.flip;
-    if (!opts?.preserveStyles) {
+    if (snapshot) {
+      holdInlineState(base, snapshot);
+    } else if (!opts?.preserveStyles) {
       clearVisual(base);
     }
   };
 
-  const driver: SpringDriver<"x" | "y" | "sx" | "sy" | "o"> =
-    createSpringDriver(
-      initial,
-      v => {
-        current = {
-          x: v.x,
-          y: v.y,
-          sx: v.sx,
-          sy: v.sy,
-          o: Math.max(0, Math.min(1, v.o)),
-        };
-        applyVisual(base, current);
-      },
-      SPRING_PRESETS.spatialFast,
-      () => {
-        cleanup();
-      }
-    );
-
   const handle: TooltipMotionHandle = {
     kind,
-    getState: () => ({ ...current }),
+    getState: () => readLiveVisualState(base),
     cancel: cleanup,
   };
 
   activeMotions.set(tooltip, handle);
-  applyVisual(base, current);
-  driver.setTarget({ ...RESTING_STATE });
+  anim = playGpuSpring(base, initial, RESTING_STATE, SPRING_PRESETS.spatialFast, {
+    fill: "forwards",
+    onFinished: () => {
+      if (!stopped) cleanup();
+    },
+  });
 }
 
 function runExitMotion(
   tooltip: TooltipHost,
   base: HTMLElement,
-  startState: VisualState,
+  startState: GpuVisualState,
   sign: 1 | -1,
+  initialRect: DOMRect,
   onComplete: () => void
 ): void {
   cancelTooltipMotion(tooltip, { preserveStyles: true });
 
   const durationMs = getExitDurationMs();
   const targetY = sign * EXIT_OFFSET_PX;
-  let current: VisualState = { ...startState };
-  let rafId = 0;
   let stopped = false;
-  const startTime = performance.now();
+  let anim: Animation | null = null;
 
   exitingTooltips.add(tooltip);
   tooltip.dataset.exiting = "true";
@@ -208,93 +198,76 @@ function runExitMotion(
   base.style.willChange = "transform, opacity";
   base.style.transformOrigin = sign > 0 ? "center bottom" : "center top";
 
-  const initialRect = base.getBoundingClientRect();
   if (initialRect.width > 0 && initialRect.height > 0) {
     lastClosingSnapshot = {
       tooltip,
       base,
       rect: initialRect,
-      time: startTime,
+      time: performance.now(),
     };
   }
 
   const cleanup = (opts?: { preserveStyles?: boolean }) => {
     if (stopped) return;
     stopped = true;
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
+    const snapshot = opts?.preserveStyles ? readLiveVisualState(base) : null;
+    anim?.cancel();
+    anim = null;
     exitingTooltips.delete(tooltip);
     delete tooltip.dataset.exiting;
     if (activeMotions.get(tooltip) === handle) {
       activeMotions.delete(tooltip);
     }
-    if (!opts?.preserveStyles) {
+    if (snapshot) {
+      holdInlineState(base, snapshot);
+    } else if (!opts?.preserveStyles) {
       clearVisual(base);
     }
   };
 
   const finish = () => {
     if (stopped) return;
-    cleanup({ preserveStyles: true });
+    stopped = true;
+    exitingTooltips.delete(tooltip);
+    delete tooltip.dataset.exiting;
+    if (activeMotions.get(tooltip) === handle) {
+      activeMotions.delete(tooltip);
+    }
     if (lastClosingSnapshot?.tooltip === tooltip) {
       lastClosingSnapshot = null;
     }
+    // Hide the popover while fill:forwards still holds opacity 0 to avoid a 1-frame flash.
     onComplete();
+    anim?.cancel();
+    anim = null;
     clearVisual(base);
-  };
-
-  const tick = (now: number) => {
-    if (stopped) return;
-    const progress =
-      durationMs > 0
-        ? Math.min(1, Math.max(0, (now - startTime) / durationMs))
-        : 1;
-    const spatialEase = 1 - Math.pow(1 - progress, 2.2);
-    const opacityFactor = Math.pow(1 - progress, 1.65);
-
-    current = {
-      x: startState.x * (1 - spatialEase),
-      y: startState.y + (targetY - startState.y) * spatialEase,
-      sx: startState.sx + (EXIT_SCALE - startState.sx) * spatialEase,
-      sy: startState.sy + (EXIT_SCALE - startState.sy) * spatialEase,
-      o: startState.o * opacityFactor,
-    };
-
-    applyVisual(base, current);
-
-    if (lastClosingSnapshot?.tooltip === tooltip) {
-      const liveRect = base.getBoundingClientRect();
-      if (liveRect.width > 0 && liveRect.height > 0) {
-        lastClosingSnapshot.rect = liveRect;
-        lastClosingSnapshot.time = now;
-      }
-    }
-
-    if (progress >= 1) {
-      finish();
-      return;
-    }
-    rafId = requestAnimationFrame(tick);
   };
 
   const handle: TooltipMotionHandle = {
     kind: "exit",
-    getState: () => ({ ...current }),
+    getState: () => readLiveVisualState(base),
     cancel: cleanup,
     flushExit: finish,
   };
 
   activeMotions.set(tooltip, handle);
-  applyVisual(base, current);
-  rafId = requestAnimationFrame(tick);
+  base.style.transform = "";
+  base.style.opacity = "";
+  anim = playGpuClose(
+    base,
+    startState,
+    { x: 0, y: targetY, sx: EXIT_SCALE, sy: EXIT_SCALE, o: 0 },
+    durationMs,
+    {
+      onFinished: () => {
+        if (!stopped) finish();
+      },
+    }
+  );
 }
 
 function findOpenTooltip(exclude?: TooltipHost): TooltipHost | null {
-  for (const el of document.querySelectorAll<TooltipHost>(
-    "m3e-rich-tooltip, m3e-tooltip"
-  )) {
+  for (const el of document.querySelectorAll<TooltipHost>("m3e-rich-tooltip")) {
     if (el !== exclude && el.isOpen) return el;
   }
   return null;
@@ -349,7 +322,7 @@ function buildFlipInitialState(
   fromRect: DOMRect,
   toRect: DOMRect,
   fromOpacity: number
-): VisualState {
+): GpuVisualState {
   const fromCx = fromRect.left + fromRect.width / 2;
   const fromCy = fromRect.top + fromRect.height / 2;
   const toCx = toRect.left + toRect.width / 2;
@@ -417,11 +390,16 @@ function installTooltipMotion(): void {
 
     if (exitingTooltips.has(this)) return;
 
-    const liveState = activeMotions.get(this)?.getState() ?? {
-      ...RESTING_STATE,
-    };
-    const sign = getVerticalSign(this, base);
-    runExitMotion(this, base, liveState, sign, () => {
+    // Batch all layout & computed-style reads strictly before writing exit styles.
+    const liveState = activeMotions.has(this)
+      ? readLiveVisualState(base)
+      : { ...RESTING_STATE };
+    const baseRect = base.getBoundingClientRect();
+    const controlRect =
+      getTooltipControl(this)?.getBoundingClientRect() ?? null;
+    const sign = resolveVerticalSign(baseRect, controlRect);
+
+    runExitMotion(this, base, liveState, sign, baseRect, () => {
       const shouldRestore =
         Boolean(restoreFocus) && this.contains(document.activeElement);
       origHide.call(this, shouldRestore);
@@ -434,11 +412,11 @@ function installTooltipMotion(): void {
       return;
     }
 
-    let reversingState: VisualState | null = null;
+    let reversingState: GpuVisualState | null = null;
     if (exitingTooltips.has(this)) {
-      reversingState = activeMotions.get(this)?.getState() ?? null;
-      cancelTooltipMotion(this, { preserveStyles: true });
       const existingBase = getTooltipBase(this);
+      reversingState = existingBase ? readLiveVisualState(existingBase) : null;
+      cancelTooltipMotion(this, { preserveStyles: true });
       if (existingBase) existingBase.style.pointerEvents = "";
       // Clean up M3E's previous positionAnchor listener before reopening.
       origHide.call(this, false);
@@ -453,6 +431,18 @@ function installTooltipMotion(): void {
     }
 
     await origShow.call(this);
+
+    const base = getTooltipBase(this);
+    if (!this.isConnected || !this.isOpen || !base || prefersReducedMotion()) {
+      delete this.dataset.tooltipAnim;
+      clearVisual(base);
+      return;
+    }
+
+    // Batch layout reads before clearing prep state and starting the WAAPI spring.
+    const toRect = base.getBoundingClientRect();
+    const controlRect =
+      getTooltipControl(this)?.getBoundingClientRect() ?? null;
     delete this.dataset.tooltipAnim;
 
     if (source) {
@@ -461,19 +451,12 @@ function installTooltipMotion(): void {
       });
     }
 
-    const base = getTooltipBase(this);
-    if (!this.isConnected || !this.isOpen || !base || prefersReducedMotion()) {
-      clearVisual(base);
-      return;
-    }
-
-    const toRect = base.getBoundingClientRect();
     if (toRect.width <= 0 || toRect.height <= 0) {
       clearVisual(base);
       return;
     }
 
-    const sign = getVerticalSign(this, base);
+    const sign = resolveVerticalSign(toRect, controlRect);
     const anchorOrigin = sign > 0 ? "center bottom" : "center top";
 
     if (source) {
@@ -523,7 +506,7 @@ function getTooltipFor(trigger: HTMLElement): TooltipHost | null {
   if (!trigger.id) return null;
   const escapedId = CSS.escape(trigger.id);
   return document.querySelector<TooltipHost>(
-    `m3e-rich-tooltip[for="${escapedId}"], m3e-tooltip[for="${escapedId}"]`
+    `m3e-rich-tooltip[for="${escapedId}"]`
   );
 }
 
@@ -564,7 +547,7 @@ function initTooltips(): void {
     installTooltipMotion();
   });
 
-  if (document.querySelector("m3e-rich-tooltip, m3e-tooltip")) {
+  if (document.querySelector("m3e-rich-tooltip")) {
     void ensureTooltipsM3e().then(() => {
       installTooltipMotion();
     });
@@ -692,7 +675,7 @@ function initTooltips(): void {
 
   document.addEventListener("astro:page-load", () => {
     isSwapping = false;
-    if (document.querySelector("m3e-rich-tooltip, m3e-tooltip")) {
+    if (document.querySelector("m3e-rich-tooltip")) {
       void ensureTooltipsM3e().then(() => {
         installTooltipMotion();
       });

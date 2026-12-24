@@ -14,9 +14,9 @@ const SEEKBAR_SPRING_CSS = `
   .handle {
     transform-origin: center;
     transition:
-      width var(--duration-spatial-fast, 350ms) var(--spring-spatial-fast, cubic-bezier(0.38, 1.56, 0.22, 1)),
-      transform var(--duration-spatial-fast, 350ms) var(--spring-spatial-fast, cubic-bezier(0.38, 1.56, 0.22, 1)),
-      background-color var(--duration-effects-fast, 150ms) var(--spring-effects-fast, cubic-bezier(0.31, 0.94, 0.34, 1));
+      width var(--duration-spatial-fast) var(--spring-spatial-fast),
+      transform var(--duration-spatial-fast) var(--spring-spatial-fast),
+      background-color var(--duration-effects-fast) var(--spring-effects-fast);
   }
   @media (hover: hover) {
     :host(:not([aria-disabled="true"]):hover) .handle {
@@ -44,8 +44,8 @@ const SEEKBAR_SPRING_CSS = `
   .remaining,
   .buffer {
     transition:
-      height var(--duration-spatial-fast, 350ms) var(--spring-spatial-fast, cubic-bezier(0.38, 1.56, 0.22, 1)),
-      top var(--duration-spatial-fast, 350ms) var(--spring-spatial-fast, cubic-bezier(0.38, 1.56, 0.22, 1));
+      height var(--duration-spatial-fast) var(--spring-spatial-fast),
+      top var(--duration-spatial-fast) var(--spring-spatial-fast);
   }
   @media (prefers-reduced-motion: reduce) {
     .handle,
@@ -62,6 +62,7 @@ const SEEKBAR_SPRING_CSS = `
 const TOOLTIP_MOTION_CSS = `
   .base,
   .base:popover-open {
+    animation: none !important;
     transition: none !important;
   }
   :host([data-tooltip-anim="prep"]) .base {
@@ -78,8 +79,8 @@ const MENU_MOTION_CSS = `
     transition: none !important;
   }
   :host(:not(:is(:state(--no-animate), :--no-animate))) {
-    transition: border-radius var(--duration-effects-fast, 150ms)
-      var(--spring-effects-fast, cubic-bezier(0.31, 0.94, 0.34, 1)) !important;
+    transition: border-radius var(--duration-effects-fast)
+      var(--spring-effects-fast) !important;
   }
   :host(:not([submenu])),
   :host(:not([submenu]):popover-open),
@@ -204,7 +205,7 @@ const LAZY_COMPONENTS: Array<{
     load: () => import("@m3e/web/heading"),
   },
   {
-    selector: "m3e-rich-tooltip, m3e-tooltip",
+    selector: "m3e-rich-tooltip",
     key: "tooltip",
     load: () => ensureTooltipsM3e(),
   },
@@ -215,7 +216,7 @@ const LAZY_COMPONENTS: Array<{
     onScroll: true,
   },
   {
-    selector: "m3e-linear-progress-indicator, m3e-circular-progress-indicator",
+    selector: "m3e-circular-progress-indicator",
     key: "progress-indicator",
     load: () => import("@m3e/web/progress-indicator"),
     onScroll: true,

@@ -2,15 +2,15 @@
  * Internal resolved configuration used throughout the codebase.
  *
  * Prefer editing `astro-paper.config.ts` instead of this file. This module exists to
- * apply defaults and expose a fully-resolved config shape (`ResolvedAstroPaperConfig`).
+ * apply defaults and expose a fully-resolved config shape (`ResolvedAppConfig`).
  */
 import userConfig from "@/astro-paper.config";
-import type { ResolvedAstroPaperConfig } from "./types/config";
+import type { ResolvedAppConfig } from "./types/config";
 import { PUBLIC_GOOGLE_SITE_VERIFICATION } from "astro:env/client";
 
 const DEFAULT_OG_IMAGE = "default-og.jpg";
 
-const config: ResolvedAstroPaperConfig = {
+const config: ResolvedAppConfig = {
   site: {
     ...userConfig.site,
     ogImage: userConfig.site.ogImage ?? DEFAULT_OG_IMAGE,

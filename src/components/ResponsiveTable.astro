@@ -22,8 +22,8 @@ const isMinimal = variant === "minimal" || variant === "striped-minimal";
 <div
   data-table-variant={variant}
   class:list={[
-    "responsive-table my-7 overflow-hidden rounded-2xl [&_table]:my-0 [&_table]:min-w-xl",
-    !isMinimal && "border-outline-variant border",
+    "responsive-table",
+    !isMinimal && "table-bordered",
     variant === "minimal" && variantClasses.minimal,
     variant === "striped" && variantClasses.striped,
     variant === "striped-minimal" &&
@@ -31,10 +31,7 @@ const isMinimal = variant === "minimal" || variant === "striped-minimal";
     className,
   ]}
 >
-  <div
-    tabindex="0"
-    class="outline-accent relative w-full overflow-x-auto rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2"
-  >
+  <div tabindex="0" class="table-scroll">
     <slot />
   </div>
 </div>

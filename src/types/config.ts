@@ -62,7 +62,7 @@ interface FeaturesConfig {
   toc?: boolean;
 }
 
-interface AstroPaperConfig {
+interface AppConfig {
   site: SiteConfig;
   posts?: PostsConfig;
   features?: FeaturesConfig;
@@ -83,18 +83,16 @@ type ResolvedSiteConfig = Required<
 > &
   Pick<SiteConfig, "profile" | "googleVerification">;
 
-export interface ResolvedAstroPaperConfig {
+export interface ResolvedAppConfig {
   site: ResolvedSiteConfig;
   posts: Required<PostsConfig>;
   features: Required<FeaturesConfig>;
 }
 
 /**
- * Type helper for astro-paper.config.ts.
+ * Type helper for site configuration.
  * Provides full IntelliSense without any runtime overhead.
  */
-export function defineAstroPaperConfig(
-  config: AstroPaperConfig
-): AstroPaperConfig {
+export function defineAppConfig(config: AppConfig): AppConfig {
   return config;
 }
