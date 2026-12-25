@@ -92,6 +92,7 @@ const navItems = [
       <ul
         id="menu-items"
         data-open="false"
+        data-md3-squeeze-group
         class="mobile-menu-sheet m3-floating-sheet grid w-64 grid-cols-6 gap-1 p-2.5 md:flex md:w-auto md:items-center md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none"
       >
         {navItems.map(item => (
@@ -435,28 +436,15 @@ const navItems = [
       inset-inline-end: 0;
       z-index: 50;
       --sheet-origin: top right;
-      --sheet-offset-y: -12px;
-      --sheet-closed-scale: 0.88;
       transform-origin: var(--sheet-origin);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transform: translate3d(0, var(--sheet-offset-y), 0)
-        scale(var(--sheet-closed-scale));
-      transition:
-        opacity var(--duration-effects-fast) var(--ease-emphasized-accel),
-        transform var(--duration-sheet-close) var(--ease-emphasized-accel),
-        visibility 0s linear var(--duration-sheet-close);
     }
     .mobile-menu-sheet[data-open="true"] {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      transform: translate3d(0, 0, 0) scale(1);
-      transition:
-        opacity var(--duration-effects-default) var(--spring-effects-default),
-        transform var(--duration-sheet-open) var(--spring-sheet-open),
-        visibility 0s;
     }
     :global([dir="rtl"]) .mobile-menu-sheet {
       --sheet-origin: top left;

@@ -61,16 +61,20 @@ function initCodeBlocks(): void {
     };
 
     let resetTimer: ReturnType<typeof setTimeout> | undefined;
+    let copyGen = 0;
     button.addEventListener("click", async () => {
       const text = code?.innerText ?? "";
+      const gen = ++copyGen;
       try {
         await navigator.clipboard.writeText(text);
+        if (gen !== copyGen || !button.isConnected) return;
         label.textContent = copiedLabel;
         button.setAttribute("aria-label", copiedLabel);
         button.dataset.copied = "true";
         syncReserve();
         if (resetTimer !== undefined) clearTimeout(resetTimer);
         resetTimer = setTimeout(() => {
+          if (gen !== copyGen || !button.isConnected) return;
           label.textContent = copyLabel;
           button.setAttribute("aria-label", copyLabel);
           delete button.dataset.copied;

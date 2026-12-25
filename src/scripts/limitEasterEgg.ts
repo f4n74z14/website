@@ -1,5 +1,6 @@
 import { navigate } from "astro:transitions/client";
 import { createSvgIcon, prefersReducedMotion } from "@/utils/client";
+import { createStreakFsm } from "@/utils/streakFsm";
 
 const LIMIT_CLICKS = 7;
 const SPARKLE_START = 3;
@@ -21,11 +22,12 @@ const SPARKLE_COLORS = [
   "var(--nord-7)",
 ];
 
-let clickCount = 0;
-let lastClickAt = 0;
-let running = false;
-let redirectDisabled = false;
-let cooldownUntil = 0;
+const streakFsm = createStreakFsm({
+  sparkleStart: SPARKLE_START,
+  limitClicks: LIMIT_CLICKS,
+  clickWindowMs: CLICK_WINDOW_MS,
+  cooldownMs: POST_LIMIT_COOLDOWN_MS,
+});
 let redirectTimer = 0;
 let streakResetTimer = 0;
 let cleanupTimer = 0;
@@ -47,9 +49,7 @@ function clearTimers(): void {
 }
 
 function resetStreak(): void {
-  clickCount = 0;
-  lastClickAt = 0;
-  redirectDisabled = false;
+  streakFsm.resetStreak();
   if (streakResetTimer) {
     window.clearTimeout(streakResetTimer);
     streakResetTimer = 0;
@@ -94,19 +94,23 @@ function spawnSparkles(
   }
 }
 
-function clearOverlay(withCooldown = false): void {
+function clearOverlay(withCooldown = false, expectedGen?: number): void {
+  if (expectedGen !== undefined && !streakFsm.isCurrent(expectedGen)) return;
   clearTimers();
   activeOverlay?.remove();
   activeOverlay = null;
-  running = false;
-  cooldownUntil = withCooldown ? performance.now() + POST_LIMIT_COOLDOWN_MS : 0;
-  resetStreak();
+  if (withCooldown) {
+    streakFsm.finishSequence(performance.now(), expectedGen);
+  } else {
+    streakFsm.forceIdle();
+  }
 }
 
-function triggerLimitSequence(brand: HTMLAnchorElement): void {
+function triggerLimitSequence(
+  brand: HTMLAnchorElement,
+  sequenceGen: number
+): void {
   clearTimers();
-  running = true;
-  redirectDisabled = true;
   const reduced = prefersReducedMotion();
   const messageText = brand.dataset.limitMessage || "Вы достигли предела";
 
@@ -132,7 +136,7 @@ function triggerLimitSequence(brand: HTMLAnchorElement): void {
   activeOverlay = overlay;
 
   cleanupTimer = window.setTimeout(
-    () => clearOverlay(true),
+    () => clearOverlay(true, sequenceGen),
     reduced ? REDUCED_SEQUENCE_MS : SEQUENCE_MS
   );
 }
@@ -152,12 +156,13 @@ function isSamePageLink(link: HTMLAnchorElement): boolean {
 
 function scheduleRedirect(brand: HTMLAnchorElement): void {
   if (redirectTimer) window.clearTimeout(redirectTimer);
-  if (isSamePageLink(brand) || redirectDisabled) return;
+  if (isSamePageLink(brand) || streakFsm.isLocked()) return;
 
   const targetHref = brand.href;
+  const scheduledGen = streakFsm.getGeneration();
   redirectTimer = window.setTimeout(() => {
     redirectTimer = 0;
-    if (running || redirectDisabled) return;
+    if (!streakFsm.isCurrent(scheduledGen) || streakFsm.isLocked()) return;
     resetStreak();
     void navigate(targetHref);
   }, REDIRECT_DEBOUNCE_MS);
@@ -174,8 +179,8 @@ function onBrandClick(e: MouseEvent): void {
   // Always intercept in capture phase so ClientRouter waits on our debounce/sparkle lock.
   e.preventDefault();
 
-  const now = performance.now();
-  if (running || now < cooldownUntil) {
+  const outcome = streakFsm.registerClick(performance.now());
+  if (outcome.ignored) {
     if (redirectTimer) {
       window.clearTimeout(redirectTimer);
       redirectTimer = 0;
@@ -183,29 +188,26 @@ function onBrandClick(e: MouseEvent): void {
     return;
   }
 
-  clickCount = now - lastClickAt <= CLICK_WINDOW_MS ? clickCount + 1 : 1;
-  lastClickAt = now;
-
   if (streakResetTimer) window.clearTimeout(streakResetTimer);
   streakResetTimer = window.setTimeout(resetStreak, CLICK_WINDOW_MS);
 
-  if (clickCount >= SPARKLE_START) {
-    redirectDisabled = true;
-    if (redirectTimer) {
-      window.clearTimeout(redirectTimer);
-      redirectTimer = 0;
-    }
-  } else {
+  if (outcome.shouldScheduleRedirect) {
     scheduleRedirect(brand);
+  } else if (redirectTimer) {
+    window.clearTimeout(redirectTimer);
+    redirectTimer = 0;
   }
 
-  if (clickCount >= SPARKLE_START && clickCount < LIMIT_CLICKS) {
-    const intensity = clickCount - SPARKLE_START + 1;
-    spawnSparkles(brand, 2 + intensity * 2, 34 + intensity * 11);
+  if (outcome.sparkleIntensity > 0) {
+    spawnSparkles(
+      brand,
+      2 + outcome.sparkleIntensity * 2,
+      34 + outcome.sparkleIntensity * 11
+    );
   }
 
-  if (clickCount >= LIMIT_CLICKS) {
-    triggerLimitSequence(brand);
+  if (outcome.triggeredLimit) {
+    triggerLimitSequence(brand, outcome.generation);
   }
 }
 

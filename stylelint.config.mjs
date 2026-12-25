@@ -7,6 +7,8 @@ export default {
     "public/pagefind/**",
     "node_modules/**",
     ".playwright-cli/**",
+    ".stryker-tmp/**",
+    "reports/**",
     "_sandbox/**",
     // Token source layer defines raw primitives, Nord palette, and M3E scale values.
     "src/styles/theme.css",

@@ -1,16 +1,24 @@
 import { prefersReducedMotion, readCssDurationMs } from "@/utils/client";
+import { invariant } from "@/utils/contract";
 import { SPRING_PRESETS, formatGpuTransform } from "@/utils/motion";
+import {
+  createOverlayFsm,
+  type OverlayFsm,
+  type OverlayState,
+} from "@/utils/overlayFsm";
 import {
   playGpuClose,
   playGpuSpring,
   readLiveVisualState,
   type GpuVisualState,
+  type WaapiGroup,
 } from "@/scripts/motion";
 
 export type PopoverVisualState = GpuVisualState;
 
 export type PopoverMotionHandle = {
   kind: "enter" | "exit";
+  generation: number;
   getState: () => PopoverVisualState;
   cancel: (opts?: { preserveStyles?: boolean }) => void;
   flushExit?: () => void;
@@ -26,12 +34,53 @@ type MenuHost = HTMLElement & {
 const RESTING_STATE: PopoverVisualState = { x: 0, y: 0, sx: 1, sy: 1, o: 1 };
 const DEFAULT_EXIT_MS = 220;
 
+const overlayFsms = new WeakMap<HTMLElement, OverlayFsm>();
 const activeMotions = new WeakMap<HTMLElement, PopoverMotionHandle>();
 const exitingMenus = new Set<MenuHost>();
 const menuTriggers = new WeakMap<MenuHost, HTMLElement>();
+const bypassMenuHide = new WeakSet<MenuHost>();
 
 let menuMotionPatched = false;
 let isSwapping = false;
+
+function getOrCreateOverlayFsm(el: HTMLElement): OverlayFsm {
+  let fsm = overlayFsms.get(el);
+  if (!fsm) {
+    fsm = createOverlayFsm(el.id || el.tagName.toLowerCase());
+    overlayFsms.set(el, fsm);
+  }
+  return fsm;
+}
+
+function assertClosedDomInvariant(el: HTMLElement): void {
+  const fsm = overlayFsms.get(el);
+  if (!fsm || fsm.getState() !== "CLOSED") return;
+  invariant(
+    el.dataset.exiting !== "true",
+    `${fsm.name}: CLOSED overlay must not retain data-exiting`
+  );
+  if (el.hasAttribute("popover") || el.tagName === "M3E-MENU") {
+    invariant(
+      !el.matches(":popover-open"),
+      `${fsm.name}: CLOSED popover/menu must not remain :popover-open`
+    );
+  }
+}
+
+export function getOverlayState(el: HTMLElement): OverlayState {
+  return overlayFsms.get(el)?.getState() ?? "CLOSED";
+}
+
+export function isOverlayOpenLike(el: HTMLElement): boolean {
+  return overlayFsms.get(el)?.isOpenLike() ?? false;
+}
+
+export function forceCloseOverlay(el: HTMLElement): void {
+  const fsm = getOrCreateOverlayFsm(el);
+  cancelPopoverMotion(el);
+  fsm.transition("FORCE_CLOSE");
+  assertClosedDomInvariant(el);
+}
 
 export function getSheetExitDurationMs(): number {
   return readCssDurationMs(
@@ -62,7 +111,9 @@ export function getPopoverMotionState(
 
 export function isPopoverExiting(el: HTMLElement): boolean {
   return (
-    activeMotions.get(el)?.kind === "exit" || el.dataset.exiting === "true"
+    overlayFsms.get(el)?.isClosing() === true ||
+    activeMotions.get(el)?.kind === "exit" ||
+    el.dataset.exiting === "true"
   );
 }
 
@@ -93,17 +144,27 @@ export function flushPopoverExit(el: HTMLElement): boolean {
 export function animatePopoverEnter(
   el: HTMLElement,
   initial: PopoverVisualState,
-  origin?: string
+  origin?: string,
+  options?: { generation?: number }
 ): void {
+  const fsm = getOrCreateOverlayFsm(el);
+  const generation =
+    options?.generation !== undefined
+      ? options.generation
+      : fsm.transition(fsm.isClosing() ? "REOPEN_FROM_CLOSING" : "OPEN_START")
+          .generation;
+
+  if (!fsm.isCurrent(generation)) return;
   cancelPopoverMotion(el);
 
   if (prefersReducedMotion()) {
     clearPopoverVisual(el);
+    fsm.transition("OPEN_COMMIT", generation);
     return;
   }
 
   let stopped = false;
-  let anim: Animation | null = null;
+  let anim: WaapiGroup | null = null;
 
   el.style.transform = "";
   el.style.opacity = "";
@@ -129,6 +190,7 @@ export function animatePopoverEnter(
 
   const handle: PopoverMotionHandle = {
     kind: "enter",
+    generation,
     getState: () => readLiveVisualState(el),
     cancel: cleanup,
   };
@@ -137,7 +199,9 @@ export function animatePopoverEnter(
   anim = playGpuSpring(el, initial, RESTING_STATE, SPRING_PRESETS.spatialFast, {
     fill: "forwards",
     onFinished: () => {
-      if (!stopped) cleanup();
+      if (stopped || !fsm.isCurrent(generation)) return;
+      cleanup();
+      fsm.transition("OPEN_COMMIT", generation);
     },
   });
 }
@@ -153,15 +217,18 @@ export function animatePopoverExit(
     onCleanup?: () => void;
   }
 ): void {
+  const fsm = getOrCreateOverlayFsm(el);
   // Sample live composited state strictly before cancelling any active animation.
   const prevState =
     options?.startState ??
     (activeMotions.has(el) ? readLiveVisualState(el) : { ...RESTING_STATE });
   cancelPopoverMotion(el, { preserveStyles: true });
 
+  const closeTx = fsm.transition("CLOSE_START");
+  const generation = closeTx.generation;
   const durationMs = options?.durationMs ?? getSheetExitDurationMs();
   let stopped = false;
-  let anim: Animation | null = null;
+  let anim: WaapiGroup | null = null;
 
   el.dataset.exiting = "true";
   el.style.pointerEvents = "none";
@@ -187,7 +254,7 @@ export function animatePopoverExit(
   };
 
   const finish = () => {
-    if (stopped) return;
+    if (stopped || !fsm.isCurrent(generation)) return;
     stopped = true;
     delete el.dataset.exiting;
     options?.onCleanup?.();
@@ -199,10 +266,13 @@ export function animatePopoverExit(
     anim?.cancel();
     anim = null;
     clearPopoverVisual(el);
+    fsm.transition("CLOSE_COMMIT", generation);
+    assertClosedDomInvariant(el);
   };
 
   const handle: PopoverMotionHandle = {
     kind: "exit",
+    generation,
     getState: () => readLiveVisualState(el),
     cancel: cleanup,
     flushExit: finish,
@@ -219,7 +289,7 @@ export function animatePopoverExit(
   el.style.opacity = "";
   anim = playGpuClose(el, prevState, target, durationMs, {
     onFinished: () => {
-      if (!stopped) finish();
+      if (!stopped && fsm.isCurrent(generation)) finish();
     },
   });
 }
@@ -258,8 +328,7 @@ function flushAllExitingMenus(): void {
 export function patchMenuMotion(): void {
   if (menuMotionPatched) return;
   const Ctor = customElements.get("m3e-menu") as
-    | { prototype: MenuHost }
-    | undefined;
+    { prototype: MenuHost } | undefined;
   if (!Ctor) return;
 
   const proto = Ctor.prototype;
@@ -277,6 +346,7 @@ export function patchMenuMotion(): void {
   menuMotionPatched = true;
 
   proto.show = async function (this: MenuHost, trigger: HTMLElement) {
+    const fsm = getOrCreateOverlayFsm(this);
     const prevTrigger = menuTriggers.get(this);
     const wasExiting = isPopoverExiting(this);
     const resumeState = wasExiting ? readLiveVisualState(this) : null;
@@ -290,6 +360,13 @@ export function patchMenuMotion(): void {
       cancelPopoverMotion(this);
     }
 
+    const openTx = fsm.transition(
+      wasExiting && (!prevTrigger || prevTrigger === trigger)
+        ? "REOPEN_FROM_CLOSING"
+        : "OPEN_START"
+    );
+    const openGen = openTx.generation;
+
     if (trigger) {
       menuTriggers.set(this, trigger);
     }
@@ -301,16 +378,23 @@ export function patchMenuMotion(): void {
     try {
       await origShow.call(this, trigger);
     } finally {
-      delete this.dataset.menuAnim;
+      if (fsm.isCurrent(openGen)) {
+        delete this.dataset.menuAnim;
+      }
     }
+
+    if (!fsm.isCurrent(openGen)) return;
 
     if (!this.isConnected || !this.matches(":popover-open")) {
       clearPopoverVisual(this);
+      fsm.transition("FORCE_CLOSE");
+      assertClosedDomInvariant(this);
       return;
     }
 
     if (prefersReducedMotion()) {
       clearPopoverVisual(this);
+      fsm.transition("OPEN_COMMIT", openGen);
       return;
     }
 
@@ -323,14 +407,22 @@ export function patchMenuMotion(): void {
       o: 0,
     };
 
-    animatePopoverEnter(this, initial, origin);
+    animatePopoverEnter(this, initial, origin, { generation: openGen });
   };
 
   proto.hide = function (this: MenuHost, restoreFocus = false) {
+    if (bypassMenuHide.has(this)) {
+      origHide.call(this, restoreFocus);
+      return;
+    }
+
+    const fsm = getOrCreateOverlayFsm(this);
     if (prefersReducedMotion() || isSwapping) {
       exitingMenus.delete(this);
       cancelPopoverMotion(this);
       origHide.call(this, restoreFocus);
+      fsm.transition("FORCE_CLOSE");
+      assertClosedDomInvariant(this);
       return;
     }
 
@@ -341,6 +433,8 @@ export function patchMenuMotion(): void {
     if (!this.isConnected || !this.matches(":popover-open")) {
       cancelPopoverMotion(this);
       origHide.call(this, restoreFocus);
+      fsm.transition("FORCE_CLOSE");
+      assertClosedDomInvariant(this);
       return;
     }
 
@@ -361,7 +455,12 @@ export function patchMenuMotion(): void {
       this,
       { x: 0, y: isBelow ? -6 : 6, sx: 0.9, sy: 0.9 },
       () => {
-        origHide.call(this, false);
+        bypassMenuHide.add(this);
+        try {
+          origHide.call(this, false);
+        } finally {
+          bypassMenuHide.delete(this);
+        }
       },
       {
         origin,

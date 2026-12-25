@@ -148,21 +148,36 @@ test("createBottomArrivalDetector gates on 2.4 px/ms velocity, sufficient page l
   // Short non-scrollable or insufficiently tall pages never trigger even at high speed
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 0, viewportHeight: 900, atBottom: false, distanceFromBottom: 0 },
+      {
+        scrollTotal: 0,
+        viewportHeight: 900,
+        atBottom: false,
+        distanceFromBottom: 0,
+      },
       { velocityPxPerMs: 5 }
     ),
     { triggered: false, intensity: 0 }
   );
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 320, viewportHeight: 800, atBottom: true, distanceFromBottom: 0 },
+      {
+        scrollTotal: 320,
+        viewportHeight: 800,
+        atBottom: true,
+        distanceFromBottom: 0,
+      },
       { velocityPxPerMs: 5 }
     ),
     { triggered: false, intensity: 0 }
   );
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 430, viewportHeight: 900, atBottom: true, distanceFromBottom: 0 },
+      {
+        scrollTotal: 430,
+        viewportHeight: 900,
+        atBottom: true,
+        distanceFromBottom: 0,
+      },
       { velocityPxPerMs: 5 }
     ),
     { triggered: false, intensity: 0 }
@@ -171,7 +186,12 @@ test("createBottomArrivalDetector gates on 2.4 px/ms velocity, sufficient page l
   // Moderate scroll (< 2.4 px/ms) arrives quietly without pulsing and latches
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 1000, viewportHeight: 900, atBottom: true, distanceFromBottom: 0 },
+      {
+        scrollTotal: 1000,
+        viewportHeight: 900,
+        atBottom: true,
+        distanceFromBottom: 0,
+      },
       { velocityPxPerMs: 1.8 }
     ),
     { triggered: false, intensity: 0 }
@@ -180,14 +200,24 @@ test("createBottomArrivalDetector gates on 2.4 px/ms velocity, sufficient page l
   // Small bounce (< 100px) does not re-arm even if velocity is high
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 1000, viewportHeight: 900, atBottom: false, distanceFromBottom: 80 },
+      {
+        scrollTotal: 1000,
+        viewportHeight: 900,
+        atBottom: false,
+        distanceFromBottom: 80,
+      },
       { velocityPxPerMs: 3.5 }
     ),
     { triggered: false, intensity: 0 }
   );
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 1000, viewportHeight: 900, atBottom: true, distanceFromBottom: 0 },
+      {
+        scrollTotal: 1000,
+        viewportHeight: 900,
+        atBottom: true,
+        distanceFromBottom: 0,
+      },
       { velocityPxPerMs: 3.5 }
     ),
     { triggered: false, intensity: 0 }
@@ -201,7 +231,12 @@ test("createBottomArrivalDetector gates on 2.4 px/ms velocity, sufficient page l
     distanceFromBottom: 100,
   });
   const fastHit = detector.update(
-    { scrollTotal: 1000, viewportHeight: 900, atBottom: true, distanceFromBottom: 0 },
+    {
+      scrollTotal: 1000,
+      viewportHeight: 900,
+      atBottom: true,
+      distanceFromBottom: 0,
+    },
     { velocityPxPerMs: 3.4 }
   );
   assert.equal(fastHit.triggered, true);
@@ -211,14 +246,24 @@ test("createBottomArrivalDetector gates on 2.4 px/ms velocity, sufficient page l
   // Overscroll bounce after firing stays latched
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 1000, viewportHeight: 900, atBottom: false, distanceFromBottom: 40 },
+      {
+        scrollTotal: 1000,
+        viewportHeight: 900,
+        atBottom: false,
+        distanceFromBottom: 40,
+      },
       { velocityPxPerMs: 4 }
     ),
     { triggered: false, intensity: 0 }
   );
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 1000, viewportHeight: 900, atBottom: true, distanceFromBottom: 0 },
+      {
+        scrollTotal: 1000,
+        viewportHeight: 900,
+        atBottom: true,
+        distanceFromBottom: 0,
+      },
       { velocityPxPerMs: 4 }
     ),
     { triggered: false, intensity: 0 }
@@ -228,7 +273,12 @@ test("createBottomArrivalDetector gates on 2.4 px/ms velocity, sufficient page l
   detector.reset();
   assert.deepEqual(
     detector.update(
-      { scrollTotal: 1000, viewportHeight: 900, atBottom: true, distanceFromBottom: 0 },
+      {
+        scrollTotal: 1000,
+        viewportHeight: 900,
+        atBottom: true,
+        distanceFromBottom: 0,
+      },
       { primeOnly: true, velocityPxPerMs: 5 }
     ),
     { triggered: false, intensity: 0 }

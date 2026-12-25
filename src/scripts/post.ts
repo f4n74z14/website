@@ -9,7 +9,9 @@ import {
   animatePopoverEnter,
   animatePopoverExit,
   cancelPopoverMotion,
+  forceCloseOverlay,
   getPopoverMotionState,
+  isOverlayOpenLike,
   isPopoverExiting,
 } from "@/scripts/menus";
 import { initLightbox, type LightboxStrings } from "./lightbox";
@@ -104,19 +106,28 @@ function initPostPage(): void {
   const getPopoverOrigin = () =>
     root.dir === "rtl" ? "bottom left" : "bottom right";
   const isPopoverOpen = () =>
-    Boolean(popover?.matches(":popover-open")) && !isPopoverExiting(popover!);
+    Boolean(popover) &&
+    (popover!.matches(":popover-open") || isOverlayOpenLike(popover!)) &&
+    !isPopoverExiting(popover!);
 
   const closePopover = (options?: {
     immediate?: boolean;
     restoreFocus?: boolean;
   }) => {
-    if (!popover?.hidePopover || !popover.matches(":popover-open")) return;
+    if (!popover?.hidePopover) return;
+    if (
+      !popover.matches(":popover-open") &&
+      !isOverlayOpenLike(popover) &&
+      !isPopoverExiting(popover)
+    ) {
+      return;
+    }
     if (opensToc) fabButton?.setAttribute("aria-expanded", "false");
 
     if (options?.immediate) {
-      cancelPopoverMotion(popover);
       delete popover.dataset.popoverAnim;
-      popover.hidePopover();
+      if (popover.matches(":popover-open")) popover.hidePopover();
+      forceCloseOverlay(popover);
       return;
     }
 
@@ -328,7 +339,7 @@ function initPostPage(): void {
 
   const onPopoverToggle = (e: Event) => {
     if ((e as ToggleEvent).newState === "open") return;
-    if (popover) cancelPopoverMotion(popover);
+    if (popover) forceCloseOverlay(popover);
     if (opensToc) fabButton?.setAttribute("aria-expanded", "false");
   };
 
@@ -351,12 +362,19 @@ function initPostPage(): void {
 
   const cleanupScrollMetrics = subscribeScrollMetrics(schedule);
 
+  const onVisibilityChange = () => {
+    if (document.hidden) closePopover({ immediate: true });
+  };
+
   fabButton?.addEventListener("click", onFabClick);
   document.addEventListener("click", onDocClick);
   document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("visibilitychange", onVisibilityChange);
   popover?.addEventListener("toggle", onPopoverToggle);
   window.addEventListener("resize", onResize, { passive: true });
-  window.visualViewport?.addEventListener("resize", onResize, { passive: true });
+  window.visualViewport?.addEventListener("resize", onResize, {
+    passive: true,
+  });
   schedule();
 
   cleanupPost = () => {
@@ -367,6 +385,7 @@ function initPostPage(): void {
     fabButton?.removeEventListener("click", onFabClick);
     document.removeEventListener("click", onDocClick);
     document.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
     popover?.removeEventListener("toggle", onPopoverToggle);
     window.removeEventListener("resize", onResize);
     window.visualViewport?.removeEventListener("resize", onResize);

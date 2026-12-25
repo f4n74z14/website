@@ -1,25 +1,26 @@
-import {
-  prefersReducedMotion,
-  readCssDurationMs,
-  triggerHapticTick,
-} from "@/utils/client";
+import { prefersReducedMotion, triggerHapticTick } from "@/utils/client";
 import {
   SPRING_PRESETS,
   bakeCloseTrajectory,
+  bakeShapeMorphTrajectory,
   bakeSpringTrajectory,
+  buildMorphPolygonString,
   computeFlipDelta,
   computeMagneticPull,
+  computeScrollRubberBand,
+  computeSqueezeTargets,
   formatGpuTransform,
   parseMatrixTransform,
   parseScaleValue,
   rubberBand,
   shouldDismissGesture,
-  type BakedTrajectory,
   type GpuVisualState,
   type RectLike,
   type SpringConfig,
   type SpringState,
 } from "@/utils/motion";
+import { ensures, isNonEmptyRect, requires } from "@/utils/contract";
+import { createPressFsm } from "@/utils/overlayFsm";
 import {
   computeScrollProgress,
   createBottomArrivalDetector,
@@ -28,6 +29,11 @@ import {
 } from "@/utils/scrollProgress";
 
 export type { GpuVisualState };
+
+export type WaapiGroup = {
+  cancel: () => void;
+  finished: Promise<void>;
+};
 
 function readCurrentScrollTop(): number {
   const scroller = document.scrollingElement ?? document.documentElement;
@@ -48,7 +54,9 @@ export function readScrollProgress(): ScrollProgressResult {
   });
 }
 
-export function subscribeScrollMetrics(listener: () => void): () => void {
+export function subscribeScrollMetrics(
+  listener: (event: Event) => void
+): () => void {
   const vv = window.visualViewport;
   window.addEventListener("scroll", listener, { passive: true });
   window.addEventListener("scrollend", listener, { passive: true });
@@ -80,20 +88,8 @@ export function readLiveVisualState(el: HTMLElement): GpuVisualState {
   };
 }
 
-export function buildTransformKeyframes(
-  trajectory: BakedTrajectory<keyof GpuVisualState>,
-  includeOpacity = true
-): Keyframe[] {
-  return trajectory.samples.map((s, idx) => {
-    const frame: Keyframe = {
-      transform: formatGpuTransform(s.x, s.y, s.sx, s.sy),
-      offset: trajectory.offsets[idx],
-    };
-    if (includeOpacity) {
-      frame.opacity = Math.max(0, Math.min(1, s.o)).toFixed(3);
-    }
-    return frame;
-  });
+function clampOpacity(value: number): string {
+  return Math.max(0, Math.min(1, value)).toFixed(3);
 }
 
 function runWaapi(
@@ -103,11 +99,16 @@ function runWaapi(
   options?: {
     fill?: FillMode;
     easing?: string;
+    iterations?: number;
     onFinished?: () => void;
     onCancel?: () => void;
   }
 ): Animation | null {
-  if (durationMs <= 0 || keyframes.length < 2 || typeof el.animate !== "function") {
+  if (
+    durationMs <= 0 ||
+    keyframes.length < 2 ||
+    typeof el.animate !== "function"
+  ) {
     options?.onFinished?.();
     return null;
   }
@@ -115,6 +116,7 @@ function runWaapi(
     duration: durationMs,
     easing: options?.easing ?? "linear",
     fill: options?.fill ?? "forwards",
+    iterations: options?.iterations ?? 1,
   });
   if (options?.onFinished) {
     anim.finished.then(options.onFinished, () => {
@@ -124,6 +126,42 @@ function runWaapi(
   return anim;
 }
 
+function buildWaapiGroup(
+  anims: Animation[],
+  onFinished?: () => void,
+  onCancel?: () => void
+): WaapiGroup | null {
+  if (anims.length === 0) {
+    onFinished?.();
+    return null;
+  }
+  let cancelled = false;
+  const finished = Promise.all(anims.map(a => a.finished)).then(
+    () => undefined
+  );
+  finished.then(
+    () => {
+      if (!cancelled) onFinished?.();
+    },
+    () => {
+      if (!cancelled) onCancel?.();
+    }
+  );
+  return {
+    cancel: () => {
+      cancelled = true;
+      for (const anim of anims) anim.cancel();
+    },
+    finished,
+  };
+}
+
+function toSpringTrack<K extends string>(
+  initial: Record<K, SpringState | number>
+): Record<K, SpringState | number> {
+  return initial;
+}
+
 export function playGpuSpring(
   el: HTMLElement,
   initial: Record<keyof GpuVisualState, SpringState | number>,
@@ -131,19 +169,48 @@ export function playGpuSpring(
   config: SpringConfig = SPRING_PRESETS.spatialFast,
   options?: {
     includeOpacity?: boolean;
+    effectsConfig?: SpringConfig;
     fill?: FillMode;
     onFinished?: () => void;
   }
-): Animation | null {
-  const trajectory = bakeSpringTrajectory(initial, target, config);
-  const keyframes = buildTransformKeyframes(
-    trajectory,
-    options?.includeOpacity ?? true
+): WaapiGroup | null {
+  const fill = options?.fill ?? "forwards";
+  const anims: Animation[] = [];
+
+  const spatial = bakeSpringTrajectory(
+    toSpringTrack({
+      x: initial.x,
+      y: initial.y,
+      sx: initial.sx,
+      sy: initial.sy,
+    }),
+    { x: target.x, y: target.y, sx: target.sx, sy: target.sy },
+    config
   );
-  return runWaapi(el, keyframes, trajectory.durationMs, {
-    fill: options?.fill ?? "forwards",
-    onFinished: options?.onFinished,
-  });
+  const spatialFrames: Keyframe[] = spatial.samples.map((s, idx) => ({
+    transform: formatGpuTransform(s.x, s.y, s.sx, s.sy),
+    offset: spatial.offsets[idx],
+  }));
+  const spatialAnim = runWaapi(el, spatialFrames, spatial.durationMs, { fill });
+  if (spatialAnim) anims.push(spatialAnim);
+
+  if (options?.includeOpacity ?? true) {
+    const effects = bakeSpringTrajectory(
+      toSpringTrack({ o: initial.o }),
+      { o: target.o },
+      options?.effectsConfig ?? SPRING_PRESETS.effectsFast
+    );
+    const effectsFrames: Keyframe[] = effects.samples.map((s, idx) => ({
+      opacity: clampOpacity(s.o),
+      offset: effects.offsets[idx],
+    }));
+    const effectsAnim = runWaapi(el, effectsFrames, effects.durationMs, {
+      fill,
+    });
+    if (effectsAnim) anims.push(effectsAnim);
+  }
+
+  return buildWaapiGroup(anims, options?.onFinished);
 }
 
 export function playGpuClose(
@@ -151,14 +218,41 @@ export function playGpuClose(
   start: GpuVisualState,
   target: { x?: number; y: number; sx: number; sy: number; o?: number },
   durationMs: number,
-  options?: { onFinished?: () => void }
-): Animation | null {
-  const trajectory = bakeCloseTrajectory(start, target, durationMs);
-  const keyframes = buildTransformKeyframes(trajectory, true);
-  return runWaapi(el, keyframes, trajectory.durationMs, {
+  options?: {
+    effectsConfig?: SpringConfig;
+    onFinished?: () => void;
+  }
+): WaapiGroup | null {
+  const anims: Animation[] = [];
+  const spatial = bakeCloseTrajectory(start, target, durationMs);
+  const spatialFrames: Keyframe[] = spatial.samples.map((s, idx) => ({
+    transform: formatGpuTransform(s.x, s.y, s.sx, s.sy),
+    offset: spatial.offsets[idx],
+  }));
+  const spatialAnim = runWaapi(el, spatialFrames, spatial.durationMs, {
     fill: "forwards",
-    onFinished: options?.onFinished,
   });
+  if (spatialAnim) anims.push(spatialAnim);
+
+  const effects = bakeSpringTrajectory(
+    { o: start.o },
+    { o: target.o ?? 0 },
+    options?.effectsConfig ?? SPRING_PRESETS.effectsFast
+  );
+  const effectsDuration =
+    durationMs > 0
+      ? Math.min(effects.durationMs, Math.max(durationMs, 140))
+      : effects.durationMs;
+  const effectsFrames: Keyframe[] = effects.samples.map((s, idx) => ({
+    opacity: clampOpacity(s.o),
+    offset: effects.offsets[idx],
+  }));
+  const effectsAnim = runWaapi(el, effectsFrames, effectsDuration, {
+    fill: "forwards",
+  });
+  if (effectsAnim) anims.push(effectsAnim);
+
+  return buildWaapiGroup(anims, options?.onFinished);
 }
 
 export function playFlipEntrance(
@@ -168,10 +262,14 @@ export function playFlipEntrance(
 ): () => void {
   if (prefersReducedMotion()) return () => {};
   const lastRect = el.getBoundingClientRect();
-  if (lastRect.width === 0 || lastRect.height === 0) return () => {};
+  if (!isNonEmptyRect(fromRect) || !isNonEmptyRect(lastRect)) return () => {};
+  requires(
+    isNonEmptyRect(fromRect) && isNonEmptyRect(lastRect),
+    "playFlipEntrance requires non-empty source and target rects"
+  );
 
   const delta = computeFlipDelta(fromRect, lastRect);
-  // Keep dock expansion subtle and grounded instead of flying across the whole page.
+  // Keep dock expansion subtle and grounded instead of flying across the page.
   const startX = Math.max(-160, Math.min(160, delta.dx * 0.25));
   const startY = Math.max(-28, Math.min(44, delta.dy * 0.12 + 24));
   const startSx = Math.max(0.86, Math.min(1, delta.sx * 0.5 + 0.5));
@@ -179,7 +277,7 @@ export function playFlipEntrance(
 
   el.style.willChange = "transform";
   let cancelled = false;
-  let anim: Animation | null = null;
+  let anim: WaapiGroup | null = null;
 
   const stop = () => {
     if (cancelled) return;
@@ -322,7 +420,10 @@ export function bindSwipeToDismiss(
     const rawDx = e.clientX - startX;
 
     if (!dragging) {
-      if (Math.abs(e.clientY - startY) < 8 || Math.abs(rawDx) > Math.abs(e.clientY - startY)) {
+      if (
+        Math.abs(e.clientY - startY) < 8 ||
+        Math.abs(rawDx) > Math.abs(e.clientY - startY)
+      ) {
         return;
       }
       dragging = true;
@@ -374,12 +475,10 @@ export function bindSwipeToDismiss(
         velocityThreshold
       )
     ) {
-      if (!preserveTransformOnDismiss) {
-        surface.style.transform = "";
-        surface.style.willChange = "";
-      } else {
-        surface.style.transform = `translate3d(0, ${finalOffset.toFixed(2)}px, 0)`;
-      }
+      surface.style.transform = preserveTransformOnDismiss
+        ? `translate3d(0, ${finalOffset.toFixed(2)}px, 0)`
+        : "";
+      if (!preserveTransformOnDismiss) surface.style.willChange = "";
       currentOffset = 0;
       pendingVisualY = 0;
       triggerHapticTick(8);
@@ -459,7 +558,6 @@ function syncHeaderFlipNav(): void {
     return;
   }
 
-  // Batch all DOM reads before any style or attribute writes.
   const active = getActiveDesktopNavItem(menu);
   let pill = menu.querySelector<HTMLElement>(".nav-flip-indicator");
   const nextRect = active ? measureNavItem(menu, active) : null;
@@ -499,14 +597,18 @@ function syncHeaderFlipNav(): void {
       Math.abs(liveFromRect.h - nextRect.h) > 0.5);
 
   if (needsFlip && liveFromRect) {
+    requires(
+      isNonEmptyRect({ width: nextRect.w, height: nextRect.h }),
+      "syncHeaderFlipNav requires non-empty target rect"
+    );
     const token = navToken;
-    const dx = liveFromRect.x - nextRect.x;
-    const dy = liveFromRect.y - nextRect.y;
-    const sx = liveFromRect.w / nextRect.w;
-    const sy = liveFromRect.h / nextRect.h;
-
     const trajectory = bakeSpringTrajectory(
-      { x: dx, y: dy, sx, sy },
+      {
+        x: liveFromRect.x - nextRect.x,
+        y: liveFromRect.y - nextRect.y,
+        sx: liveFromRect.w / nextRect.w,
+        sy: liveFromRect.h / nextRect.h,
+      },
       { x: 0, y: 0, sx: 1, sy: 1 },
       SPRING_PRESETS.spatialFast
     );
@@ -537,7 +639,7 @@ function syncHeaderFlipNav(): void {
   prevNavRect = nextRect;
 }
 
-// ---- Tactile GPU WAAPI Spring Press-and-Hold for Interactive Surfaces ----
+// ---- Tactile GPU WAAPI Press-and-Hold & Connected Group Squeeze ----
 const PRESS_SELECTOR = [
   "m3e-button",
   "m3e-icon-button",
@@ -557,6 +659,7 @@ const PRESS_SELECTOR = [
   "a[data-footnote-backref]",
   "a.heading-link",
   ".music-link",
+  ".app-prose a:not(.music-button)",
   ".toc-side nav a",
   ".toc-popover nav a",
   "abbr.custom-tooltip",
@@ -577,14 +680,29 @@ const SUBTLE_PRESS_SELECTOR = [
 const NESTED_INTERACTIVE_SELECTOR =
   "a, button, m3e-button, m3e-icon-button, m3e-assist-chip, m3e-card.music-button, abbr.custom-tooltip";
 
-type PressEntry = {
+const SQUEEZE_GROUP_SELECTOR = "[data-md3-squeeze-group], m3e-chip-set";
+const SQUEEZE_ITEM_SELECTOR =
+  "m3e-button, m3e-icon-button, m3e-assist-chip, button";
+
+type WaapiEntry = {
   anim: Animation | null;
   token: number;
 };
 
-const activePressEntries = new WeakMap<HTMLElement, PressEntry>();
+const pressFsm = createPressFsm();
+const activePressEntries = new WeakMap<HTMLElement, WaapiEntry>();
+const activeSqueezeEntries = new WeakMap<HTMLElement, WaapiEntry>();
+const activeSqueezeElements = new Set<HTMLElement>();
 
-function animatePress(el: HTMLElement, target: number): void {
+function animatePress(
+  el: HTMLElement,
+  target: number,
+  onSettled?: () => void
+): void {
+  ensures(
+    target >= 0.955 && target <= 1,
+    `animatePress target scale out of bounds: ${target}`
+  );
   const existing = activePressEntries.get(el);
   if (prefersReducedMotion()) {
     if (existing) {
@@ -594,15 +712,15 @@ function animatePress(el: HTMLElement, target: number): void {
     }
     el.style.scale = "";
     el.style.willChange = "";
+    onSettled?.();
     return;
   }
 
-  // Sample live composited scale before cancelling so rapid reversals never snap.
   const startScale = existing?.anim
     ? parseScaleValue(getComputedStyle(el).scale)
     : parseScaleValue(el.style.scale);
 
-  const entry: PressEntry = existing ?? { anim: null, token: 0 };
+  const entry: WaapiEntry = existing ?? { anim: null, token: 0 };
   entry.token += 1;
   const token = entry.token;
   entry.anim?.cancel();
@@ -632,9 +750,137 @@ function animatePress(el: HTMLElement, target: number): void {
         entry.anim = null;
         el.style.scale = "";
         el.style.willChange = "";
+        onSettled?.();
+      }
+    },
+    onCancel: () => {
+      if (entry.token !== token) return;
+      if (isRelease) {
+        entry.anim = null;
+        el.style.scale = "";
+        el.style.willChange = "";
+        onSettled?.();
       }
     },
   });
+}
+
+function animateSqueeze(
+  el: HTMLElement,
+  targetX: number,
+  targetSx: number,
+  isRelease: boolean
+): void {
+  const existing = activeSqueezeEntries.get(el);
+  if (prefersReducedMotion()) {
+    if (existing) {
+      existing.token += 1;
+      existing.anim?.cancel();
+      existing.anim = null;
+    }
+    el.style.transform = "";
+    el.style.willChange = "";
+    return;
+  }
+
+  const live = existing?.anim ? readLiveVisualState(el) : { x: 0, sx: 1 };
+  const entry: WaapiEntry = existing ?? { anim: null, token: 0 };
+  entry.token += 1;
+  const token = entry.token;
+  entry.anim?.cancel();
+  entry.anim = null;
+  activeSqueezeEntries.set(el, entry);
+
+  const trajectory = bakeSpringTrajectory(
+    { x: live.x, sx: live.sx },
+    { x: targetX, sx: targetSx },
+    SPRING_PRESETS.spatialFast
+  );
+  if (trajectory.durationMs === 0) {
+    if (isRelease) {
+      el.style.transform = "";
+      el.style.willChange = "";
+    }
+    return;
+  }
+
+  const keyframes: Keyframe[] = trajectory.samples.map((s, idx) => ({
+    transform: formatGpuTransform(s.x, 0, s.sx, 1),
+    offset: trajectory.offsets[idx],
+  }));
+
+  el.style.willChange = "transform";
+  entry.anim = runWaapi(el, keyframes, trajectory.durationMs, {
+    fill: "forwards",
+    onFinished: () => {
+      if (entry.token !== token) return;
+      if (isRelease) {
+        entry.anim?.cancel();
+        entry.anim = null;
+        el.style.transform = "";
+        el.style.willChange = "";
+      }
+    },
+  });
+}
+
+function releaseSqueezeGroup(): void {
+  if (activeSqueezeElements.size === 0) return;
+  for (const el of activeSqueezeElements) {
+    animateSqueeze(el, 0, 1, true);
+  }
+  activeSqueezeElements.clear();
+}
+
+function triggerSqueezeGroup(pressItem: HTMLElement): void {
+  if (prefersReducedMotion()) return;
+  const squeezeTarget = pressItem.matches(SQUEEZE_ITEM_SELECTOR)
+    ? pressItem
+    : pressItem.closest<HTMLElement>(SQUEEZE_ITEM_SELECTOR);
+  if (!squeezeTarget || squeezeTarget.closest("m3e-menu")) return;
+
+  const group = squeezeTarget.closest<HTMLElement>(SQUEEZE_GROUP_SELECTOR);
+  if (!group) return;
+
+  const candidates = Array.from(
+    group.querySelectorAll<HTMLElement>(SQUEEZE_ITEM_SELECTOR)
+  ).filter(el => !el.closest("m3e-menu"));
+
+  // Batch layout reads before starting WAAPI group displacement.
+  const visible = candidates
+    .map(el => {
+      const r = el.getBoundingClientRect();
+      const liveX = activeSqueezeEntries.get(el)?.anim
+        ? readLiveVisualState(el).x
+        : 0;
+      return {
+        el,
+        rect: {
+          left: r.left - liveX,
+          top: r.top,
+          width: r.width,
+          height: r.height,
+        },
+      };
+    })
+    .filter(item => item.rect.width > 0 && item.rect.height > 0);
+
+  const activeIndex = visible.findIndex(item => item.el === squeezeTarget);
+  if (activeIndex === -1 || visible.length < 2) return;
+
+  const targets = computeSqueezeTargets(
+    visible.map(item => item.rect),
+    activeIndex
+  );
+  if (!targets.some(t => t.x !== 0)) return;
+
+  releaseSqueezeGroup();
+  for (let i = 0; i < visible.length; i++) {
+    const t = targets[i];
+    if (t.x === 0 && Math.abs(t.sx - 1) < 0.001) continue;
+    activeSqueezeElements.add(visible[i].el);
+    animateSqueeze(visible[i].el, t.x, t.sx, false);
+  }
 }
 
 function getPressTarget(node: EventTarget | null): HTMLElement | null {
@@ -659,13 +905,35 @@ let pressStartX = 0;
 let pressStartY = 0;
 let pressPointerId: number | null = null;
 
-const releasePress = () => {
-  if (!pressedEl) return;
+const releasePress = (immediate = false) => {
+  releaseSqueezeGroup();
+  if (!pressedEl) {
+    if (immediate) pressFsm.transition("FORCE_IDLE");
+    return;
+  }
   const el = pressedEl;
   pressedEl = null;
   pressPointerId = null;
   delete el.dataset.pressed;
-  animatePress(el, 1);
+
+  if (immediate) {
+    const existing = activePressEntries.get(el);
+    if (existing) {
+      existing.token += 1;
+      existing.anim?.cancel();
+      existing.anim = null;
+    }
+    el.style.scale = "";
+    el.style.willChange = "";
+    pressFsm.transition("FORCE_IDLE");
+    return;
+  }
+
+  const releaseTx = pressFsm.transition("RELEASE");
+  const releaseGen = releaseTx.generation;
+  animatePress(el, 1, () => {
+    pressFsm.transition("SETTLED", releaseGen);
+  });
 };
 
 document.addEventListener("pointerdown", e => {
@@ -677,10 +945,12 @@ document.addEventListener("pointerdown", e => {
   pressPointerId = e.pointerId;
   pressStartX = e.clientX;
   pressStartY = e.clientY;
+  pressFsm.transition("POINTER_DOWN");
   target.dataset.pressed = "true";
   if (!prefersReducedMotion()) {
     const scale = target.matches(SUBTLE_PRESS_SELECTOR) ? 0.985 : 0.955;
     animatePress(target, scale);
+    triggerSqueezeGroup(target);
   }
 });
 
@@ -695,8 +965,8 @@ document.addEventListener(
   { passive: true }
 );
 
-document.addEventListener("pointerup", releasePress);
-document.addEventListener("pointercancel", releasePress);
+document.addEventListener("pointerup", () => releasePress());
+document.addEventListener("pointercancel", () => releasePress());
 document.addEventListener(
   "pointerleave",
   e => {
@@ -707,8 +977,342 @@ document.addEventListener(
   },
   { capture: true, passive: true }
 );
-window.addEventListener("blur", releasePress);
-window.addEventListener("scroll", releasePress, { passive: true, capture: true });
+window.addEventListener("blur", () => releasePress());
+window.addEventListener("scroll", () => releasePress(), {
+  passive: true,
+  capture: true,
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) releasePress(true);
+});
+
+// ---- Expressive Shape Morphing (MusicButton / MusicPlayer Cookie_8) ----
+type MorphEntry = {
+  targetProgress: number;
+  morphStartProgress: number;
+  morphStartTimeMs: number;
+  samples: number[];
+  durationMs: number;
+  morphAnim: Animation | null;
+  spinAnim: Animation | null;
+  counterSpinAnim: Animation | null;
+  morphToken: number;
+  spinToken: number;
+};
+
+const morphEntries = new WeakMap<HTMLElement, MorphEntry>();
+let morphObserver: MutationObserver | null = null;
+let playerMorphSyncToken = 0;
+
+function resolveMorphTargetProgress(state: string): number {
+  if (state === "playing") return 1;
+  if (state === "loading") return 0.58;
+  return 0;
+}
+
+function readLiveMorphProgress(entry: MorphEntry | undefined): number {
+  if (!entry) return 0;
+  if (!entry.morphAnim || entry.durationMs <= 0 || entry.samples.length === 0) {
+    return entry.targetProgress;
+  }
+  const rawAnimTime = entry.morphAnim.currentTime;
+  const elapsedFallback = Math.max(
+    0,
+    performance.now() - entry.morphStartTimeMs
+  );
+  const t =
+    typeof rawAnimTime === "number" && Number.isFinite(rawAnimTime)
+      ? rawAnimTime > 0 || elapsedFallback < 16
+        ? rawAnimTime
+        : elapsedFallback
+      : elapsedFallback;
+  if (!Number.isFinite(t)) return entry.morphStartProgress;
+  const ratio = Math.max(0, Math.min(1, t / entry.durationMs));
+  const idx = Math.min(
+    entry.samples.length - 1,
+    Math.round(ratio * (entry.samples.length - 1))
+  );
+  const sample = entry.samples[idx];
+  return Number.isFinite(sample)
+    ? Math.max(-0.15, Math.min(1.15, sample))
+    : entry.targetProgress;
+}
+
+function readRotationDeg(el: HTMLElement): number {
+  const raw = getComputedStyle(el).transform;
+  if (!raw || raw === "none" || !raw.startsWith("matrix(")) return 0;
+  const end = raw.lastIndexOf(")");
+  const vals = raw
+    .slice(7, end)
+    .split(",")
+    .map(v => Number.parseFloat(v.trim()));
+  if (
+    vals.length !== 6 ||
+    !Number.isFinite(vals[0]) ||
+    !Number.isFinite(vals[1])
+  ) {
+    return 0;
+  }
+  const deg = (Math.atan2(vals[1], vals[0]) * 180) / Math.PI;
+  return ((deg % 360) + 360) % 360;
+}
+
+function syncMorphSpin(
+  el: HTMLElement,
+  entry: MorphEntry,
+  isPlaying: boolean,
+  counterEl?: HTMLElement | null
+): void {
+  if (prefersReducedMotion()) {
+    entry.spinToken += 1;
+    entry.spinAnim?.cancel();
+    entry.counterSpinAnim?.cancel();
+    entry.spinAnim = null;
+    entry.counterSpinAnim = null;
+    el.style.transform = "";
+    if (counterEl) counterEl.style.transform = "";
+    return;
+  }
+
+  if (isPlaying) {
+    if (entry.spinAnim?.effect?.getTiming().iterations === Infinity) return;
+    entry.spinToken += 1;
+    const startDeg = readRotationDeg(el);
+    entry.spinAnim?.cancel();
+    entry.counterSpinAnim?.cancel();
+    entry.spinAnim = runWaapi(
+      el,
+      [
+        { transform: `rotate(${startDeg.toFixed(1)}deg)` },
+        { transform: `rotate(${(startDeg + 360).toFixed(1)}deg)` },
+      ],
+      12000,
+      { fill: "none", iterations: Infinity }
+    );
+    entry.counterSpinAnim = counterEl
+      ? runWaapi(
+          counterEl,
+          [
+            { transform: `rotate(${(-startDeg).toFixed(1)}deg)` },
+            { transform: `rotate(${(-(startDeg + 360)).toFixed(1)}deg)` },
+          ],
+          12000,
+          { fill: "none", iterations: Infinity }
+        )
+      : null;
+    return;
+  }
+
+  if (!entry.spinAnim) return;
+  entry.spinToken += 1;
+  const spinToken = entry.spinToken;
+  const liveDeg = readRotationDeg(el);
+  entry.spinAnim.cancel();
+  entry.counterSpinAnim?.cancel();
+  entry.spinAnim = null;
+  entry.counterSpinAnim = null;
+
+  const endDeg = liveDeg > 180 ? 360 : 0;
+  const trajectory = bakeSpringTrajectory(
+    { r: liveDeg },
+    { r: endDeg },
+    SPRING_PRESETS.spatialDefault
+  );
+  if (trajectory.durationMs === 0) {
+    el.style.transform = "";
+    if (counterEl) counterEl.style.transform = "";
+    return;
+  }
+
+  const frames = trajectory.samples.map((s, idx) => ({
+    transform: `rotate(${s.r.toFixed(2)}deg)`,
+    offset: trajectory.offsets[idx],
+  }));
+  entry.spinAnim = runWaapi(el, frames, trajectory.durationMs, {
+    fill: "forwards",
+    onFinished: () => {
+      if (entry.spinToken !== spinToken) return;
+      entry.spinAnim?.cancel();
+      entry.spinAnim = null;
+      el.style.transform = "";
+    },
+  });
+
+  if (counterEl) {
+    const counterFrames = trajectory.samples.map((s, idx) => ({
+      transform: `rotate(${(-s.r).toFixed(2)}deg)`,
+      offset: trajectory.offsets[idx],
+    }));
+    entry.counterSpinAnim = runWaapi(
+      counterEl,
+      counterFrames,
+      trajectory.durationMs,
+      {
+        fill: "forwards",
+        onFinished: () => {
+          if (entry.spinToken !== spinToken) return;
+          entry.counterSpinAnim?.cancel();
+          entry.counterSpinAnim = null;
+          counterEl.style.transform = "";
+        },
+      }
+    );
+  }
+}
+
+function applyShapeMorph(
+  el: HTMLElement,
+  state: string,
+  cornerRatio: number,
+  counterEl?: HTMLElement | null
+): void {
+  const existing = morphEntries.get(el);
+  const nextTarget = resolveMorphTargetProgress(state);
+  const entry: MorphEntry = existing ?? {
+    targetProgress: 0,
+    morphStartProgress: 0,
+    morphStartTimeMs: 0,
+    samples: [],
+    durationMs: 0,
+    morphAnim: null,
+    spinAnim: null,
+    counterSpinAnim: null,
+    morphToken: 0,
+    spinToken: 0,
+  };
+  morphEntries.set(el, entry);
+
+  if (prefersReducedMotion()) {
+    entry.morphToken += 1;
+    entry.morphAnim?.cancel();
+    entry.morphAnim = null;
+    entry.targetProgress = nextTarget;
+    entry.morphStartProgress = nextTarget;
+    entry.morphStartTimeMs = 0;
+    entry.samples = [];
+    entry.durationMs = 0;
+    syncMorphSpin(el, entry, false, counterEl);
+    el.style.clipPath =
+      nextTarget > 0
+        ? buildMorphPolygonString(nextTarget, { cornerRatio })
+        : "";
+    el.style.willChange = "";
+    return;
+  }
+
+  const liveProgress = readLiveMorphProgress(existing);
+  const shouldMorph =
+    !existing ||
+    Math.abs(nextTarget - entry.targetProgress) > 0.002 ||
+    (nextTarget > 0 && !el.style.clipPath && !entry.morphAnim);
+
+  if (shouldMorph) {
+    entry.morphToken += 1;
+    const morphToken = entry.morphToken;
+    entry.morphAnim?.cancel();
+    entry.morphAnim = null;
+    entry.targetProgress = nextTarget;
+    entry.morphStartProgress = liveProgress;
+    entry.morphStartTimeMs = performance.now();
+
+    const traj = bakeShapeMorphTrajectory(
+      liveProgress,
+      nextTarget,
+      SPRING_PRESETS.spatialDefault,
+      { cornerRatio }
+    );
+    entry.samples = traj.samples;
+    entry.durationMs = traj.durationMs;
+
+    if (traj.durationMs > 0 && traj.clipPaths.length >= 2) {
+      el.style.willChange = "clip-path, transform";
+      const frames: Keyframe[] = traj.clipPaths.map((clipPath, idx) => ({
+        clipPath,
+        offset: traj.offsets[idx],
+      }));
+      entry.morphAnim = runWaapi(el, frames, traj.durationMs, {
+        fill: "forwards",
+        onFinished: () => {
+          if (entry.morphToken !== morphToken) return;
+          if (nextTarget === 0 && entry.targetProgress === 0) {
+            entry.morphAnim?.cancel();
+            entry.morphAnim = null;
+            el.style.clipPath = "";
+            el.style.willChange = "";
+          }
+        },
+      });
+    } else if (nextTarget === 0) {
+      el.style.clipPath = "";
+      el.style.willChange = "";
+    }
+  }
+
+  syncMorphSpin(el, entry, state === "playing", counterEl);
+}
+
+function syncMusicButtonMorph(btn: HTMLElement): void {
+  const orbShape = btn.querySelector<HTMLElement>(".music-orb-shape");
+  if (!orbShape) return;
+  applyShapeMorph(orbShape, btn.dataset.musicState ?? "idle", 1 / 3);
+}
+
+function syncMusicPlayerMorph(player: HTMLElement): void {
+  const syncToken = ++playerMorphSyncToken;
+  const playBtn = player.querySelector<
+    HTMLElement & { updateComplete?: Promise<boolean> }
+  >("#music-play");
+  if (!playBtn) return;
+
+  const applyToShadow = () => {
+    if (syncToken !== playerMorphSyncToken || !playBtn.isConnected) return;
+    const base = playBtn.shadowRoot?.querySelector<HTMLElement>(".base");
+    const wrapper = playBtn.shadowRoot?.querySelector<HTMLElement>(".wrapper");
+    if (!base) return;
+    applyShapeMorph(base, player.dataset.state ?? "idle", 0.2, wrapper);
+  };
+
+  if (playBtn.shadowRoot?.querySelector(".base")) {
+    applyToShadow();
+    return;
+  }
+
+  void customElements.whenDefined("m3e-icon-button").then(async () => {
+    await playBtn.updateComplete;
+    applyToShadow();
+  });
+}
+
+function initMusicMorphObserver(): void {
+  for (const btn of document.querySelectorAll<HTMLElement>(
+    ".music-button[data-music-state]"
+  )) {
+    syncMusicButtonMorph(btn);
+  }
+  const player = document.getElementById("music-player");
+  if (player) syncMusicPlayerMorph(player);
+
+  if (morphObserver || !document.body) return;
+  morphObserver = new MutationObserver(records => {
+    for (const record of records) {
+      const target = record.target;
+      if (!(target instanceof HTMLElement)) continue;
+      if (record.attributeName === "data-music-state") {
+        syncMusicButtonMorph(target);
+      } else if (
+        record.attributeName === "data-state" &&
+        target.id === "music-player"
+      ) {
+        syncMusicPlayerMorph(target);
+      }
+    }
+  });
+  morphObserver.observe(document.body, {
+    attributes: true,
+    subtree: true,
+    attributeFilter: ["data-music-state", "data-state"],
+  });
+}
 
 // ---- Progressive Scroll Reveals for Article Components ----
 const REVEAL_SELECTOR = [
@@ -773,12 +1377,9 @@ function initScrollReveals(isSwap = false): void {
     return;
   }
 
-  // Batch all layout reads strictly before writing data-reveal attributes.
   const foldY = window.innerHeight * 0.96;
   const measurements = targets
-    .filter(
-      el => el.dataset.reveal !== "in" && el.dataset.reveal !== "settled"
-    )
+    .filter(el => el.dataset.reveal !== "in" && el.dataset.reveal !== "settled")
     .map(el => ({ el, top: el.getBoundingClientRect().top }));
 
   const pending: HTMLElement[] = [];
@@ -807,13 +1408,21 @@ function initScrollReveals(isSwap = false): void {
   }
 }
 
-// ---- Global Bottom-of-Site Background Pulse (Velocity-Gated WAAPI Wave) ----
+// ---- Global Bottom-of-Site Background Pulse & Scroll Rubber-Banding ----
 const bottomPulseDetector = createBottomArrivalDetector();
 const scrollVelocityTracker = createScrollVelocityTracker();
-let bottomPulseAnim: Animation | null = null;
+let bottomPulseAnim: WaapiGroup | null = null;
 let bottomPulseToken = 0;
-let bottomPulseFrame = 0;
-let cleanupBottomPulseScroll: (() => void) | undefined;
+let scrollMetricsFrame = 0;
+let cleanupScrollMetrics: (() => void) | undefined;
+
+let lastRubberScrollTop = 0;
+let lastRubberTimeMs = 0;
+let signedRubberVelocity = 0;
+let rubberSettleTimer = 0;
+let rubberTargets: HTMLElement[] = [];
+const activeRubberElements = new Set<HTMLElement>();
+const activeRubberEntries = new WeakMap<HTMLElement, WaapiEntry>();
 
 function clearBottomPulse(): void {
   bottomPulseToken += 1;
@@ -829,10 +1438,7 @@ function triggerBottomPulse(intensity = 1): void {
   if (!el) return;
 
   triggerHapticTick(8);
-  const root = document.documentElement;
-  const durationMs = readCssDurationMs("--duration-bottom-pulse", 580, root);
   const vh = window.innerHeight || 800;
-
   const live = bottomPulseAnim ? readLiveVisualState(el) : null;
   bottomPulseToken += 1;
   const token = bottomPulseToken;
@@ -841,89 +1447,261 @@ function triggerBottomPulse(intensity = 1): void {
 
   const startY = live ? live.y : vh * 0.82;
   const startSy = live ? live.sy : 0.88;
-  const startO = live
-    ? Math.max(live.o, 0.72 * intensity)
-    : 0.82 * intensity;
-  const endY = -vh * 1.04;
+  const startO = live ? Math.max(live.o, 0.72 * intensity) : 0.82 * intensity;
   const peakO = Math.min(1, Math.max(0.55, intensity));
-  const tailO = Number((0.92 * peakO).toFixed(3));
 
-  const keyframes: Keyframe[] = [
-    {
-      opacity: startO.toFixed(3),
-      transform: `translate3d(0, ${startY.toFixed(2)}px, 0) scaleY(${startSy.toFixed(3)})`,
-      offset: 0,
-    },
-    {
-      opacity: peakO.toFixed(3),
-      offset: 0.12,
-    },
-    {
-      opacity: tailO,
-      offset: 0.76,
-    },
-    {
-      opacity: "0",
-      transform: `translate3d(0, ${endY.toFixed(2)}px, 0) scaleY(1.1)`,
-      offset: 1,
-    },
+  const spatial = bakeSpringTrajectory(
+    { y: startY, sy: startSy },
+    { y: -vh * 1.04, sy: 1.1 },
+    SPRING_PRESETS.spatialDefault
+  );
+  const spatialFrames: Keyframe[] = spatial.samples.map((s, idx) => ({
+    transform: `translate3d(0, ${s.y.toFixed(2)}px, 0) scaleY(${s.sy.toFixed(3)})`,
+    offset: spatial.offsets[idx],
+  }));
+
+  const rise = bakeSpringTrajectory(
+    { o: startO },
+    { o: peakO },
+    SPRING_PRESETS.effectsFast
+  );
+  const fade = bakeSpringTrajectory(
+    { o: peakO },
+    { o: 0 },
+    SPRING_PRESETS.effectsDefault
+  );
+  const effectsDuration = rise.durationMs + fade.durationMs;
+  const opacityFrames: Keyframe[] = [
+    ...rise.samples.map((s, idx) => ({
+      opacity: clampOpacity(s.o),
+      offset: (rise.offsets[idx] * rise.durationMs) / effectsDuration,
+    })),
+    ...fade.samples.slice(1).map((s, idx) => ({
+      opacity: clampOpacity(s.o),
+      offset:
+        (rise.durationMs + fade.offsets[idx + 1] * fade.durationMs) /
+        effectsDuration,
+    })),
   ];
 
   el.style.willChange = "transform, opacity";
-  bottomPulseAnim = runWaapi(el, keyframes, durationMs, {
+  const anims: Animation[] = [];
+  const spatialAnim = runWaapi(el, spatialFrames, spatial.durationMs, {
     fill: "none",
-    easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-    onFinished: () => {
-      if (bottomPulseToken !== token) return;
-      bottomPulseAnim = null;
-      el.style.willChange = "";
-    },
-    onCancel: () => {
-      if (bottomPulseToken !== token) return;
-      bottomPulseAnim = null;
-      el.style.willChange = "";
-    },
   });
+  if (spatialAnim) anims.push(spatialAnim);
+  const opacityAnim = runWaapi(el, opacityFrames, effectsDuration, {
+    fill: "none",
+  });
+  if (opacityAnim) anims.push(opacityAnim);
+
+  const cleanup = () => {
+    if (bottomPulseToken !== token) return;
+    bottomPulseAnim = null;
+    el.style.willChange = "";
+  };
+  bottomPulseAnim = buildWaapiGroup(anims, cleanup, cleanup);
 }
 
-function checkBottomPulse(primeOnly = false): void {
+function isRubberTargetSettled(el: HTMLElement): boolean {
+  const host = el.matches(".stagger-item")
+    ? el
+    : el.closest<HTMLElement>(".toc-side > nav");
+  if (!host) return false;
+  if (
+    host.matches(".toc-side > nav") &&
+    host.dataset.reveal !== "in" &&
+    host.dataset.reveal !== "settled"
+  ) {
+    return false;
+  }
+  const hasRunningCss = host
+    .getAnimations()
+    .some(a => a instanceof CSSAnimation && a.playState === "running");
+  if (hasRunningCss) return false;
+  if (el.matches(".stagger-item") && el.style.animation !== "none") {
+    el.style.animation = "none";
+  }
+  return true;
+}
+
+function settleScrollRubberBand(): void {
+  if (rubberSettleTimer) {
+    window.clearTimeout(rubberSettleTimer);
+    rubberSettleTimer = 0;
+  }
+  if (activeRubberElements.size === 0) return;
+
+  for (const el of activeRubberElements) {
+    const existing = activeRubberEntries.get(el);
+    const liveSy = existing?.anim
+      ? readLiveVisualState(el).sy
+      : parseMatrixTransform(el.style.transform).sy;
+    const entry: WaapiEntry = existing ?? { anim: null, token: 0 };
+    entry.token += 1;
+    const token = entry.token;
+    entry.anim?.cancel();
+    entry.anim = null;
+    activeRubberEntries.set(el, entry);
+    el.style.transform = "";
+
+    const traj = bakeSpringTrajectory(
+      { sy: liveSy },
+      { sy: 1 },
+      SPRING_PRESETS.spatialFast
+    );
+    if (traj.durationMs === 0) {
+      el.style.transformOrigin = "";
+      el.style.willChange = "";
+      continue;
+    }
+
+    const frames: Keyframe[] = traj.samples.map((s, idx) => ({
+      transform: `translate3d(0, 0, 0) scale3d(1, ${s.sy.toFixed(4)}, 1)`,
+      offset: traj.offsets[idx],
+    }));
+    entry.anim = runWaapi(el, frames, traj.durationMs, {
+      fill: "forwards",
+      onFinished: () => {
+        if (entry.token !== token) return;
+        entry.anim?.cancel();
+        entry.anim = null;
+        el.style.transform = "";
+        el.style.transformOrigin = "";
+        el.style.willChange = "";
+      },
+    });
+  }
+  activeRubberElements.clear();
+}
+
+function clearScrollRubberBand(): void {
+  if (rubberSettleTimer) {
+    window.clearTimeout(rubberSettleTimer);
+    rubberSettleTimer = 0;
+  }
+  for (const el of rubberTargets) {
+    const entry = activeRubberEntries.get(el);
+    if (entry) {
+      entry.token += 1;
+      entry.anim?.cancel();
+      entry.anim = null;
+    }
+    el.style.transform = "";
+    el.style.transformOrigin = "";
+    el.style.willChange = "";
+  }
+  activeRubberElements.clear();
+  signedRubberVelocity = 0;
+}
+
+function applyScrollRubberBand(velocityPxPerMs: number): void {
+  if (prefersReducedMotion() || rubberTargets.length === 0) return;
+  const { sy, origin } = computeScrollRubberBand(velocityPxPerMs);
+  if (Math.abs(sy - 1) <= 0.0005) {
+    settleScrollRubberBand();
+    return;
+  }
+
+  const vh = window.innerHeight || 800;
+  // Batch bounding-rect reads strictly before writing transform updates.
+  const visible = rubberTargets
+    .filter(el => el.isConnected && isRubberTargetSettled(el))
+    .filter(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.bottom > -80 && r.top < vh + 80;
+    });
+
+  for (const el of visible) {
+    const entry = activeRubberEntries.get(el);
+    if (entry?.anim) {
+      entry.token += 1;
+      entry.anim.cancel();
+      entry.anim = null;
+    }
+    el.style.willChange = "transform";
+    el.style.transformOrigin = origin;
+    el.style.transform = `translate3d(0, 0, 0) scale3d(1, ${sy.toFixed(4)}, 1)`;
+    activeRubberElements.add(el);
+  }
+
+  if (rubberSettleTimer) window.clearTimeout(rubberSettleTimer);
+  rubberSettleTimer = window.setTimeout(settleScrollRubberBand, 85);
+}
+
+function checkScrollMetrics(): void {
   const progress = readScrollProgress();
-  const velocityPxPerMs = scrollVelocityTracker.getPeak(performance.now());
+  const now = performance.now();
   const result = bottomPulseDetector.update(progress, {
-    primeOnly,
-    velocityPxPerMs,
+    primeOnly: false,
+    velocityPxPerMs: scrollVelocityTracker.getPeak(now),
   });
   if (result.triggered) {
     triggerBottomPulse(result.intensity);
   }
+  applyScrollRubberBand(signedRubberVelocity);
 }
 
-function onBottomPulseScrollMetric(): void {
-  scrollVelocityTracker.record(readCurrentScrollTop(), performance.now());
-  if (!bottomPulseFrame) {
-    bottomPulseFrame = requestAnimationFrame(() => {
-      bottomPulseFrame = 0;
-      checkBottomPulse(false);
+function onScrollMetricEvent(e: Event): void {
+  const now = performance.now();
+  const top = readCurrentScrollTop();
+  scrollVelocityTracker.record(top, now);
+
+  if (e.type === "scrollend") {
+    signedRubberVelocity = 0;
+    settleScrollRubberBand();
+    return;
+  }
+
+  const dt = now - lastRubberTimeMs;
+  if (lastRubberTimeMs > 0 && dt > 0 && dt <= 120) {
+    const raw = (top - lastRubberScrollTop) / dt;
+    signedRubberVelocity = signedRubberVelocity * 0.45 + raw * 0.55;
+  } else {
+    signedRubberVelocity = 0;
+  }
+  lastRubberScrollTop = top;
+  lastRubberTimeMs = now;
+
+  if (!scrollMetricsFrame) {
+    scrollMetricsFrame = requestAnimationFrame(() => {
+      scrollMetricsFrame = 0;
+      checkScrollMetrics();
     });
   }
 }
 
-function initBottomPulse(): void {
-  cleanupBottomPulseScroll?.();
-  if (bottomPulseFrame) {
-    cancelAnimationFrame(bottomPulseFrame);
-    bottomPulseFrame = 0;
+function initScrollEffects(): void {
+  cleanupScrollMetrics?.();
+  if (scrollMetricsFrame) {
+    cancelAnimationFrame(scrollMetricsFrame);
+    scrollMetricsFrame = 0;
   }
   clearBottomPulse();
+  clearScrollRubberBand();
   bottomPulseDetector.reset();
   scrollVelocityTracker.reset();
-  scrollVelocityTracker.record(readCurrentScrollTop(), performance.now());
-  checkBottomPulse(true);
-  cleanupBottomPulseScroll = subscribeScrollMetrics(onBottomPulseScrollMetric);
+
+  rubberTargets = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      "li.stagger-item:has(> m3e-card.post-card), .toc-side nav li"
+    )
+  );
+  const top = readCurrentScrollTop();
+  lastRubberScrollTop = top;
+  lastRubberTimeMs = performance.now();
+  scrollVelocityTracker.record(top, lastRubberTimeMs);
+  bottomPulseDetector.update(readScrollProgress(), {
+    primeOnly: true,
+    velocityPxPerMs: 0,
+  });
+  cleanupScrollMetrics = subscribeScrollMetrics(onScrollMetricEvent);
 }
 
 // ---- Subtle Magnetic Cursor Pull for BackToTopButton (#post-fab) ----
-const finePointerMedia = window.matchMedia("(hover: hover) and (pointer: fine)");
+const finePointerMedia = window.matchMedia(
+  "(hover: hover) and (pointer: fine)"
+);
 let magnetAnim: Animation | null = null;
 let magnetToken = 0;
 let magnetLastX = 0;
@@ -1057,14 +1835,15 @@ document.addEventListener("astro:before-swap", () => {
   stopNavAnim();
   disconnectReveals();
   releasePress();
-  cleanupBottomPulseScroll?.();
-  cleanupBottomPulseScroll = undefined;
+  cleanupScrollMetrics?.();
+  cleanupScrollMetrics = undefined;
   clearBottomPulse();
+  clearScrollRubberBand();
   cleanupMagnet?.();
   cleanupMagnet = undefined;
 });
 
-// Run inside the ViewTransition update callback so new-page snapshots already have final reveal states.
+// Run inside ViewTransition callback so new-page snapshots already have final reveal states.
 document.addEventListener("astro:after-swap", () => {
   initScrollReveals(true);
 });
@@ -1072,8 +1851,9 @@ document.addEventListener("astro:after-swap", () => {
 document.addEventListener("astro:page-load", () => {
   const isNavigated = document.documentElement.hasAttribute("data-navigated");
   initScrollReveals(isNavigated);
-  initBottomPulse();
+  initScrollEffects();
   initMagneticFab();
+  initMusicMorphObserver();
   requestAnimationFrame(() => {
     syncHeaderFlipNav();
   });
@@ -1086,8 +1866,9 @@ window.addEventListener("resize", () => {
 });
 desktopNavMedia.addEventListener("change", syncHeaderFlipNav);
 initScrollReveals(false);
-initBottomPulse();
+initScrollEffects();
 initMagneticFab();
+initMusicMorphObserver();
 requestAnimationFrame(() => {
   syncHeaderFlipNav();
 });

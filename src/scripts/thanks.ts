@@ -1,3 +1,4 @@
+import { nordPalette } from "@/constants/nord";
 import { prefersReducedMotion } from "@/utils/client";
 import {
   buildNordRibbonPaths,
@@ -54,8 +55,8 @@ function initThanksSwatches(): void {
 
   const simulation = createNordSimulation(
     swatches.length,
-    "#88c0d0",
-    "#5e81ac"
+    nordPalette[8],
+    nordPalette[10]
   );
   let activeColorSelected = false;
   let stageWidth = stage.clientWidth || 480;

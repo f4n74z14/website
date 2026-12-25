@@ -30,6 +30,7 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
 >
   <span class="music-button-content">
     <span class="music-button-orb" aria-hidden="true">
+      <span class="music-orb-shape" aria-hidden="true"></span>
       <IconPlay class="music-glyph music-button-glyph music-button-glyph-play" />
       <IconPause class="music-glyph music-button-glyph music-button-glyph-pause" />
       <IconRefresh class="music-glyph music-button-glyph music-button-glyph-retry" />
@@ -73,8 +74,7 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     gap: 0.75rem;
     min-width: 0;
     max-width: 100%;
-    padding: var(--music-btn-pad) 1rem var(--music-btn-pad)
-      var(--music-btn-pad);
+    padding: var(--music-btn-pad) 1rem var(--music-btn-pad) var(--music-btn-pad);
   }
 
   .music-button-orb {
@@ -85,13 +85,25 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     height: 2.25rem;
     flex: none;
     border-radius: calc(var(--music-btn-radius) - var(--music-btn-pad));
-    background-color: var(--primary-container);
     color: var(--on-primary-container);
     transition:
-      background-color var(--duration-effects-default)
-        var(--spring-effects-default),
       color var(--duration-effects-default) var(--spring-effects-default),
       transform var(--duration-spatial-default) var(--spring-spatial-default);
+  }
+
+  .music-orb-shape {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background-color: var(--primary-container);
+    pointer-events: none;
+    transition: background-color var(--duration-effects-default)
+      var(--spring-effects-default);
+  }
+
+  .music-button-glyph {
+    z-index: 1;
   }
 
   .music-button-glyph:is(svg),
@@ -159,9 +171,12 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
   }
 
   m3e-card.music-button[data-pressed="true"] .music-button-orb {
-    background-color: var(--accent);
     color: var(--accent-foreground);
     transform: scale(1.06);
+  }
+
+  m3e-card.music-button[data-pressed="true"] .music-orb-shape {
+    background-color: var(--accent);
   }
 
   @media (hover: hover) {
@@ -172,9 +187,12 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
     }
 
     m3e-card.music-button:hover .music-button-orb {
-      background-color: var(--accent);
       color: var(--accent-foreground);
       transform: scale(1.05);
+    }
+
+    m3e-card.music-button:hover .music-orb-shape {
+      background-color: var(--accent);
     }
   }
 
@@ -200,13 +218,20 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
 
   .music-button[data-music-state="playing"] .music-button-orb,
   .music-button[data-music-state="loading"] .music-button-orb {
-    background-color: var(--accent);
     color: var(--accent-foreground);
   }
 
+  .music-button[data-music-state="playing"] .music-orb-shape,
+  .music-button[data-music-state="loading"] .music-orb-shape {
+    background-color: var(--accent);
+  }
+
   .music-button[data-music-state="error"] .music-button-orb {
-    background-color: var(--error);
     color: var(--on-error);
+  }
+
+  .music-button[data-music-state="error"] .music-orb-shape {
+    background-color: var(--error);
   }
 
   m3e-card.music-button[data-music-enter="swap"] {
@@ -277,6 +302,7 @@ const { href, title, artist, loop = false, class: className } = Astro.props;
   @media (prefers-reduced-motion: reduce), print {
     m3e-card.music-button,
     .music-button-orb,
+    .music-orb-shape,
     .music-button-title,
     .music-button-artist,
     .music-button-glyph {

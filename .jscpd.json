@@ -10,6 +10,8 @@
     "**/public/pagefind/**",
     "**/node_modules/**",
     "**/.playwright-cli/**",
+    "**/.stryker-tmp/**",
+    "**/reports/**",
     "**/*.test.ts",
     "src/content/**",
     "src/pages/test.astro",

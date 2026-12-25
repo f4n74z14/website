@@ -23,6 +23,7 @@ import {
 } from "@/utils/motion";
 import { bindSwipeToDismiss, playFlipEntrance } from "@/scripts/motion";
 import { ensureMusicPlayerM3e } from "@/scripts/m3e";
+import { createPlaybackFsm, createSeekbarFsm } from "@/utils/musicPlayerFsm";
 
 type M3eControlElement = HTMLElement & {
   disabled: boolean;
@@ -119,17 +120,14 @@ function createMusicPlayer(
   const loadingIndicator = player.querySelector("#music-loading");
   let stopFlip: (() => void) | null = null;
 
+  const playbackFsm = createPlaybackFsm();
+  const seekbarFsm = createSeekbarFsm();
   let userVolume = getSavedVolume();
   let fadeProgress = 1;
-  let isFadingOut = false;
   let fadeRaf = 0;
   let fadeFallbackTimer: ReturnType<typeof setTimeout> | null = null;
   let fadeResolve: (() => void) | null = null;
   let fadePromise: Promise<void> | null = null;
-  let isResolvingTrack = false;
-  let isBuffering = false;
-  let hasError = false;
-  let requestId = 0;
   let resolveController: AbortController | null = null;
 
   let activeTrackId: string | null = null;
@@ -211,6 +209,7 @@ function createMusicPlayer(
       seekSpringRaf = 0;
     }
     seekSpringTarget = null;
+    if (seekbarFsm.isSpringing()) seekbarFsm.transition("CANCEL");
   };
 
   const animateSeekSpring = (from: number, to: number, duration: number) => {
@@ -227,6 +226,8 @@ function createMusicPlayer(
 
     const continuing = seekSpringRaf !== 0 && seekSpringTarget !== null;
     if (seekSpringRaf) cancelAnimationFrame(seekSpringRaf);
+    const springTx = seekbarFsm.transition("COMMIT_TAP");
+    const springGen = springTx.generation;
 
     seekSpringState = continuing
       ? seekSpringState
@@ -237,7 +238,11 @@ function createMusicPlayer(
     let lastTime = performance.now();
     const tick = (now: number) => {
       const target = seekSpringTarget;
-      if (target === null || progress.seeking) {
+      if (
+        !seekbarFsm.isCurrent(springGen) ||
+        target === null ||
+        progress.seeking
+      ) {
         seekSpringRaf = 0;
         seekSpringTarget = null;
         return;
@@ -257,6 +262,7 @@ function createMusicPlayer(
         progress.value = target;
         seekSpringRaf = 0;
         seekSpringTarget = null;
+        seekbarFsm.transition("SPRING_SETTLED", springGen);
         return;
       }
       seekSpringRaf = requestAnimationFrame(tick);
@@ -350,25 +356,22 @@ function createMusicPlayer(
   };
 
   const updatePlayerUI = () => {
-    const isPlaying = !audio.paused && !audio.ended && !isFadingOut;
-    const isLoading = isResolvingTrack || isBuffering;
     const hasSrc = audio.hasAttribute("src");
-    const state = hasError
-      ? "error"
-      : isLoading
-        ? "loading"
-        : isPlaying
-          ? "playing"
-          : hasSrc
-            ? "paused"
-            : "idle";
+    const state = playbackFsm.deriveUiState({
+      paused: audio.paused,
+      ended: audio.ended,
+      hasSrc,
+    });
+    const isPlaying = state === "playing";
+    const isLoading = state === "loading";
+    const hasError = state === "error";
 
     if (state !== lastState) {
       lastState = state;
       player.dataset.state = state;
     }
 
-    playButton.disabled = isResolvingTrack || (!hasError && !hasSrc);
+    playButton.disabled = playbackFsm.isResolving() || (!hasError && !hasSrc);
     playButton.setAttribute(
       "aria-label",
       hasError ? strings.retry : isPlaying ? strings.pause : strings.play
@@ -379,8 +382,14 @@ function createMusicPlayer(
   };
 
   const setBuffering = (value: boolean) => {
-    if (isBuffering === value) return;
-    isBuffering = value;
+    if (value) {
+      if (playbackFsm.isBuffering()) return;
+      playbackFsm.transition("WAIT_BUFFER");
+    } else if (playbackFsm.isBuffering()) {
+      playbackFsm.transition(audio.paused ? "CAN_PLAY" : "PLAYING");
+    } else {
+      return;
+    }
     updatePlayerUI();
   };
 
@@ -397,6 +406,7 @@ function createMusicPlayer(
 
   const resetProgressUI = () => {
     cancelSeekSpring();
+    seekbarFsm.transition("CANCEL");
     pointerState = null;
     delete progress.dataset.dragging;
     setProgressDisabled(true);
@@ -418,7 +428,9 @@ function createMusicPlayer(
 
   const cancelFade = () => {
     clearFadeTimers();
-    isFadingOut = false;
+    if (playbackFsm.isFadingOut()) {
+      playbackFsm.transition("PAUSE");
+    }
     fadePromise = null;
     const resolve = fadeResolve;
     fadeResolve = null;
@@ -469,7 +481,7 @@ function createMusicPlayer(
     animateFade(
       duration,
       ratio => {
-        if (isFadingOut || audio.paused) return false;
+        if (playbackFsm.isFadingOut() || audio.paused) return false;
         fadeProgress =
           startFactor + (1 - startFactor) * computeFadeFactor(ratio, "in");
         audio.volume = userVolume * fadeProgress;
@@ -488,10 +500,11 @@ function createMusicPlayer(
       audio.volume = userVolume;
       return Promise.resolve();
     }
-    if (isFadingOut && fadePromise) return fadePromise;
+    if (playbackFsm.isFadingOut() && fadePromise) return fadePromise;
 
     cancelFade();
-    isFadingOut = true;
+    const fadeGen = playbackFsm.getGeneration();
+    playbackFsm.transition("FADE_OUT_START");
     updatePlayerUI();
 
     const startFactor = fadeProgress;
@@ -501,8 +514,14 @@ function createMusicPlayer(
 
       const finish = () => {
         clearFadeTimers();
+        if (!playbackFsm.isCurrent(fadeGen)) {
+          fadePromise = null;
+          fadeResolve = null;
+          resolve();
+          return;
+        }
         audio.pause();
-        isFadingOut = false;
+        playbackFsm.transition("FADE_OUT_DONE", fadeGen);
         fadeProgress = 1;
         audio.volume = userVolume;
         fadePromise = null;
@@ -515,6 +534,7 @@ function createMusicPlayer(
       animateFade(
         duration,
         ratio => {
+          if (!playbackFsm.isCurrent(fadeGen)) return false;
           fadeProgress = startFactor * computeFadeFactor(ratio, "out");
           audio.volume = userVolume * fadeProgress;
         },
@@ -580,6 +600,7 @@ function createMusicPlayer(
         ? clamp(seekSpringState.position, 0, duration)
         : clamp(progress.value, 0, duration);
       cancelSeekSpring();
+      seekbarFsm.transition("POINTER_DOWN");
       pointerState = {
         id: event.pointerId,
         startX: event.clientX,
@@ -618,6 +639,7 @@ function createMusicPlayer(
         Math.abs(event.clientX - pointerState.startX) > 4
       ) {
         pointerState.dragging = true;
+        seekbarFsm.transition("DRAG_START");
         progress.dataset.dragging = "true";
       }
       if (pointerState.dragging) {
@@ -643,6 +665,7 @@ function createMusicPlayer(
     }
     const duration = getValidDuration();
     if (!commit || duration === null) {
+      seekbarFsm.transition("CANCEL");
       if (duration !== null && state.dragging) {
         progress.value = state.from;
         setTimeText(currentLabel, formatTime(state.from), false);
@@ -652,6 +675,7 @@ function createMusicPlayer(
 
     const target = valueFromPointer(event, duration);
     if (state.dragging) {
+      seekbarFsm.transition("COMMIT_DRAG");
       progress.value = target;
       audio.currentTime = target;
       setTimeText(currentLabel, formatTime(target), false);
@@ -730,10 +754,10 @@ function createMusicPlayer(
   );
 
   async function playAudio(): Promise<void> {
-    if (isResolvingTrack || !audio.hasAttribute("src")) return;
+    if (playbackFsm.isResolving() || !audio.hasAttribute("src")) return;
     if (audio.ended) audio.currentTime = 0;
 
-    if (isFadingOut) {
+    if (playbackFsm.isFadingOut()) {
       cancelFade();
       updatePlayerUI();
     }
@@ -749,27 +773,30 @@ function createMusicPlayer(
       await audio.play();
     } catch (error) {
       if (isAbortError(error)) return;
-      isBuffering = false;
+      if (playbackFsm.isBuffering()) playbackFsm.transition("PAUSE");
       updatePlayerUI();
     }
   }
 
   function startStreamOnServer(trackId: string, server: string, reqId: number) {
-    if (reqId !== requestId) return;
+    if (!playbackFsm.isCurrent(reqId)) return;
 
     clearWatchdog();
-    hasError = false;
+    playbackFsm.transition("STREAM_START", reqId);
     activeTrackId = trackId;
     activeStreamServer = server;
     attemptedStreamServers.add(server);
-    isBuffering = true;
 
     audio.src = buildStreamUrl(server, trackId);
     audio.load();
     updatePlayerUI();
 
     streamWatchdog = setTimeout(() => {
-      if (reqId === requestId && isBuffering && audio.readyState < 2) {
+      if (
+        playbackFsm.isCurrent(reqId) &&
+        playbackFsm.isBuffering() &&
+        audio.readyState < 2
+      ) {
         void failoverStream(reqId);
       }
     }, STREAM_LOAD_TIMEOUT_MS);
@@ -780,7 +807,7 @@ function createMusicPlayer(
   }
 
   async function failoverStream(reqId: number): Promise<void> {
-    if (reqId !== requestId || !activeTrackId) return;
+    if (!playbackFsm.isCurrent(reqId) || !activeTrackId) return;
 
     clearWatchdog();
     if (activeStreamServer) {
@@ -797,7 +824,7 @@ function createMusicPlayer(
 
     if (!nextServer) {
       await warmDiscovery();
-      if (reqId !== requestId || !activeTrackId) return;
+      if (!playbackFsm.isCurrent(reqId) || !activeTrackId) return;
       nextServer = serverPool
         .getServers()
         .find(s => !attemptedStreamServers.has(s));
@@ -809,9 +836,8 @@ function createMusicPlayer(
     }
 
     shouldAutoPlay = false;
-    isBuffering = false;
-    hasError = true;
     resetAudioElement();
+    playbackFsm.transition("ERROR", reqId);
     resetProgressUI();
     updatePlayerUI();
   }
@@ -836,20 +862,25 @@ function createMusicPlayer(
   audio.addEventListener("timeupdate", updateProgress);
   audio.addEventListener("seeked", updateProgress);
 
-  audio.addEventListener("play", updatePlayerUI);
+  audio.addEventListener("play", () => {
+    playbackFsm.transition("PLAYING");
+    updatePlayerUI();
+  });
   audio.addEventListener("pause", () => {
-    isBuffering = false;
+    if (!playbackFsm.isResolving() && !shouldAutoPlay) {
+      playbackFsm.transition("PAUSE");
+    }
     updatePlayerUI();
   });
   audio.addEventListener("playing", () => {
     clearWatchdog();
-    hasError = false;
-    setBuffering(false);
+    playbackFsm.transition("PLAYING");
+    updatePlayerUI();
   });
   audio.addEventListener("canplay", () => {
     clearWatchdog();
-    hasError = false;
-    setBuffering(false);
+    playbackFsm.transition(audio.paused ? "CAN_PLAY" : "PLAYING");
+    updatePlayerUI();
   });
   audio.addEventListener("waiting", () => {
     if (!audio.paused) setBuffering(true);
@@ -859,25 +890,26 @@ function createMusicPlayer(
   });
   audio.addEventListener("error", () => {
     if (!audio.hasAttribute("src")) return;
-    void failoverStream(requestId);
+    void failoverStream(playbackFsm.getGeneration());
   });
   audio.addEventListener("ended", () => {
+    playbackFsm.transition("ENDED");
     audio.currentTime = 0;
     setTimeText(currentLabel, "0:00", false);
     updatePlayerUI();
   });
 
   function togglePlayback() {
-    if (isResolvingTrack) return;
+    if (playbackFsm.isResolving()) return;
 
-    if (hasError && audio.dataset.track) {
+    if (playbackFsm.hasError() && audio.dataset.track) {
       void loadTrack(audio.dataset.track, audio.loop);
       return;
     }
 
     if (!audio.hasAttribute("src")) return;
 
-    if (audio.paused || isFadingOut) {
+    if (audio.paused || playbackFsm.isFadingOut()) {
       shouldAutoPlay = true;
       void playAudio();
     } else {
@@ -889,15 +921,12 @@ function createMusicPlayer(
   playButton.addEventListener("click", togglePlayback);
 
   async function loadTrack(trackUrl: string, loop: boolean): Promise<void> {
-    const currentRequest = ++requestId;
+    const currentRequest = playbackFsm.transition("LOAD_START").generation;
     resolveController?.abort();
 
     const controller = new AbortController();
     resolveController = controller;
 
-    hasError = false;
-    isResolvingTrack = true;
-    isBuffering = false;
     activeTrackId = null;
     activeStreamServer = null;
     attemptedStreamServers = new Set();
@@ -927,28 +956,27 @@ function createMusicPlayer(
         } catch (err) {
           if (isAbortError(err)) throw err;
           await warmDiscovery();
-          if (currentRequest !== requestId) return;
+          if (!playbackFsm.isCurrent(currentRequest)) return;
           ({ id: trackId, server: preferredServer } = await resolveTrack());
         }
         resolvedTracks.set(trackUrl, trackId);
       }
 
       await fadeDone;
-      if (currentRequest !== requestId) return;
+      if (!playbackFsm.isCurrent(currentRequest)) return;
       resetAudioElement();
       resolveController = null;
-      isResolvingTrack = false;
 
       startStreamOnServer(trackId, preferredServer, currentRequest);
     } catch (error) {
-      if (currentRequest !== requestId) return;
+      if (!playbackFsm.isCurrent(currentRequest)) return;
       resolveController = null;
-      isResolvingTrack = false;
-      isBuffering = false;
 
       if (!isAbortError(error)) {
-        hasError = true;
         shouldAutoPlay = false;
+        playbackFsm.transition("ERROR", currentRequest);
+      } else {
+        playbackFsm.transition("RESET", currentRequest);
       }
 
       resetAudioElement();
@@ -972,8 +1000,8 @@ function createMusicPlayer(
     setTrackLabel(link.dataset.artist, link.dataset.title);
     audiusLink.href = trackUrl;
 
-    if (audio.dataset.track === trackUrl && !hasError) {
-      if (!isResolvingTrack && audio.hasAttribute("src")) {
+    if (audio.dataset.track === trackUrl && !playbackFsm.hasError()) {
+      if (!playbackFsm.isResolving() && audio.hasAttribute("src")) {
         togglePlayback();
       }
       return;
@@ -983,13 +1011,10 @@ function createMusicPlayer(
   }
 
   const clearTrackState = () => {
-    const req = ++requestId;
+    const req = playbackFsm.transition("RESET").generation;
     resolveController?.abort();
     resolveController = null;
     clearWatchdog();
-    isResolvingTrack = false;
-    isBuffering = false;
-    hasError = false;
     shouldAutoPlay = false;
     delete audio.dataset.track;
     activeTrackId = null;
@@ -1003,7 +1028,7 @@ function createMusicPlayer(
     const closeRequest = clearTrackState();
 
     await fadeOutAndPause(200);
-    if (closeRequest !== requestId) return;
+    if (!playbackFsm.isCurrent(closeRequest)) return;
 
     resetAudioElement();
     resetProgressUI();
@@ -1039,7 +1064,7 @@ function createMusicPlayer(
 
     if (!audio.paused) {
       void fadeOutAndPause(200).then(() => {
-        if (swapRequest === requestId) resetAudioElement();
+        if (playbackFsm.isCurrent(swapRequest)) resetAudioElement();
       });
     } else {
       resetAudioElement();

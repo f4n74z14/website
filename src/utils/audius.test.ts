@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import * as fc from "fast-check";
 import {
   buildStreamUrl,
   clamp,
@@ -159,4 +160,105 @@ test("clamp bounds values and handles non-finite inputs safely", () => {
   assert.equal(clamp(5, 0, 1), 1);
   assert.equal(clamp(NaN, 0.2, 1), 0.2);
   assert.equal(clamp(Infinity, 0, 1), 0);
+});
+
+test("property: isValidAudiusServer rejects non-HTTPS, IPv4, localhost, and userinfo URLs", () => {
+  const ipv4Arb = fc
+    .tuple(
+      fc.integer({ min: 0, max: 255 }),
+      fc.integer({ min: 0, max: 255 }),
+      fc.integer({ min: 0, max: 255 }),
+      fc.integer({ min: 0, max: 255 })
+    )
+    .map(parts => parts.join("."));
+
+  const labelArb = fc.stringMatching(/^[a-z0-9]{1,10}$/);
+
+  fc.assert(
+    fc.property(labelArb, host => {
+      assert.equal(isValidAudiusServer(`http://${host}.audius.co`), null);
+      assert.equal(
+        isValidAudiusServer(`https://user:pass@${host}.audius.co`),
+        null
+      );
+    }),
+    { numRuns: 100 }
+  );
+
+  fc.assert(
+    fc.property(ipv4Arb, ip => {
+      assert.equal(isValidAudiusServer(`https://${ip}`), null);
+    }),
+    { numRuns: 100 }
+  );
+
+  assert.equal(isValidAudiusServer("https://localhost"), null);
+  assert.equal(isValidAudiusServer("https://127.0.0.1:8080"), null);
+});
+
+test("property: createServerPool preserves uniqueness and valid ordering across operations", () => {
+  const serverArb = fc
+    .stringMatching(/^[a-z0-9]{1,8}$/)
+    .map(name => `https://${name}.audius.co`);
+
+  const opArb = fc.record({
+    type: fc.constantFrom(
+      "fail" as const,
+      "success" as const,
+      "merge" as const
+    ),
+    index: fc.integer({ min: 0, max: 5 }),
+    extra: fc.array(serverArb, { minLength: 0, maxLength: 3 }),
+  });
+
+  fc.assert(
+    fc.property(
+      fc.uniqueArray(serverArb, { minLength: 1, maxLength: 6 }),
+      fc.array(opArb, { minLength: 1, maxLength: 25 }),
+      (initial, ops) => {
+        const pool = createServerPool(initial);
+        for (const op of ops) {
+          const servers = pool.getServers();
+          const target = servers[op.index % servers.length];
+          if (op.type === "fail") {
+            pool.markFailed(target);
+          } else if (op.type === "success") {
+            pool.markSuccess(target);
+          } else {
+            pool.mergeServers(op.extra);
+          }
+          const next = pool.getServers();
+          assert.equal(next.length, new Set(next).size);
+          assert.equal(pool.getCurrent(), next[0]);
+        }
+      }
+    ),
+    { numRuns: 120 }
+  );
+});
+
+test("property: computeFadeFactor is bounded in [0, 1] and monotonic", () => {
+  fc.assert(
+    fc.property(
+      fc.double({ min: -1, max: 2, noNaN: true }),
+      fc.double({ min: -1, max: 2, noNaN: true }),
+      (a, b) => {
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
+
+        const outLo = computeFadeFactor(lo, "out");
+        const outHi = computeFadeFactor(hi, "out");
+        assert.ok(outLo >= 0 && outLo <= 1);
+        assert.ok(outHi >= 0 && outHi <= 1);
+        assert.ok(outLo >= outHi);
+
+        const inLo = computeFadeFactor(lo, "in");
+        const inHi = computeFadeFactor(hi, "in");
+        assert.ok(inLo >= 0 && inLo <= 1);
+        assert.ok(inHi >= 0 && inHi <= 1);
+        assert.ok(inLo <= inHi);
+      }
+    ),
+    { numRuns: 200 }
+  );
 });

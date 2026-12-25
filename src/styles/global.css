@@ -467,13 +467,11 @@
     margin-bottom: 0;
   }
 
-  .callout-title-icon,
-  .callout-fold-icon {
+  .callout-title-icon {
     color: color-mix(in srgb, var(--rc-color-light) 60%, var(--nord-0));
   }
 
-  [data-theme="dark"] .callout-title-icon,
-  [data-theme="dark"] .callout-fold-icon {
+  [data-theme="dark"] .callout-title-icon {
     color: color-mix(in srgb, var(--rc-color-dark) 75%, var(--nord-6) 25%);
   }
 
@@ -483,17 +481,34 @@
     stroke: currentColor;
   }
 
+  .callout[data-collapsible="true"] {
+    padding: 0;
+    overflow: hidden;
+  }
+
   .callout[data-collapsible="true"] > .callout-title {
-    margin-bottom: 8px;
+    @apply focus-outline flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none focus-visible:-outline-offset-2;
+    margin-bottom: 0;
     border-radius: var(--md-sys-shape-corner-medium);
     transition: background-color var(--duration-effects-fast)
       var(--spring-effects-fast);
   }
 
+  .callout[data-collapsible="true"] > .callout-title .callout-title-text {
+    font-weight: 500;
+  }
+
+  .callout[data-collapsible="true"] > .callout-title .callout-fold-icon {
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline-end: 0;
+    color: var(--muted-foreground);
+  }
+
   .callout[data-collapsible="true"] > .callout-title[data-pressed="true"] {
     background-color: color-mix(
       in srgb,
-      var(--md-sys-color-on-surface) 8%,
+      var(--md-sys-color-on-surface) 9%,
       transparent
     );
   }
@@ -508,9 +523,12 @@
     }
   }
 
-  .callout[data-collapsible="true"]:not([open]) > .callout-title,
-  .callout[data-collapsible="true"][data-animating="close"] > .callout-title {
-    margin-bottom: 0;
+  .callout[data-collapsible="true"] > .callout-content {
+    padding: 0 1.125rem 0.875rem;
+  }
+
+  .callout[data-collapsible="true"] > .callout-content > :first-child {
+    margin-top: 0.125rem;
   }
 
   .callout[data-collapsible="true"] > .callout-title .callout-fold-icon svg {
@@ -1110,8 +1128,7 @@
       ),
       radial-gradient(
         70% 34% at 82% 48%,
-        color-mix(in srgb, var(--md-sys-color-surface-tint) 24%, transparent)
-          0%,
+        color-mix(in srgb, var(--md-sys-color-surface-tint) 24%, transparent) 0%,
         transparent 100%
       );
   }
@@ -1201,8 +1218,8 @@
       color-mix(in srgb, var(--nord-13) 18%, transparent) 38%,
       transparent 68%
     );
-    animation: limit-bloom var(--duration-limit-sequence)
-      var(--ease-emphasized) forwards;
+    animation: limit-bloom var(--duration-limit-sequence) var(--ease-emphasized)
+      forwards;
   }
 
   html[data-theme="dark"] .limit-flashlight {

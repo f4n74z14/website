@@ -1,3 +1,5 @@
+import { ensures, isFiniteNumber } from "./contract";
+
 export type ScrollProgressInput = {
   scrollTop: number;
   scrollHeight: number;
@@ -95,6 +97,15 @@ export function computeScrollProgress(
   const activeThreshold = input.activeRatio ?? DEFAULT_ACTIVE_RATIO;
   const completeThreshold = input.completeRatio ?? DEFAULT_COMPLETE_RATIO;
 
+  ensures(
+    isFiniteNumber(ratio) && ratio >= 0 && ratio <= 1,
+    "computeScrollProgress ratio must stay strictly within [0, 1]"
+  );
+  ensures(
+    !atBottom || ratio === 1,
+    "computeScrollProgress ratio must equal 1 when atBottom is true"
+  );
+
   return {
     ratio,
     isActive: ratio > activeThreshold,
@@ -134,7 +145,9 @@ export function createScrollVelocityTracker(
   const prune = (nowMs: number): void => {
     const cutoff = nowMs - windowMs;
     if (samples.length === 0) return;
-    samples = samples.filter(sample => sample.timeMs >= cutoff && sample.timeMs <= nowMs);
+    samples = samples.filter(
+      sample => sample.timeMs >= cutoff && sample.timeMs <= nowMs
+    );
   };
 
   const getPeak = (nowMs: number): number => {
@@ -212,12 +225,18 @@ export function computePulseIntensity(
   velocityPxPerMs: number,
   minVelocityPxPerMs = DEFAULT_MIN_PULSE_VELOCITY_PX_PER_MS
 ): number {
-  if (!Number.isFinite(velocityPxPerMs) || velocityPxPerMs < minVelocityPxPerMs) {
+  if (
+    !Number.isFinite(velocityPxPerMs) ||
+    velocityPxPerMs < minVelocityPxPerMs
+  ) {
     return 0;
   }
   const normalized = Math.min(
     1,
-    Math.max(0, (velocityPxPerMs - minVelocityPxPerMs) / MAX_PULSE_VELOCITY_SPAN)
+    Math.max(
+      0,
+      (velocityPxPerMs - minVelocityPxPerMs) / MAX_PULSE_VELOCITY_SPAN
+    )
   );
   return Number(
     (MIN_PULSE_INTENSITY + normalized * (1 - MIN_PULSE_INTENSITY)).toFixed(3)
@@ -260,7 +279,10 @@ export function createBottomArrivalDetector(
         minScrollDistancePx,
         sanitizePositive(progress.viewportHeight) * minViewportRatio
       );
-      if (progress.scrollTotal <= 0 || progress.scrollTotal < requiredScrollTotal) {
+      if (
+        progress.scrollTotal <= 0 ||
+        progress.scrollTotal < requiredScrollTotal
+      ) {
         armed = true;
         return { triggered: false, intensity: 0 };
       }

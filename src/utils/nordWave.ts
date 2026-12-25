@@ -1,3 +1,5 @@
+import { nordPalette } from "../constants/nord";
+
 export type NordWaveGroup = "polar" | "snow" | "frost" | "aurora";
 
 export type NordWaveProfile = {
@@ -55,22 +57,22 @@ export type SwatchTargetInput = {
 };
 
 const NORD_GROUP_MAP: Record<string, NordWaveGroup> = {
-  "#2e3440": "polar",
-  "#3b4252": "polar",
-  "#434c5e": "polar",
-  "#4c566a": "polar",
-  "#d8dee9": "snow",
-  "#e5e9f0": "snow",
-  "#eceff4": "snow",
-  "#8fbcbb": "frost",
-  "#88c0d0": "frost",
-  "#81a1c1": "frost",
-  "#5e81ac": "frost",
-  "#bf616a": "aurora",
-  "#d08770": "aurora",
-  "#ebcb8b": "aurora",
-  "#a3be8c": "aurora",
-  "#b48ead": "aurora",
+  [nordPalette[0]]: "polar",
+  [nordPalette[1]]: "polar",
+  [nordPalette[2]]: "polar",
+  [nordPalette[3]]: "polar",
+  [nordPalette[4]]: "snow",
+  [nordPalette[5]]: "snow",
+  [nordPalette[6]]: "snow",
+  [nordPalette[7]]: "frost",
+  [nordPalette[8]]: "frost",
+  [nordPalette[9]]: "frost",
+  [nordPalette[10]]: "frost",
+  [nordPalette[11]]: "aurora",
+  [nordPalette[12]]: "aurora",
+  [nordPalette[13]]: "aurora",
+  [nordPalette[14]]: "aurora",
+  [nordPalette[15]]: "aurora",
 };
 
 const WAVE_PROFILES: Record<NordWaveGroup, NordWaveProfile> = {
@@ -205,19 +207,19 @@ export function getRelativeLuminance(hex: string): number {
 export function computeWaveStrokeColor(hex: string, isDark: boolean): string {
   const lum = getRelativeLuminance(hex);
   if (!isDark && lum > 0.56) {
-    const anchor = lum > 0.75 ? "#4c566a" : "#5e81ac";
+    const anchor = lum > 0.75 ? nordPalette[3] : nordPalette[10];
     return lerpHexColor(hex, anchor, lum > 0.75 ? 0.36 : 0.28);
   }
   if (isDark && lum < 0.08) {
-    return lerpHexColor(hex, "#81a1c1", 0.38);
+    return lerpHexColor(hex, nordPalette[9], 0.38);
   }
   return lerpHexColor(hex, hex, 1);
 }
 
 export function createNordSimulation(
   swatchCount: number,
-  initialColor = "#88c0d0",
-  secondaryColor = "#5e81ac"
+  initialColor: string = nordPalette[8],
+  secondaryColor: string = nordPalette[10]
 ): NordSimulationState {
   const swatches: SwatchSpringState[] = Array.from(
     { length: Math.max(0, swatchCount) },

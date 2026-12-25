@@ -5,6 +5,8 @@ import {
   readCssDurationMs,
   readCssMotionVar,
 } from "@/utils/client";
+import { ensures, isFiniteNumber } from "@/utils/contract";
+import { createLightboxFsm } from "@/utils/lightboxFsm";
 import {
   LIGHTBOX_DOUBLE_TAP_SCALE,
   LIGHTBOX_MAX_SCALE,
@@ -104,6 +106,7 @@ export function initLightbox(
 
     const toolbar = document.createElement("div");
     toolbar.className = "lightbox-controls lightbox-toolbar";
+    toolbar.setAttribute("data-md3-squeeze-group", "");
 
     const zoomOutBtn = document.createElement(
       "m3e-icon-button"
@@ -132,14 +135,13 @@ export function initLightbox(
     toolbar.append(zoomOutBtn, zoomResetBtn, zoomInBtn);
     dialog.append(backdrop, image, closeButton, toolbar);
 
-    let closing = false;
+    const fsm = createLightboxFsm();
+    fsm.transition("OPEN_START");
     let targetRect: BoxRect = { left: 0, top: 0, width: 0, height: 0 };
     let targetRadius = 16;
     let state: LightboxTransform = { scale: 1, x: 0, y: 0 };
     let closeTimer = 0;
 
-    let isPanning = false;
-    let isSwiping = false;
     let didDrag = false;
     let dragStartX = 0;
     let dragStartY = 0;
@@ -203,7 +205,7 @@ export function initLightbox(
       zoomInBtn.disabled = atMax;
       zoomResetBtn.textContent = formatZoomPercent(state.scale);
 
-      if (isPanning) {
+      if (fsm.isPanning()) {
         image.setAttribute("data-zoom", "drag");
       } else if (!atMin) {
         image.setAttribute("data-zoom", "in");
@@ -248,6 +250,12 @@ export function initLightbox(
         window.innerWidth,
         window.innerHeight
       );
+      ensures(
+        isFiniteNumber(state.scale) &&
+          isFiniteNumber(state.x) &&
+          isFiniteNumber(state.y),
+        "Lightbox transform must remain finite"
+      );
       applyState(durationMs);
     }
 
@@ -281,7 +289,7 @@ export function initLightbox(
     }
 
     function onKeyDown(e: KeyboardEvent) {
-      if (closing) return;
+      if (fsm.isClosing()) return;
       switch (e.key) {
         case "Escape":
           e.preventDefault();
@@ -339,7 +347,7 @@ export function initLightbox(
     }
 
     function onResize() {
-      if (closing) return;
+      if (fsm.isClosing()) return;
       computeAndApplyTargetSize();
       const clamped = clampPan(
         state.scale,
@@ -356,7 +364,7 @@ export function initLightbox(
 
     function onWheel(e: WheelEvent) {
       e.preventDefault();
-      if (closing) return;
+      if (fsm.isClosing()) return;
       const sensitivity = e.ctrlKey ? 0.008 : 0.0018;
       const factor = Math.exp(-e.deltaY * sensitivity);
       const next = state.scale * factor;
@@ -365,7 +373,7 @@ export function initLightbox(
     }
 
     function onPointerDown(e: PointerEvent) {
-      if (closing || e.pointerType === "touch") return;
+      if (fsm.isClosing() || e.pointerType === "touch") return;
       if (
         e.button !== 0 ||
         (e.target as Element).closest("button, m3e-button, m3e-icon-button")
@@ -382,24 +390,24 @@ export function initLightbox(
       swipeVelocityY = 0;
 
       if (state.scale > LIGHTBOX_MIN_SCALE + 0.01) {
-        isPanning = true;
+        fsm.transition("PAN_START");
         image.setPointerCapture(e.pointerId);
         syncControls();
         e.preventDefault();
       } else if (e.target === image) {
-        isSwiping = true;
+        fsm.transition("SWIPE_START");
         image.setPointerCapture(e.pointerId);
         e.preventDefault();
       }
     }
 
     function onPointerMove(e: PointerEvent) {
-      if (closing || (!isPanning && !isSwiping)) return;
+      if (fsm.isClosing() || (!fsm.isPanning() && !fsm.isSwiping())) return;
       const dx = e.clientX - dragStartX;
       const dy = e.clientY - dragStartY;
       if (Math.hypot(dx, dy) > 6) didDrag = true;
 
-      if (isPanning) {
+      if (fsm.isPanning()) {
         const clamped = clampPan(
           state.scale,
           dragOriginX + dx,
@@ -411,7 +419,7 @@ export function initLightbox(
         );
         state = { scale: state.scale, x: clamped.x, y: clamped.y };
         applyState(null);
-      } else if (isSwiping && didDrag) {
+      } else if (fsm.isSwiping() && didDrag) {
         const now = performance.now();
         const dt = Math.max(8, now - lastMoveTime);
         swipeVelocityY = (e.clientY - lastMoveY) / dt;
@@ -430,14 +438,13 @@ export function initLightbox(
     }
 
     function onPointerUp(e: PointerEvent) {
-      if (!isPanning && !isSwiping) return;
+      if (!fsm.isPanning() && !fsm.isSwiping()) return;
       if (image.hasPointerCapture(e.pointerId)) {
         image.releasePointerCapture(e.pointerId);
       }
-      const wasSwiping = isSwiping;
+      const wasSwiping = fsm.isSwiping();
       const dy = e.clientY - dragStartY;
-      isPanning = false;
-      isSwiping = false;
+      fsm.transition("GESTURE_END");
       syncControls();
 
       if (wasSwiping && didDrag) {
@@ -451,7 +458,7 @@ export function initLightbox(
 
     function onDoubleClick(e: MouseEvent) {
       if (
-        closing ||
+        fsm.isClosing() ||
         (e.target as Element).closest("button, m3e-button, m3e-icon-button")
       )
         return;
@@ -460,7 +467,7 @@ export function initLightbox(
     }
 
     function onDialogClick(e: MouseEvent) {
-      if (closing || didDrag) {
+      if (fsm.isClosing() || didDrag) {
         didDrag = false;
         return;
       }
@@ -474,14 +481,13 @@ export function initLightbox(
 
     function onTouchStart(e: TouchEvent) {
       if (
-        closing ||
+        fsm.isClosing() ||
         (e.target as Element).closest("button, m3e-button, m3e-icon-button")
       )
         return;
       const t = e.touches;
       if (t.length === 2) {
-        isPanning = false;
-        isSwiping = false;
+        fsm.transition("PINCH_START");
         pinchStartDist = Math.hypot(
           t[1].clientX - t[0].clientX,
           t[1].clientY - t[0].clientY
@@ -512,16 +518,16 @@ export function initLightbox(
         swipeVelocityY = 0;
 
         if (state.scale > LIGHTBOX_MIN_SCALE + 0.01) {
-          isPanning = true;
+          fsm.transition("PAN_START");
           syncControls();
         } else if (e.target === image) {
-          isSwiping = true;
+          fsm.transition("SWIPE_START");
         }
       }
     }
 
     function onTouchMove(e: TouchEvent) {
-      if (closing) return;
+      if (fsm.isClosing()) return;
       const t = e.touches;
       if (t.length === 2 && pinchStartDist > 0) {
         e.preventDefault();
@@ -539,7 +545,7 @@ export function initLightbox(
       const dy = t[0].clientY - dragStartY;
       if (Math.hypot(dx, dy) > 6) didDrag = true;
 
-      if (isPanning) {
+      if (fsm.isPanning()) {
         e.preventDefault();
         const clamped = clampPan(
           state.scale,
@@ -552,7 +558,7 @@ export function initLightbox(
         );
         state = { scale: state.scale, x: clamped.x, y: clamped.y };
         applyState(null);
-      } else if (isSwiping && didDrag) {
+      } else if (fsm.isSwiping() && didDrag) {
         e.preventDefault();
         const now = performance.now();
         const dt = Math.max(8, now - lastMoveTime);
@@ -573,10 +579,9 @@ export function initLightbox(
 
     function onTouchEnd(e: TouchEvent) {
       if (e.touches.length > 0) return;
-      const wasSwiping = isSwiping;
+      const wasSwiping = fsm.isSwiping();
       const dy = lastMoveY - dragStartY;
-      isPanning = false;
-      isSwiping = false;
+      fsm.transition("GESTURE_END");
       pinchStartDist = 0;
 
       if (wasSwiping && didDrag) {
@@ -619,13 +624,15 @@ export function initLightbox(
     }
 
     function close(immediate = false) {
-      if (closing) return;
-      closing = true;
+      const tx = fsm.transition(immediate ? "FORCE_CLOSE" : "CLOSE_START");
+      if (!tx.accepted) return;
+      const closeGen = tx.generation;
       closeActive = null;
       detachListeners();
       dialog.style.pointerEvents = "none";
 
       if (immediate || prefersReducedMotion()) {
+        fsm.transition("FORCE_CLOSE");
         finishClose(!immediate);
         return;
       }
@@ -660,10 +667,9 @@ export function initLightbox(
         image.style.opacity = "0";
       }
 
-      let done = false;
       const cleanup = () => {
-        if (done) return;
-        done = true;
+        if (!fsm.isCurrent(closeGen)) return;
+        fsm.transition("CLOSE_COMMIT", closeGen);
         finishClose(true);
       };
       image.addEventListener("transitionend", e => {
@@ -723,6 +729,7 @@ export function initLightbox(
       dialog.setAttribute("data-open", "true");
     }
 
+    fsm.transition("OPEN_COMMIT");
     closeButton.focus();
   }
 

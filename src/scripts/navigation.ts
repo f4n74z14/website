@@ -1,5 +1,14 @@
 import { navigate } from "astro:transitions/client";
 import { ensureMenuM3e } from "@/scripts/m3e";
+import {
+  animatePopoverEnter,
+  animatePopoverExit,
+  cancelPopoverMotion,
+  forceCloseOverlay,
+  isOverlayOpenLike,
+  isPopoverExiting,
+} from "@/scripts/menus";
+import { readLiveVisualState } from "@/scripts/motion";
 import { safeStorageGet, safeStorageSet } from "@/utils/client";
 import { isSafeInternalPath } from "@/utils/withBase";
 
@@ -56,6 +65,7 @@ installViewTransitionGuard();
 
 let pendingBackTransition = false;
 let backTransitionTimer: number | undefined;
+let backTransitionGen = 0;
 
 function getBackUrlKey(): string {
   const lang = document.documentElement.lang.trim();
@@ -123,10 +133,12 @@ function markPendingBackTransition(target: EventTarget | null): void {
     return;
   }
   pendingBackTransition = true;
+  const gen = ++backTransitionGen;
   if (backTransitionTimer !== undefined) {
     window.clearTimeout(backTransitionTimer);
   }
   backTransitionTimer = window.setTimeout(() => {
+    if (gen !== backTransitionGen) return;
     pendingBackTransition = false;
     backTransitionTimer = undefined;
   }, 150);
@@ -139,7 +151,10 @@ function closeLangMenu(): void {
   menu?.hide?.(false);
 }
 
-function setMobileMenuOpen(open: boolean): void {
+function setMobileMenuOpen(
+  open: boolean,
+  options?: { immediate?: boolean }
+): void {
   const btn = document.getElementById("menu-btn");
   const menu = document.getElementById("menu-items");
   if (!btn || !menu) return;
@@ -147,23 +162,60 @@ function setMobileMenuOpen(open: boolean): void {
   const isMobile = mobileMenuMedia.matches;
   const openLabel = btn.dataset.labelOpen ?? "Open menu";
   const closeLabel = btn.dataset.labelClose ?? "Close menu";
+  const origin =
+    document.documentElement.dir === "rtl" ? "top left" : "top right";
 
   btn.setAttribute("aria-expanded", String(open));
   btn.setAttribute("aria-label", open ? closeLabel : openLabel);
-  menu.dataset.open = String(open);
 
-  // Never mark the desktop inline navigation bar inert/hidden.
-  if (isMobile) {
-    menu.setAttribute("aria-hidden", String(!open));
-    menu.inert = !open;
-  } else {
-    menu.removeAttribute("aria-hidden");
+  if (!isMobile || options?.immediate) {
+    forceCloseOverlay(menu);
+    menu.dataset.open = String(open);
+    if (isMobile) {
+      menu.setAttribute("aria-hidden", String(!open));
+      menu.inert = !open;
+    } else {
+      menu.removeAttribute("aria-hidden");
+      menu.inert = false;
+    }
+    if (!open) closeLangMenu();
+    return;
+  }
+
+  if (open) {
+    const wasExiting = isPopoverExiting(menu);
+    if (isOverlayOpenLike(menu) && !wasExiting) return;
+    const resumeState = wasExiting ? readLiveVisualState(menu) : null;
+    if (wasExiting) cancelPopoverMotion(menu, { preserveStyles: true });
+    menu.dataset.open = "true";
+    menu.setAttribute("aria-hidden", "false");
     menu.inert = false;
+    animatePopoverEnter(
+      menu,
+      resumeState ?? { x: 0, y: -12, sx: 0.88, sy: 0.88, o: 0 },
+      origin
+    );
+    return;
   }
 
-  if (!open) {
-    closeLangMenu();
+  closeLangMenu();
+  menu.setAttribute("aria-hidden", "true");
+  menu.inert = true;
+  if (
+    (!isOverlayOpenLike(menu) && menu.dataset.open !== "true") ||
+    isPopoverExiting(menu)
+  ) {
+    return;
   }
+
+  animatePopoverExit(
+    menu,
+    { x: 0, y: -12, sx: 0.88, sy: 0.88 },
+    () => {
+      menu.dataset.open = "false";
+    },
+    { origin }
+  );
 }
 
 function syncMobileMenuA11y(): void {
@@ -176,7 +228,7 @@ function syncMobileMenuA11y(): void {
     menu.setAttribute("aria-hidden", String(!isOpen));
     menu.inert = !isOpen;
   } else {
-    setMobileMenuOpen(false);
+    setMobileMenuOpen(false, { immediate: true });
     menu.removeAttribute("aria-hidden");
     menu.inert = false;
   }
@@ -376,7 +428,7 @@ document.addEventListener("astro:before-preparation", event => {
 document.addEventListener("astro:before-swap", event => {
   pendingBackTransition = false;
   closeLangMenu();
-  setMobileMenuOpen(false);
+  setMobileMenuOpen(false, { immediate: true });
   document.documentElement.dataset.navigated = "true";
   const swapEvent = event as Event & { newDocument?: Document };
   if (swapEvent.newDocument) {

@@ -8,6 +8,7 @@ import {
   safeStorageSet,
   triggerHapticTick,
 } from "@/utils/client";
+import { ensures, isPositiveFinite } from "@/utils/contract";
 import { computeCircularWipeRadius } from "@/utils/motion";
 import {
   DARK,
@@ -91,8 +92,10 @@ reflect();
 
 let activeThemeTransition: ViewTransition | null = null;
 let activeWipeAnim: Animation | null = null;
+let wipeGeneration = 0;
 
 function clearThemeTransition(): void {
+  wipeGeneration += 1;
   activeWipeAnim?.cancel();
   activeWipeAnim = null;
   if (activeThemeTransition) {
@@ -126,8 +129,13 @@ function toggleThemeWithWipe(btn: HTMLElement): void {
     window.innerWidth,
     window.innerHeight
   );
+  ensures(
+    isPositiveFinite(endRadius),
+    `Theme wipe radius must be positive finite, got ${endRadius}`
+  );
 
   clearThemeTransition();
+  const gen = ++wipeGeneration;
 
   const root = document.documentElement;
   root.dataset.themeTransition = "true";
@@ -139,8 +147,14 @@ function toggleThemeWithWipe(btn: HTMLElement): void {
 
   transition.ready.then(
     () => {
-      if (activeThemeTransition !== transition) return;
-      const durationMs = readCssDurationMs("--duration-spatial-default", 460, root);
+      if (gen !== wipeGeneration || activeThemeTransition !== transition) {
+        return;
+      }
+      const durationMs = readCssDurationMs(
+        "--duration-spatial-default",
+        460,
+        root
+      );
       const easing = readCssMotionVar("--ease-out-expo", EASE_DRAWER, root);
       activeWipeAnim = root.animate(
         {
@@ -161,7 +175,7 @@ function toggleThemeWithWipe(btn: HTMLElement): void {
   );
 
   transition.finished.finally(() => {
-    if (activeThemeTransition !== transition) return;
+    if (gen !== wipeGeneration || activeThemeTransition !== transition) return;
     activeWipeAnim?.cancel();
     activeWipeAnim = null;
     activeThemeTransition = null;

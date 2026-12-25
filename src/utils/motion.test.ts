@@ -3,10 +3,17 @@ import test from "node:test";
 import {
   SPRING_PRESETS,
   bakeCloseTrajectory,
+  bakeShapeMorphTrajectory,
   bakeSpringTrajectory,
+  buildMorphPolygonString,
   computeCircularWipeRadius,
+  computeCookie8RadiusAtAngle,
+  computeCriticalDamping,
   computeFlipDelta,
   computeMagneticPull,
+  computeRoundedRectRadiusAtAngle,
+  computeScrollRubberBand,
+  computeSqueezeTargets,
   formatGpuTransform,
   getSpringTolerance,
   isSpringSettled,
@@ -40,12 +47,22 @@ test("getSpringTolerance prevents premature snapping on scale and opacity spring
 
   // Press scale starts at 0.955 -> 1.0 (delta 0.045), which must NOT be treated as settled.
   assert.equal(
-    isSpringSettled({ position: 0.955, velocity: 0 }, 1, pressTol.pos, pressTol.vel),
+    isSpringSettled(
+      { position: 0.955, velocity: 0 },
+      1,
+      pressTol.pos,
+      pressTol.vel
+    ),
     false
   );
   // Slight scale overshoot near peak must keep animating smoothly back to 1.0.
   assert.equal(
-    isSpringSettled({ position: 1.004, velocity: 0.01 }, 1, scaleTol.pos, scaleTol.vel),
+    isSpringSettled(
+      { position: 1.004, velocity: 0.01 },
+      1,
+      scaleTol.pos,
+      scaleTol.vel
+    ),
     false
   );
 });
@@ -57,6 +74,39 @@ test("stepSpring clamps large dt spikes to prevent instability", () => {
   assert.equal(Number.isFinite(large.position), true);
   assert.ok(Math.abs(large.position - capped.position) < 1e-6);
   assert.ok(Math.abs(large.velocity - capped.velocity) < 1e-6);
+});
+
+test("effects springs are critically damped with zero overshoot while spatial springs overshoot", () => {
+  assert.ok(
+    Math.abs(
+      SPRING_PRESETS.effectsFast.damping -
+        computeCriticalDamping(SPRING_PRESETS.effectsFast.stiffness)
+    ) < 1e-6
+  );
+
+  for (const preset of [
+    SPRING_PRESETS.effectsFast,
+    SPRING_PRESETS.effectsDefault,
+  ]) {
+    const enter = bakeSpringTrajectory({ o: 0 }, { o: 1 }, preset);
+    const exit = bakeSpringTrajectory({ o: 1 }, { o: 0 }, preset);
+    assert.ok(enter.durationMs > 100 && enter.durationMs < 500);
+    for (let i = 1; i < enter.samples.length; i++) {
+      assert.ok(enter.samples[i].o >= enter.samples[i - 1].o - 1e-9);
+      assert.ok(enter.samples[i].o <= 1.0001);
+    }
+    for (let i = 1; i < exit.samples.length; i++) {
+      assert.ok(exit.samples[i].o <= exit.samples[i - 1].o + 1e-9);
+      assert.ok(exit.samples[i].o >= -0.0001);
+    }
+  }
+
+  const spatial = bakeSpringTrajectory(
+    { sx: 0.88 },
+    { sx: 1 },
+    SPRING_PRESETS.spatialFast
+  );
+  assert.ok(Math.max(...spatial.samples.map(s => s.sx)) > 1.001);
 });
 
 test("bakeSpringTrajectory samples 120Hz trajectory with overshoot and settles at target", () => {
@@ -106,7 +156,13 @@ test("bakeCloseTrajectory interpolates smoothly from live start state to target"
   assert.equal(baked.durationMs, 220);
   assert.equal(baked.offsets[0], 0);
   assert.equal(baked.offsets[baked.offsets.length - 1], 1);
-  assert.deepEqual(baked.samples[0], { x: 10, y: -4, sx: 0.95, sy: 0.95, o: 0.8 });
+  assert.deepEqual(baked.samples[0], {
+    x: 10,
+    y: -4,
+    sx: 0.95,
+    sy: 0.95,
+    o: 0.8,
+  });
   assert.deepEqual(baked.samples[baked.samples.length - 1], {
     x: 0,
     y: 12,
@@ -130,7 +186,12 @@ test("parseMatrixTransform and parseScaleValue parse CSS compositor values safel
     ),
     { x: -14, y: 6, sx: 0.9, sy: 1.02 }
   );
-  assert.deepEqual(parseMatrixTransform("invalid"), { x: 0, y: 0, sx: 1, sy: 1 });
+  assert.deepEqual(parseMatrixTransform("invalid"), {
+    x: 0,
+    y: 0,
+    sx: 1,
+    sy: 1,
+  });
 
   assert.equal(parseScaleValue("none"), 1);
   assert.equal(parseScaleValue("0.9632"), 0.9632);
@@ -194,8 +255,66 @@ test("computeMagneticPull clamps pointer pull safely and applies resting lift", 
   assert.deepEqual(computeMagneticPull(130, 230, rect, 5, -2), { x: 0, y: -2 });
   assert.deepEqual(computeMagneticPull(200, 150, rect, 5, -2), { x: 5, y: -7 });
   assert.deepEqual(computeMagneticPull(100, 260, rect, 5, -2), { x: -5, y: 3 });
-  assert.deepEqual(computeMagneticPull(100, 200, { left: 0, top: 0, width: 0, height: 0 }), {
-    x: 0,
-    y: 0,
+  assert.deepEqual(
+    computeMagneticPull(100, 200, { left: 0, top: 0, width: 0, height: 0 }),
+    {
+      x: 0,
+      y: 0,
+    }
+  );
+});
+
+test("shape morphing polygon preserves vertex count and Cookie_8 scalloped geometry", () => {
+  assert.ok(Math.abs(computeRoundedRectRadiusAtAngle(0, 1 / 3) - 0.5) < 1e-6);
+  const diagCorner = computeRoundedRectRadiusAtAngle(Math.PI / 4, 1 / 3);
+  assert.ok(diagCorner > 0.5 && diagCorner < 0.6);
+  assert.ok(
+    computeCookie8RadiusAtAngle(0) > computeCookie8RadiusAtAngle(Math.PI / 8)
+  );
+
+  const rest = buildMorphPolygonString(0, { points: 64 });
+  const cookie = buildMorphPolygonString(1, { points: 64 });
+  assert.equal(rest.split(",").length, 64);
+  assert.equal(cookie.split(",").length, 64);
+  assert.notEqual(rest, cookie);
+
+  const trajectory = bakeShapeMorphTrajectory(
+    0,
+    1,
+    SPRING_PRESETS.spatialDefault,
+    { points: 64 }
+  );
+  assert.ok(trajectory.durationMs > 200);
+  assert.equal(trajectory.clipPaths.length, trajectory.offsets.length);
+  assert.equal(trajectory.samples[trajectory.samples.length - 1], 1);
+});
+
+test("computeSqueezeTargets repels only immediate horizontal row neighbors within gap bound", () => {
+  const rects = [
+    { left: 0, top: 0, width: 60, height: 36 },
+    { left: 68, top: 0, width: 60, height: 36 },
+    { left: 136, top: 0, width: 60, height: 36 },
+    { left: 204, top: 0, width: 60, height: 36 },
+    { left: 0, top: 48, width: 60, height: 36 },
+  ];
+  assert.deepEqual(computeSqueezeTargets(rects, 1), [
+    { x: -3, sx: 0.97 },
+    { x: 0, sx: 1.05 },
+    { x: 3, sx: 0.97 },
+    { x: 0, sx: 1 },
+    { x: 0, sx: 1 },
+  ]);
+});
+
+test("computeScrollRubberBand clamps micro-elasticity and matches scroll direction origin", () => {
+  assert.deepEqual(computeScrollRubberBand(0.4), {
+    sy: 1,
+    origin: "top center",
   });
+  const down = computeScrollRubberBand(4.2);
+  assert.equal(down.origin, "top center");
+  assert.ok(down.sy > 1 && down.sy <= 1.012);
+  const up = computeScrollRubberBand(-4.2);
+  assert.equal(up.origin, "bottom center");
+  assert.ok(up.sy < 1 && up.sy >= 0.988);
 });

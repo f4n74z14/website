@@ -25,6 +25,7 @@ const { t } = getI18n(Astro.currentLocale);
       id="music-play"
       variant="filled"
       size="small"
+      shape="square"
       disabled
       aria-label={t.music.play}
       class="music-play-button"
@@ -63,7 +64,7 @@ const { t } = getI18n(Astro.currentLocale);
       <div class="music-top-row">
         <p id="music-track" class="music-track-title" aria-live="polite"></p>
 
-        <div class="music-actions">
+        <div class="music-actions" data-md3-squeeze-group>
           <div class="music-volume-wrap" dir="ltr">
             <m3e-slider
               id="music-volume-slider"
@@ -244,6 +245,12 @@ const { t } = getI18n(Astro.currentLocale);
     --m3e-icon-button-small-container-height: 40px;
     --m3e-icon-button-small-shape-square: calc(
       var(--music-dock-radius) - var(--music-dock-pad)
+    );
+    --m3e-icon-button-small-shape-round: var(
+      --m3e-icon-button-small-shape-square
+    );
+    --m3e-icon-button-small-shape-pressed-morph: var(
+      --m3e-icon-button-small-shape-square
     );
     --m3e-icon-button-small-default-leading-space: 11px;
     --m3e-icon-button-small-default-trailing-space: 11px;

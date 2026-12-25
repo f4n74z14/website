@@ -9,9 +9,10 @@
   "project": [
     "src/**/*.{astro,ts,tsx,js,mjs}",
     "scripts/**/*.{js,mjs}",
-    "*.{ts,js,mjs}"
+    "*.{ts,js,mjs,cjs}"
   ],
-  "ignoreDependencies": ["@tailwindcss/typography", "@astrojs/check", "satori-html"],
+  "ignore": [".stryker-tmp/**", "reports/**"],
+  "ignoreDependencies": ["@tailwindcss/typography", "satori-html"],
   "ignoreBinaries": ["playwright-cli"],
   "astro": true
 }

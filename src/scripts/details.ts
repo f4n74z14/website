@@ -5,8 +5,19 @@ import {
   readCssMotionVar,
   triggerHapticTick,
 } from "@/utils/client";
+import { createOverlayFsm, type OverlayFsm } from "@/utils/overlayFsm";
 
 const activeAnimations = new WeakMap<HTMLDetailsElement, Animation[]>();
+const detailsFsms = new WeakMap<HTMLDetailsElement, OverlayFsm>();
+
+function getDetailsFsm(details: HTMLDetailsElement): OverlayFsm {
+  let fsm = detailsFsms.get(details);
+  if (!fsm) {
+    fsm = createOverlayFsm("details");
+    detailsFsms.set(details, fsm);
+  }
+  return fsm;
+}
 
 function stopAnimations(details: HTMLDetailsElement): void {
   const existing = activeAnimations.get(details);
@@ -42,7 +53,17 @@ function toggleDetails(
   summary: HTMLElement
 ): void {
   triggerHapticTick(8);
-  const opening = !details.open || details.dataset.animating === "close";
+  const fsm = getDetailsFsm(details);
+  const opening =
+    !details.open || fsm.isClosing() || details.dataset.animating === "close";
+  const tx = fsm.transition(
+    opening
+      ? fsm.isClosing()
+        ? "REOPEN_FROM_CLOSING"
+        : "OPEN_START"
+      : "CLOSE_START"
+  );
+  const gen = tx.generation;
   const startHeight = details.getBoundingClientRect().height;
   stopAnimations(details);
 
@@ -91,12 +112,14 @@ function toggleDetails(
   activeAnimations.set(details, allAnims);
 
   heightAnim.onfinish = () => {
-    if (activeAnimations.get(details) !== allAnims) return;
+    if (!fsm.isCurrent(gen) || activeAnimations.get(details) !== allAnims)
+      return;
     activeAnimations.delete(details);
     if (!opening) details.open = false;
     details.style.overflow = "";
     delete details.dataset.animating;
     for (const anim of allAnims) anim.cancel();
+    fsm.transition(opening ? "OPEN_COMMIT" : "CLOSE_COMMIT", gen);
   };
 }
 
@@ -118,8 +141,10 @@ function onDocumentClick(e: MouseEvent): void {
 document.addEventListener("click", onDocumentClick);
 document.addEventListener("astro:before-swap", () => {
   for (const details of document.querySelectorAll("details[data-animating]")) {
-    stopAnimations(details as HTMLDetailsElement);
-    (details as HTMLDetailsElement).style.overflow = "";
-    delete (details as HTMLDetailsElement).dataset.animating;
+    const el = details as HTMLDetailsElement;
+    stopAnimations(el);
+    detailsFsms.get(el)?.transition("FORCE_CLOSE");
+    el.style.overflow = "";
+    delete el.dataset.animating;
   }
 });

@@ -1,3 +1,10 @@
+import {
+  ensures,
+  isFiniteNumber,
+  isPositiveFinite,
+  requires,
+} from "./contract";
+
 export type SpringConfig = {
   stiffness: number;
   damping: number;
@@ -23,9 +30,25 @@ export type FlipDelta = {
   sy: number;
 };
 
+export function computeCriticalDamping(stiffness: number, mass = 1): number {
+  const safeStiffness = Math.max(0, stiffness);
+  const safeMass = mass > 0 ? mass : 1;
+  return 2 * Math.sqrt(safeStiffness * safeMass);
+}
+
 export const SPRING_PRESETS = {
   spatialFast: { stiffness: 380, damping: 28, mass: 1 },
   spatialDefault: { stiffness: 280, damping: 26, mass: 1 },
+  effectsFast: {
+    stiffness: 1200,
+    damping: computeCriticalDamping(1200),
+    mass: 1,
+  },
+  effectsDefault: {
+    stiffness: 680,
+    damping: computeCriticalDamping(680),
+    mass: 1,
+  },
   press: { stiffness: 360, damping: 22, mass: 1 },
   sheet: { stiffness: 300, damping: 28, mass: 1 },
 } satisfies Record<string, SpringConfig>;
@@ -40,6 +63,19 @@ export function stepSpring(
   dtSeconds: number
 ): SpringState {
   const mass = config.mass && config.mass > 0 ? config.mass : 1;
+  requires(
+    isPositiveFinite(config.stiffness) &&
+      isPositiveFinite(config.damping) &&
+      isPositiveFinite(mass),
+    "stepSpring requires positive finite stiffness, damping, and mass"
+  );
+  requires(
+    isFiniteNumber(state.position) &&
+      isFiniteNumber(state.velocity) &&
+      isFiniteNumber(target),
+    "stepSpring requires finite position, velocity, and target"
+  );
+
   const clampedDt = Math.max(0, Math.min(dtSeconds, MAX_DT));
   if (clampedDt === 0) return state;
 
@@ -54,11 +90,21 @@ export function stepSpring(
     position += velocity * stepDt;
   }
 
+  ensures(
+    isFiniteNumber(position) && isFiniteNumber(velocity),
+    "stepSpring output must be finite"
+  );
   return { position, velocity };
 }
 
 export function getSpringTolerance(key: string): { pos: number; vel: number } {
-  if (key === "s" || key === "sx" || key === "sy" || key === "o") {
+  if (
+    key === "s" ||
+    key === "sx" ||
+    key === "sy" ||
+    key === "o" ||
+    key === "p"
+  ) {
     return { pos: 0.001, vel: 0.005 };
   }
   return { pos: 0.05, vel: 0.05 };
@@ -104,12 +150,20 @@ export function computeFlipDelta(first: RectLike, last: RectLike): FlipDelta {
   const lastCx = last.left + last.width / 2;
   const lastCy = last.top + last.height / 2;
 
-  return {
+  const delta: FlipDelta = {
     dx: firstCx - lastCx,
     dy: firstCy - lastCy,
     sx: last.width > 0 ? first.width / last.width : 1,
     sy: last.height > 0 ? first.height / last.height : 1,
   };
+  ensures(
+    isFiniteNumber(delta.dx) &&
+      isFiniteNumber(delta.dy) &&
+      isFiniteNumber(delta.sx) &&
+      isFiniteNumber(delta.sy),
+    "computeFlipDelta must produce finite coordinates and scales"
+  );
+  return delta;
 }
 
 export function parseCssDurationMs(
@@ -226,6 +280,10 @@ export function bakeSpringTrajectory<K extends string>(
   const offsets = times.map((t, i) =>
     i === times.length - 1 ? 1 : t / durationMs
   );
+  ensures(
+    isPositiveFinite(durationMs) && offsets[offsets.length - 1] === 1,
+    "bakeSpringTrajectory must produce a finite duration ending at offset 1"
+  );
   return { durationMs, offsets, samples };
 }
 
@@ -335,8 +393,10 @@ export function computeCircularWipeRadius(
   viewportWidth: number,
   viewportHeight: number
 ): number {
-  const safeW = Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 0;
-  const safeH = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 0;
+  const safeW =
+    Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 0;
+  const safeH =
+    Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 0;
   const safeX = Number.isFinite(x) ? x : 0;
   const safeY = Number.isFinite(y) ? y : 0;
   return Math.hypot(
@@ -368,4 +428,165 @@ export function computeMagneticPull(
     x: Number((nx * maxPullPx).toFixed(2)),
     y: Number((ny * maxPullPx + baseLiftPx).toFixed(2)),
   };
+}
+
+export function computeRoundedRectRadiusAtAngle(
+  theta: number,
+  cornerRatio = 1 / 3
+): number {
+  const rho = Math.max(0, Math.min(0.5, cornerRatio));
+  const c = 0.5 - rho;
+  const u = Math.abs(Math.cos(theta));
+  const v = Math.abs(Math.sin(theta));
+  if (u * 0.5 <= c * v) return 0.5 / v;
+  if (v * 0.5 <= c * u) return 0.5 / u;
+  const sum = u + v;
+  const disc = Math.max(0, c * c * sum * sum - (2 * c * c - rho * rho));
+  return c * sum + Math.sqrt(disc);
+}
+
+export function computeCookie8RadiusAtAngle(
+  theta: number,
+  baseRadius = 0.445,
+  amplitude = 0.048
+): number {
+  return baseRadius + amplitude * Math.cos(8 * theta);
+}
+
+export function buildMorphPolygonString(
+  morphProgress: number,
+  options?: { cornerRatio?: number; points?: number }
+): string {
+  const cornerRatio = options?.cornerRatio ?? 1 / 3;
+  const points = Math.max(16, Math.round(options?.points ?? 64));
+  const t = Math.max(-0.15, Math.min(1.15, morphProgress));
+  const coords: string[] = [];
+
+  for (let i = 0; i < points; i++) {
+    const theta = (2 * Math.PI * i) / points;
+    const rRect = computeRoundedRectRadiusAtAngle(theta, cornerRatio);
+    const rCookie = computeCookie8RadiusAtAngle(theta);
+    const r = rRect + (rCookie - rRect) * t;
+    const x = Math.max(0, Math.min(100, 50 + r * 100 * Math.cos(theta)));
+    const y = Math.max(0, Math.min(100, 50 + r * 100 * Math.sin(theta)));
+    coords.push(`${x.toFixed(2)}% ${y.toFixed(2)}%`);
+  }
+
+  ensures(
+    coords.length === points,
+    "buildMorphPolygonString must preserve constant vertex count"
+  );
+  return `polygon(${coords.join(", ")})`;
+}
+
+export function bakeShapeMorphTrajectory(
+  fromProgress: number,
+  toProgress: number,
+  config: SpringConfig = SPRING_PRESETS.spatialDefault,
+  options?: { cornerRatio?: number; points?: number }
+): {
+  durationMs: number;
+  offsets: number[];
+  clipPaths: string[];
+  samples: number[];
+} {
+  const baked = bakeSpringTrajectory(
+    { p: fromProgress },
+    { p: toProgress },
+    config
+  );
+  const samples = baked.samples.map(s => s.p);
+  const clipPaths = samples.map(p => buildMorphPolygonString(p, options));
+  return {
+    durationMs: baked.durationMs,
+    offsets: baked.offsets,
+    clipPaths,
+    samples,
+  };
+}
+
+export function computeSqueezeTargets(
+  rects: RectLike[],
+  activeIndex: number,
+  options?: {
+    activeScaleX?: number;
+    neighborScaleX?: number;
+    neighborShiftPx?: number;
+    maxGapPx?: number;
+  }
+): Array<{ x: number; sx: number }> {
+  const activeScaleX = options?.activeScaleX ?? 1.05;
+  const neighborScaleX = options?.neighborScaleX ?? 0.97;
+  const neighborShiftPx = options?.neighborShiftPx ?? 3;
+  const maxGapPx = options?.maxGapPx ?? 110;
+  const neutral = rects.map(() => ({ x: 0, sx: 1 }));
+  const activeRect = rects[activeIndex];
+  if (!activeRect || activeRect.width <= 0 || activeRect.height <= 0) {
+    return neutral;
+  }
+
+  const activeCy = activeRect.top + activeRect.height / 2;
+  const rowTol = Math.max(activeRect.height * 0.6, 16);
+  const row = rects
+    .map((rect, index) => ({
+      index,
+      rect,
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+    }))
+    .filter(
+      item =>
+        item.rect.width > 0 &&
+        item.rect.height > 0 &&
+        Math.abs(item.cy - activeCy) <= rowTol
+    )
+    .sort((a, b) => a.cx - b.cx);
+
+  const pos = row.findIndex(item => item.index === activeIndex);
+  if (pos === -1) return neutral;
+
+  neutral[activeIndex] = { x: 0, sx: activeScaleX };
+
+  const leftNeighbor = row[pos - 1];
+  if (
+    leftNeighbor &&
+    activeRect.left - (leftNeighbor.rect.left + leftNeighbor.rect.width) <=
+      maxGapPx
+  ) {
+    neutral[leftNeighbor.index] = { x: -neighborShiftPx, sx: neighborScaleX };
+  }
+
+  const rightNeighbor = row[pos + 1];
+  if (
+    rightNeighbor &&
+    rightNeighbor.rect.left - (activeRect.left + activeRect.width) <= maxGapPx
+  ) {
+    neutral[rightNeighbor.index] = { x: neighborShiftPx, sx: neighborScaleX };
+  }
+
+  return neutral;
+}
+
+export function computeScrollRubberBand(
+  signedVelocityPxPerMs: number,
+  options?: { threshold?: number; minScale?: number; maxScale?: number }
+): { sy: number; origin: "top center" | "bottom center" } {
+  const threshold = options?.threshold ?? 0.7;
+  const minScale = options?.minScale ?? 0.988;
+  const maxScale = options?.maxScale ?? 1.012;
+  const v = Number.isFinite(signedVelocityPxPerMs) ? signedVelocityPxPerMs : 0;
+  const origin = v < 0 ? "bottom center" : "top center";
+  const absV = Math.abs(v);
+  if (absV < threshold) {
+    return { sy: 1, origin };
+  }
+  const excess = absV - threshold;
+  const factor = excess / (excess + 3.2);
+  const sy = v >= 0 ? 1 + (maxScale - 1) * factor : 1 - (1 - minScale) * factor;
+  const clampedSy = Number(sy.toFixed(4));
+  ensures(
+    isFiniteNumber(clampedSy) && clampedSy >= minScale && clampedSy <= maxScale,
+    "computeScrollRubberBand scaleY must remain within [minScale, maxScale]"
+  );
+  return { sy: clampedSy, origin };
 }

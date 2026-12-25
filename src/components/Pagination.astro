@@ -17,6 +17,7 @@ const { t } = getI18n(Astro.currentLocale);
 
 {page.lastPage > 1 && (
   <nav
+    data-md3-squeeze-group
     class="mt-10 mb-8 flex items-center justify-center gap-4"
     aria-label={t.a11y.pagination}
   >

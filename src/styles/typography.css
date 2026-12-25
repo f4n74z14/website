@@ -129,13 +129,35 @@
         .heading-link
       ):not(.music-link):not(.music-button) {
       @apply text-accent hover:text-accent/80 wrap-break-word underline decoration-2 underline-offset-4 focus-visible:no-underline;
+      display: inline-block;
+      max-width: 100%;
+      border-radius: var(--md-sys-shape-corner-extra-small);
       text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
       transition:
-        color var(--duration-ui) var(--ease-out-expo),
-        text-decoration-color var(--duration-ui) var(--ease-out-expo);
+        color var(--duration-effects-fast) var(--spring-effects-fast),
+        text-decoration-color var(--duration-effects-fast)
+          var(--spring-effects-fast),
+        background-color var(--duration-effects-fast) var(--spring-effects-fast);
 
-      &:hover {
+      @media (hover: hover) {
+        &:hover {
+          background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+          text-decoration-color: var(--accent);
+        }
+      }
+
+      &[data-pressed="true"],
+      &:focus-visible {
+        background-color: color-mix(in srgb, var(--accent) 12%, transparent);
         text-decoration-color: var(--accent);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      a:not([data-footnote-ref]):not([data-footnote-backref]):not(
+          .heading-link
+        ):not(.music-link):not(.music-button) {
+        transition: none !important;
       }
     }
 
@@ -782,12 +804,20 @@
     }
 
     details:not(.callout) > summary[data-pressed="true"] {
-      background-color: var(--surface-container-high);
+      background-color: color-mix(
+        in srgb,
+        var(--md-sys-color-on-surface) 9%,
+        transparent
+      );
     }
 
     @media (hover: hover) {
       details:not(.callout) > summary:hover {
-        background-color: var(--surface-container-high);
+        background-color: color-mix(
+          in srgb,
+          var(--md-sys-color-on-surface) 5%,
+          transparent
+        );
       }
     }
 

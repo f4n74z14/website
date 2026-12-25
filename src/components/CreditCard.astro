@@ -27,10 +27,7 @@ const iconSize = isWide ? "size-6" : "size-5";
     href={item.href}
     target="_blank"
     rel="noopener noreferrer"
-    class:list={[
-      "m3-card-host stagger-item group",
-      isWide && "md:col-span-2",
-    ]}
+    class:list={["m3-card-host stagger-item group", isWide && "md:col-span-2"]}
     style={`--i:${staggerIndex}`}
   >
     <div class="flex h-full flex-col p-6">
@@ -143,7 +140,7 @@ const iconSize = isWide ? "size-6" : "size-5";
       )}
 
       {hasLinks && (
-        <div class="mt-5 flex flex-wrap gap-2.5">
+        <div data-md3-squeeze-group class="mt-5 flex flex-wrap gap-2.5">
           {item.links!.map(link => (
             <m3e-button
               variant="tonal"
