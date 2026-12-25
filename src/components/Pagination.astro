@@ -25,7 +25,7 @@ const { t } = getI18n(Astro.currentLocale);
       disabled={!page.url.prev}
       variant="tonal"
       size="small"
-      href={page.url.prev as string}
+      href={page.url.prev}
       class="select-none"
       aria-label={t.a11y.goToPreviousPage}
     >
@@ -43,7 +43,7 @@ const { t } = getI18n(Astro.currentLocale);
       disabled={!page.url.next}
       variant="tonal"
       size="small"
-      href={page.url.next as string}
+      href={page.url.next}
       class="select-none"
       aria-label={t.a11y.goToNextPage}
     >

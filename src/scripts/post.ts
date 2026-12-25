@@ -1,4 +1,5 @@
 import { prefersReducedMotion, readDatasetJson } from "@/utils/client";
+import { ensures, invariant } from "@/utils/contract";
 import {
   bindSwipeToDismiss,
   readLiveVisualState,
@@ -343,6 +344,10 @@ function initPostPage(): void {
 
     const line = target.closest<HTMLElement>("p, li, blockquote");
     clearReturnFlash();
+    invariant(
+      activeReturnBadge === null && activeReturnLine === null,
+      "Previous footnote return highlight must clear before activating next"
+    );
     const token = returnFlashToken;
 
     // Force reflow so re-clicking the same backref restarts the CSS keyframe.
@@ -353,6 +358,10 @@ function initPostPage(): void {
       line.dataset.footnoteReturnFlash = "true";
       activeReturnLine = line;
     }
+    ensures(
+      target.dataset.returnFlash === "true",
+      "Footnote return target badge must receive data-return-flash"
+    );
     replayFootnoteAnimations(line ?? target, "footnote-ref-target-");
 
     const rawDuration = getComputedStyle(document.documentElement)

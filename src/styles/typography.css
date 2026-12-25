@@ -87,7 +87,9 @@
         transform: translateX(6px) scale(0.86);
       }
 
-      .group:hover a.heading-link,
+      html:not([data-super-hover-ready]) & .group:hover a.heading-link,
+      .group[data-super-hover-active] a.heading-link,
+      .group:has([data-super-hover-active]) a.heading-link,
       a.heading-link:focus-visible {
         opacity: 1;
         transform: translateX(0) scale(1);
@@ -128,7 +130,7 @@
     a:not([data-footnote-ref]):not([data-footnote-backref]):not(
         .heading-link
       ):not(.music-link):not(.music-button) {
-      @apply text-accent hover:text-accent/80 wrap-break-word underline decoration-2 underline-offset-4 focus-visible:no-underline;
+      @apply text-accent wrap-break-word underline decoration-2 underline-offset-4 focus-visible:no-underline;
       display: inline-block;
       max-width: 100%;
       border-radius: var(--md-sys-shape-corner-extra-small);
@@ -140,7 +142,9 @@
         background-color var(--duration-effects-fast) var(--spring-effects-fast);
 
       @media (hover: hover) {
-        &:hover {
+        html:not([data-super-hover-ready]) &:hover,
+        &[data-super-hover-active] {
+          color: color-mix(in srgb, var(--accent) 80%, transparent);
           background-color: color-mix(in srgb, var(--accent) 10%, transparent);
           text-decoration-color: var(--accent);
         }
@@ -177,7 +181,8 @@
     }
 
     @media (hover: hover) {
-      a[data-footnote-ref]:hover {
+      html:not([data-super-hover-ready]) & a[data-footnote-ref]:hover,
+      a[data-footnote-ref][data-super-hover-active] {
         transform: translateY(-1px);
       }
     }
@@ -242,7 +247,9 @@
     }
 
     @media (hover: hover) {
-      section[data-footnotes] > ol > li:hover {
+      html:not([data-super-hover-ready]) & section[data-footnotes] > ol > li:hover,
+      section[data-footnotes] > ol > li[data-super-hover-active],
+      section[data-footnotes] > ol > li:has([data-super-hover-active]) {
         background-color: var(--surface-container-high);
       }
     }
@@ -309,7 +316,8 @@
     }
 
     @media (hover: hover) {
-      a[data-footnote-backref]:hover {
+      html:not([data-super-hover-ready]) & a[data-footnote-backref]:hover,
+      a[data-footnote-backref][data-super-hover-active] {
         background-color: var(--primary-container);
         color: var(--on-primary-container);
         transform: translateY(-50%) scale(1.06);
@@ -322,10 +330,15 @@
     }
 
     @media (hover: hover) {
-      a[data-footnote-backref]:hover svg {
+      html:not([data-super-hover-ready]) & a[data-footnote-backref]:hover svg,
+      a[data-footnote-backref][data-super-hover-active] svg {
         transform: translate(-1px, -1px);
       }
-      [dir="rtl"] a[data-footnote-backref]:hover svg {
+      html[dir="rtl"]:not([data-super-hover-ready])
+        &
+        a[data-footnote-backref]:hover
+        svg,
+      [dir="rtl"] & a[data-footnote-backref][data-super-hover-active] svg {
         transform: translate(1px, -1px);
       }
     }
@@ -354,14 +367,17 @@
         animation: none !important;
         transition: none !important;
       }
-      a[data-footnote-ref]:hover {
+      a[data-footnote-ref]:hover,
+      a[data-footnote-ref][data-super-hover-active] {
         transform: none !important;
       }
       a[data-footnote-backref]:hover,
+      a[data-footnote-backref][data-super-hover-active],
       a[data-footnote-backref]:active {
         transform: translateY(-50%) !important;
       }
-      a[data-footnote-backref]:hover svg {
+      a[data-footnote-backref]:hover svg,
+      a[data-footnote-backref][data-super-hover-active] svg {
         transform: none !important;
       }
     }
@@ -515,6 +531,29 @@
       filter: var(--image-tone) var(--image-drop-shadow);
     }
 
+    img-auto-parallax {
+      display: block;
+      margin-inline: auto;
+      width: min(100%, var(--iap-width, 100%));
+      max-width: 100%;
+      height: auto;
+      aspect-ratio: var(--iap-aspect, auto);
+      border-radius: var(--md-sys-shape-corner-large);
+      filter: var(--image-tone) var(--image-drop-shadow);
+      --img-auto-parallax-fade: var(--duration-effects-slow);
+    }
+
+    img-auto-parallax[data-parallax-transparent="true"] {
+      border-radius: var(--md-sys-shape-corner-none);
+    }
+
+    /* Hide the fallback <img> behind the live <canvas> once faded in so cutouts never ghost. */
+    img-auto-parallax[data-state="ready"]::part(img) {
+      opacity: 0;
+      transition: opacity var(--duration-effects-fast) var(--spring-effects-fast)
+        var(--duration-effects-slow);
+    }
+
     .image-skeleton-wrap {
       position: relative;
       display: block;
@@ -652,29 +691,33 @@
       }
     }
 
-    img[role="button"] {
+    :is(img, img-auto-parallax)[role="button"] {
       @apply cursor-zoom-in;
       transition:
         transform var(--duration-spatial-fast) var(--spring-spatial-fast),
         filter var(--duration-effects-default) var(--spring-effects-default);
-
-      @media (hover: hover) {
-        &:hover {
-          transform: scale(1.008);
-          filter: var(--image-tone-hover) var(--image-drop-shadow-hover);
-        }
-      }
 
       &:focus-visible {
         @apply focus-outline;
       }
     }
 
+    @media (hover: hover) {
+      html:not([data-super-hover-ready])
+        &
+        :is(img, img-auto-parallax)[role="button"]:hover,
+      :is(img, img-auto-parallax)[role="button"][data-super-hover-active] {
+        transform: scale(1.008);
+        filter: var(--image-tone-hover) var(--image-drop-shadow-hover);
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      img[role="button"] {
+      :is(img, img-auto-parallax)[role="button"] {
         transition: none !important;
       }
-      img[role="button"]:hover {
+      :is(img, img-auto-parallax)[role="button"]:hover,
+      :is(img, img-auto-parallax)[role="button"][data-super-hover-active] {
         transform: none !important;
       }
     }
@@ -834,7 +877,8 @@
     }
 
     @media (hover: hover) {
-      details:not(.callout) > summary:hover {
+      html:not([data-super-hover-ready]) & details:not(.callout) > summary:hover,
+      details:not(.callout) > summary[data-super-hover-active] {
         background-color: color-mix(
           in srgb,
           var(--md-sys-color-on-surface) 5%,

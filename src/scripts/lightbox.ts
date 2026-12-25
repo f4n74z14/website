@@ -45,30 +45,43 @@ function toTransformCss(t: LightboxTransform): string {
   return `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
 }
 
+type LightboxTarget = HTMLElement & {
+  src: string;
+  currentSrc: string;
+  alt: string;
+  complete: boolean;
+  naturalWidth: number;
+  naturalHeight: number;
+};
+
 export function initLightbox(
   article: HTMLElement,
   strings: LightboxStrings
 ): () => void {
   let closeActive: ((immediate?: boolean) => void) | null = null;
 
-  for (const image of article.querySelectorAll("img")) {
+  for (const image of article.querySelectorAll<LightboxTarget>(
+    "img, img-auto-parallax"
+  )) {
     if (image.closest("a")) continue;
+    const alt = image.alt || image.getAttribute("alt") || "";
     image.setAttribute("role", "button");
     image.setAttribute("tabindex", "0");
     image.setAttribute("aria-haspopup", "dialog");
     image.setAttribute(
       "aria-label",
-      image.alt
-        ? strings.zoomImage.replace("{{alt}}", () => image.alt)
+      alt
+        ? strings.zoomImage.replace("{{alt}}", () => alt)
         : strings.zoomImageGeneral
     );
   }
 
-  function open(trigger: HTMLImageElement) {
+  function open(trigger: LightboxTarget) {
     if (closeActive) return;
 
-    const src = trigger.currentSrc || trigger.src;
-    const alt = trigger.alt;
+    const src =
+      trigger.currentSrc || trigger.src || trigger.getAttribute("src") || "";
+    const alt = trigger.alt || trigger.getAttribute("alt") || "";
     const sourceRect = trigger.getBoundingClientRect();
     const sourceRadius =
       parseFloat(getComputedStyle(trigger).borderRadius) || 0;
@@ -734,15 +747,15 @@ export function initLightbox(
     closeButton.focus();
   }
 
-  function triggerFromEvent(e: Event): HTMLImageElement | null {
+  function triggerFromEvent(e: Event): LightboxTarget | null {
     const target = e.target;
     if (!(target instanceof Element)) return null;
-    const image = target.closest("img");
+    const image = target.closest<LightboxTarget>("img, img-auto-parallax");
     if (!image || !article.contains(image) || image.closest("a")) return null;
     if (
       image.dataset.skeletonPreview ||
       !image.complete ||
-      image.naturalWidth === 0
+      !image.naturalWidth
     ) {
       return null;
     }

@@ -106,15 +106,20 @@ const localeAlternates = buildLocaleAlternates(
                         </p>
                       </div>
 
-                      <a
+                      <LinkButton
+                        variant="tonal"
+                        size="small"
                         href={sub.href}
                         target="_blank"
-                        rel="noopener noreferrer"
-                        class="group text-accent hover:text-accent/80 inline-flex max-w-full shrink-0 items-center gap-1.5 self-start text-sm font-semibold underline decoration-2 underline-offset-4 sm:self-center"
+                        class="max-w-full shrink-0 self-start sm:self-center"
                       >
-                        <span>{sub.domain}</span>
-                        <ExternalLinkIcon class="size-3.5" />
-                      </a>
+                        <span class="font-mono text-xs font-normal">
+                          {sub.domain}
+                        </span>
+                        <span slot="trailing-icon" class="inline-flex">
+                          <ExternalLinkIcon class="size-3.5" />
+                        </span>
+                      </LinkButton>
                     </div>
                   </CreditCard>
                 );

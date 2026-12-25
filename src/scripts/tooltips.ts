@@ -591,6 +591,10 @@ function installTooltipMotion(): void {
     tooltip: TooltipHost,
     base: HTMLElement
   ): void => {
+    invariant(
+      tooltip.isConnected && base.matches(":popover-open"),
+      "In-place tooltip reversal requires a connected :popover-open base"
+    );
     const reversingState = readLiveVisualState(base);
     const toRect = base.getBoundingClientRect();
     const controlRect =
@@ -614,6 +618,12 @@ function installTooltipMotion(): void {
       "enter",
       anchorOrigin,
       generation
+    );
+    ensures(
+      tooltip.dataset.tooltipAnim !== "prep" &&
+        tooltip.dataset.exiting !== "true" &&
+        base.matches(":popover-open"),
+      "Reversed tooltip must remain :popover-open without prep or exiting flags"
     );
   };
 

@@ -9,6 +9,7 @@ import IconLanguage from "@/assets/icons/IconLanguage.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import { LOCALES, LOCALE_LABELS, getI18n, type Locale } from "@/i18n";
 import { getLocaleLogicalPath, switchLocalePath } from "@/utils/localeUrl";
+import LinkButton from "./LinkButton.astro";
 import config from "@/config";
 
 type Props = {
@@ -97,7 +98,7 @@ const navItems = [
       >
         {navItems.map(item => (
           <li class="col-span-6">
-            <m3e-button
+            <LinkButton
               variant={isActive(item.path) ? "tonal" : "text"}
               size="small"
               href={getRelativeLocaleUrl(locale, item.slug)}
@@ -105,12 +106,12 @@ const navItems = [
               class="nav-pill-btn w-full md:w-auto"
             >
               {item.label}
-            </m3e-button>
+            </LinkButton>
           </li>
         ))}
         {features.showArchives && (
           <li class="col-span-6 md:ms-1">
-            <m3e-button
+            <LinkButton
               variant={isActive("/archives") ? "tonal" : "text"}
               size="small"
               href={getRelativeLocaleUrl(locale, "archives")}
@@ -118,7 +119,7 @@ const navItems = [
               class="nav-pill-btn w-full md:hidden"
             >
               {t.nav.archives}
-            </m3e-button>
+            </LinkButton>
             <m3e-icon-button
               variant={isActive("/archives") ? "tonal" : "standard"}
               size="small"
@@ -237,7 +238,7 @@ const navItems = [
 </header>
 
 <style>
-  .nav-pill-btn {
+  :global(.nav-pill-btn) {
     --m3e-button-small-container-height: 44px;
     --m3e-button-small-shape-round: calc(
       var(--m3e-button-small-container-height) / 2
@@ -268,7 +269,7 @@ const navItems = [
     --m3e-text-button-hover-state-layer-color: var(--md-sys-color-on-surface);
     --m3e-text-button-pressed-state-layer-color: var(--md-sys-color-on-surface);
   }
-  .nav-pill-btn[aria-current="page"] {
+  :global(.nav-pill-btn[aria-current="page"]) {
     --m3e-button-small-label-text-font-weight: 600;
   }
 
@@ -309,7 +310,7 @@ const navItems = [
     .menu-btn {
       display: none;
     }
-    .nav-pill-btn {
+    :global(.nav-pill-btn) {
       --m3e-button-small-container-height: 36px;
       --m3e-button-small-shape-round: calc(
         var(--m3e-button-small-container-height) / 2
@@ -344,7 +345,8 @@ const navItems = [
       opacity: 0;
       will-change: transform, width, opacity;
     }
-    #menu-items[data-flip-active="true"] .nav-pill-btn[aria-current="page"] {
+    #menu-items[data-flip-active="true"]
+      :global(.nav-pill-btn[aria-current="page"]) {
       --m3e-tonal-button-container-color: transparent;
       --m3e-tonal-button-hover-container-color: transparent;
     }

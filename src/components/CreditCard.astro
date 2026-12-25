@@ -1,6 +1,7 @@
 ---
 import type { ThanksCreditItem } from "@/data/thanks";
 import ExternalLinkIcon from "@/components/ExternalLinkIcon.astro";
+import LinkButton from "@/components/LinkButton.astro";
 import { getCreditMarkSvg } from "@/utils/thanksMarks";
 
 type Props = {
@@ -117,19 +118,18 @@ const iconSize = isWide ? "size-6" : "size-5";
         </div>
 
         {isWide && item.href && item.domain && (
-          <m3e-button
+          <LinkButton
             variant="tonal"
             size="small"
             href={item.href}
             target="_blank"
-            rel="noopener noreferrer"
-            class="group max-w-full shrink-0 self-start"
+            class="max-w-full shrink-0 self-start"
           >
             <span class="font-mono text-xs font-normal">{item.domain}</span>
             <span slot="trailing-icon" class="inline-flex">
               <ExternalLinkIcon class="size-3.5" />
             </span>
-          </m3e-button>
+          </LinkButton>
         )}
       </div>
 
@@ -142,19 +142,18 @@ const iconSize = isWide ? "size-6" : "size-5";
       {hasLinks && (
         <div data-md3-squeeze-group class="mt-5 flex flex-wrap gap-2.5">
           {item.links!.map(link => (
-            <m3e-button
+            <LinkButton
               variant="tonal"
               size="small"
               href={link.href}
               target="_blank"
-              rel="noopener noreferrer"
-              class="group max-w-full"
+              class="max-w-full"
             >
               <span>{link.label}</span>
               <span slot="trailing-icon" class="inline-flex">
                 <ExternalLinkIcon class="size-3.5" />
               </span>
-            </m3e-button>
+            </LinkButton>
           ))}
         </div>
       )}

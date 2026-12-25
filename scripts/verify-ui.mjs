@@ -156,8 +156,8 @@ function discoverFirstPostPath() {
   return typeof href === "string" ? href : null;
 }
 
-function verifyScrollProgressAndBottomPulse(postPath) {
-  pw("goto", `${BASE_URL}${postPath}`);
+function verifyScrollProgressAndBottomPulse() {
+  pw("goto", `${BASE_URL}/test/`);
 
   const progressCheck = pwEval(`async () => {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -179,9 +179,48 @@ function verifyScrollProgressAndBottomPulse(postPath) {
     const midTransform = midFill ? getComputedStyle(midFill).transform : "";
     const midOrigin = midFill ? getComputedStyle(midFill).transformOrigin : "";
 
-    // Reset velocity window at total - 140, then creep slowly (< 0.4 px/ms) to total - 2.
+    const pulseEl = document.getElementById("bottom-pulse");
+    const footerEl = document.querySelector("footer");
+
+    // 1. Clicking a footnote reference & jumping near bottom must NEVER trigger #bottom-pulse.
+    const refLink = document.querySelector('a[data-footnote-ref]');
+    if (refLink) refLink.click();
+    window.scrollTo({ top: total, behavior: "instant" });
+    await sleep(60);
+    const footnoteJumpAnims = pulseEl ? pulseEl.getAnimations({ subtree: true }).length : -1;
+
+    // 2. Clicking footnote backref must highlight BOTH badge and line, and swap cleanly.
+    const backrefs = Array.from(document.querySelectorAll('a[data-footnote-backref]'));
+    let backref1Active = false;
+    let backref1CleanedOnSwap = false;
+    let backref2Active = false;
+    if (backrefs.length >= 2) {
+      backrefs[0].click();
+      await sleep(30);
+      const id1 = decodeURIComponent(backrefs[0].hash.slice(1));
+      const badge1 = document.getElementById(id1);
+      const line1 = badge1 ? badge1.closest("p, li, blockquote") : null;
+      backref1Active =
+        badge1?.dataset.returnFlash === "true" &&
+        line1?.dataset.footnoteReturnFlash === "true";
+
+      backrefs[1].click();
+      await sleep(30);
+      const id2 = decodeURIComponent(backrefs[1].hash.slice(1));
+      const badge2 = document.getElementById(id2);
+      const line2 = badge2 ? badge2.closest("p, li, blockquote") : null;
+      backref1CleanedOnSwap =
+        badge1?.dataset.returnFlash !== "true" &&
+        line1?.dataset.footnoteReturnFlash !== "true";
+      backref2Active =
+        badge2?.dataset.returnFlash === "true" &&
+        line2?.dataset.footnoteReturnFlash === "true";
+    }
+
+    // 3. Re-arm with manual wheel intent, then creep slowly (< 0.4 px/ms) to total - 2.
     window.scrollTo({ top: Math.max(0, total - 140), behavior: "instant" });
     await sleep(300);
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: 120 }));
     const creepStart = scroller.scrollTop;
     const targetSlowY = Math.max(0, total - 2);
     const steps = 6;
@@ -196,21 +235,22 @@ function verifyScrollProgressAndBottomPulse(postPath) {
 
     const endProgress = midBar ? midBar.style.getPropertyValue("--progress") : "";
     const isComplete = midBar ? midBar.hasAttribute("data-complete") : false;
-    const pulseEl = document.getElementById("bottom-pulse");
-    const slowAnims = pulseEl ? pulseEl.getAnimations().length : -1;
+    const slowAnims = pulseEl ? pulseEl.getAnimations({ subtree: true }).length : -1;
 
-    // Bounce < 100px (60px up then rapid back) must remain latched and NOT fire.
+    // 4. Bounce < 100px (60px up then rapid manual back) must remain latched and NOT fire.
     window.scrollTo({ top: Math.max(0, total - 60), behavior: "instant" });
     await sleep(40);
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: 120 }));
     window.scrollTo({ top: total - 40, behavior: "instant" });
     await sleep(24);
     window.scrollTo({ top: total, behavior: "instant" });
     await sleep(45);
-    const bounceAnims = pulseEl ? pulseEl.getAnimations().length : -1;
+    const bounceAnims = pulseEl ? pulseEl.getAnimations({ subtree: true }).length : -1;
 
-    // Re-arm >= 120px up, wait to reset, then scroll at ~1.5 px/ms (< 2.4 gate).
+    // 5. Re-arm >= 120px up, wait to reset, then manual scroll at ~1.5 px/ms (< 2.4 gate).
     window.scrollTo({ top: Math.max(0, total - 220), behavior: "instant" });
     await sleep(300);
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: 120 }));
     for (let i = 1; i <= 5; i++) {
       window.scrollTo({
         top: Math.round(total - 220 + i * 44),
@@ -219,11 +259,12 @@ function verifyScrollProgressAndBottomPulse(postPath) {
       await sleep(30);
     }
     await sleep(45);
-    const mediumAnims = pulseEl ? pulseEl.getAnimations().length : -1;
+    const mediumAnims = pulseEl ? pulseEl.getAnimations({ subtree: true }).length : -1;
 
-    // Re-arm >= 260px up, wait to reset, then flick down (>= 2.4 px/ms).
+    // 6. Re-arm >= 260px up, wait to reset, then fast MANUAL flick down (>= 2.4 px/ms).
     window.scrollTo({ top: Math.max(0, total - 260), behavior: "instant" });
     await sleep(300);
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: 180 }));
     window.scrollTo({ top: Math.max(0, total - 140), behavior: "instant" });
     await sleep(24);
     window.scrollTo({ top: Math.max(0, total - 40), behavior: "instant" });
@@ -231,8 +272,9 @@ function verifyScrollProgressAndBottomPulse(postPath) {
     window.scrollTo({ top: total, behavior: "instant" });
     await sleep(50);
 
-    const fastAnims = pulseEl ? pulseEl.getAnimations() : [];
+    const fastAnims = pulseEl ? pulseEl.getAnimations({ subtree: true }) : [];
     const fastAnimCount = fastAnims.length;
+    const footerRippleAnims = footerEl ? footerEl.getAnimations().length : 0;
     const pulseZIndex = pulseEl ? getComputedStyle(pulseEl).zIndex : null;
     for (const anim of fastAnims) anim.cancel();
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -244,44 +286,63 @@ function verifyScrollProgressAndBottomPulse(postPath) {
       midOrigin,
       endProgress,
       isComplete,
+      footnoteJumpAnims,
+      backref1Active,
+      backref1CleanedOnSwap,
+      backref2Active,
       slowAnims,
       bounceAnims,
       mediumAnims,
       fastAnimCount,
+      footerRippleAnims,
       pulseZIndex,
     };
   }`);
 
-  if (!progressCheck.skipped) {
-    assert(
-      progressCheck.midTransform.startsWith("matrix("),
-      `Expected scaleX GPU matrix transform on .reading-progress-fill, got ${progressCheck.midTransform}`
-    );
-    assert(
-      progressCheck.midOrigin.startsWith("0px"),
-      `Expected left transform-origin on .reading-progress-fill, got ${progressCheck.midOrigin}`
-    );
-    assert(
-      progressCheck.endProgress === "1.0000" && progressCheck.isComplete,
-      `Expected reading progress 1.0000 & data-complete at <=2px from bottom, got ${progressCheck.endProgress} / ${progressCheck.isComplete}`
-    );
-    assert(
-      progressCheck.slowAnims === 0,
-      `Expected slow scroll arrival not to trigger #bottom-pulse, got ${progressCheck.slowAnims}`
-    );
-    assert(
-      progressCheck.bounceAnims === 0,
-      `Expected <100px bounce to stay latched without triggering #bottom-pulse, got ${progressCheck.bounceAnims}`
-    );
-    assert(
-      progressCheck.mediumAnims === 0,
-      `Expected moderate ~1.5 px/ms arrival (< 2.4 gate) not to trigger #bottom-pulse, got ${progressCheck.mediumAnims}`
-    );
-    assert(
-      progressCheck.fastAnimCount > 0 && progressCheck.pulseZIndex === "-1",
-      `Expected fast downward arrival after >=100px re-arm to run WAAPI animation on z-index:-1 #bottom-pulse, got count=${progressCheck.fastAnimCount}, z=${progressCheck.pulseZIndex}`
-    );
-  }
+  assert(
+    !progressCheck.skipped,
+    "Expected /test/ page to be tall enough to exercise scroll progress & bottom pulse"
+  );
+  assert(
+    progressCheck.midTransform.startsWith("matrix("),
+    `Expected scaleX GPU matrix transform on .reading-progress-fill, got ${progressCheck.midTransform}`
+  );
+  assert(
+    progressCheck.midOrigin.startsWith("0px"),
+    `Expected left transform-origin on .reading-progress-fill, got ${progressCheck.midOrigin}`
+  );
+  assert(
+    progressCheck.endProgress === "1.0000" && progressCheck.isComplete,
+    `Expected reading progress 1.0000 & data-complete at <=2px from bottom, got ${progressCheck.endProgress} / ${progressCheck.isComplete}`
+  );
+  assert(
+    progressCheck.footnoteJumpAnims === 0,
+    `Expected footnote/programmatic jump to bottom NOT to trigger #bottom-pulse, got ${progressCheck.footnoteJumpAnims}`
+  );
+  assert(
+    progressCheck.backref1Active &&
+      progressCheck.backref1CleanedOnSwap &&
+      progressCheck.backref2Active,
+    `Expected footnote backref return flash on badge & line with clean swap, got active1=${progressCheck.backref1Active}, cleaned=${progressCheck.backref1CleanedOnSwap}, active2=${progressCheck.backref2Active}`
+  );
+  assert(
+    progressCheck.slowAnims === 0,
+    `Expected slow scroll arrival not to trigger #bottom-pulse, got ${progressCheck.slowAnims}`
+  );
+  assert(
+    progressCheck.bounceAnims === 0,
+    `Expected <100px bounce to stay latched without triggering #bottom-pulse, got ${progressCheck.bounceAnims}`
+  );
+  assert(
+    progressCheck.mediumAnims === 0,
+    `Expected moderate ~1.5 px/ms arrival (< 2.4 gate) not to trigger #bottom-pulse, got ${progressCheck.mediumAnims}`
+  );
+  assert(
+    progressCheck.fastAnimCount >= 3 &&
+      progressCheck.footerRippleAnims > 0 &&
+      progressCheck.pulseZIndex === "-1",
+    `Expected fast manual arrival to run aura + dual shockwave rings + footer physical ripple on z-index:-1, got pulseAnims=${progressCheck.fastAnimCount}, footerAnims=${progressCheck.footerRippleAnims}, z=${progressCheck.pulseZIndex}`
+  );
 
   pw("goto", `${BASE_URL}/search/`);
   const shortCheck = pwEval(`async () => {
@@ -296,6 +357,7 @@ function verifyScrollProgressAndBottomPulse(postPath) {
     if (total === 0 || total >= Math.max(420, vpHeight * 0.5)) {
       return { checked: false, total };
     }
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: 120 }));
     window.scrollTo({ top: Math.max(0, total - 120), behavior: "instant" });
     await sleep(24);
     window.scrollTo({ top: total, behavior: "instant" });
@@ -304,7 +366,7 @@ function verifyScrollProgressAndBottomPulse(postPath) {
     return {
       checked: true,
       total,
-      animCount: pulseEl ? pulseEl.getAnimations().length : 0,
+      animCount: pulseEl ? pulseEl.getAnimations({ subtree: true }).length : 0,
     };
   }`);
   if (shortCheck.checked) {
@@ -652,13 +714,32 @@ function verifyTooltipConsistencyAndChaos() {
     await sleep(220);
     const wasOpenAfterHover = Boolean(tip1.isOpen);
     t1.click();
-    await sleep(60);
+    await sleep(75);
     const isExitingOnFirstClick = tip1.dataset.exiting === "true" || !tip1.isOpen;
 
-    // 2. Re-hover RIGHT BEFORE exit finishes -> must cancel close and reopen cleanly!
+    // 2. Re-hover RIGHT BEFORE exit finishes -> must reverse synchronously with ZERO opacity/popover drop!
+    const base1 = tip1.shadowRoot ? tip1.shadowRoot.querySelector(".base") : null;
+    const samples = [];
+    let sampling = true;
+    const sampleFrame = () => {
+      if (!sampling) return;
+      if (base1) {
+        samples.push({
+          open: base1.matches(":popover-open"),
+          opacity: Number.parseFloat(getComputedStyle(base1).opacity || "0"),
+        });
+      }
+      requestAnimationFrame(sampleFrame);
+    };
+    requestAnimationFrame(sampleFrame);
     t1.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
     await sleep(420);
-    const reopenedAfterMidExitHover = Boolean(tip1.isOpen) && tip1.dataset.exiting !== "true";
+    sampling = false;
+    const minReopenOpacity =
+      samples.length > 0 ? Math.min(...samples.map(s => s.opacity)) : 0;
+    const droppedPopover = samples.some(s => !s.open);
+    const reopenedAfterMidExitHover =
+      Boolean(tip1.isOpen) && tip1.dataset.exiting !== "true";
 
     // 3. Rapid A -> B -> A switching must maintain at most 1 open tooltip.
     let maxOpenDuringChaos = 0;
@@ -700,6 +781,8 @@ function verifyTooltipConsistencyAndChaos() {
       skipped: false,
       wasOpenAfterHover,
       isExitingOnFirstClick,
+      minReopenOpacity,
+      droppedPopover,
       reopenedAfterMidExitHover,
       maxOpenDuringChaos,
       orphanedPopovers,
@@ -714,8 +797,10 @@ function verifyTooltipConsistencyAndChaos() {
       `Expected hover-opened tooltip to close on FIRST click, got open=${tooltipCheck.wasOpenAfterHover}, exiting=${tooltipCheck.isExitingOnFirstClick}`
     );
     assert(
-      tooltipCheck.reopenedAfterMidExitHover,
-      "Expected tooltip re-hovered mid-exit to reopen cleanly"
+      tooltipCheck.reopenedAfterMidExitHover &&
+        !tooltipCheck.droppedPopover &&
+        tooltipCheck.minReopenOpacity > 0.08,
+      `Expected tooltip close-cancel to stay open without flicker (open=${tooltipCheck.reopenedAfterMidExitHover}, dropped=${tooltipCheck.droppedPopover}, minOpacity=${tooltipCheck.minReopenOpacity})`
     );
     assert(
       tooltipCheck.maxOpenDuringChaos <= 1,
@@ -816,7 +901,24 @@ function verifySqueezeMorphAndRubberBand(postPath) {
   }
 
   if (postPath) {
-    pw("goto", `${BASE_URL}${postPath}`);
+    // Navigate via ClientRouter from Home to Post (no full reload) to guard View-Transition observers.
+    pw("goto", `${BASE_URL}/`);
+    const navDone = pwEval(`async () => {
+      const link = document.querySelector(\`a[href="\${${JSON.stringify(postPath)}}"], a[href*="/posts/"]\`);
+      if (!link) return { navigated: false };
+      const done = new Promise(resolve => {
+        document.addEventListener("astro:page-load", () => resolve(true), { once: true });
+        setTimeout(() => resolve(false), 3000);
+      });
+      link.click();
+      const loaded = await done;
+      return { navigated: loaded, pathname: location.pathname };
+    }`);
+    assert(
+      navDone.navigated && navDone.pathname.includes("/posts/"),
+      `Expected ClientRouter navigation to post page, got ${JSON.stringify(navDone)}`
+    );
+
     const morphCheck = pwEval(`async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const btn = document.querySelector("m3e-card.music-button[data-music-state]");
@@ -867,7 +969,7 @@ function verifySqueezeMorphAndRubberBand(postPath) {
     assert(!morphCheck.missing, "Expected MusicButton and MusicPlayer on post page");
     assert(
       morphCheck.shapeClip.startsWith("polygon(") && morphCheck.shapeSpinning,
-      `Expected .music-orb-shape Cookie_8 polygon & spin while playing, got clip=${morphCheck.shapeClip}, spinning=${morphCheck.shapeSpinning}`
+      `Expected .music-orb-shape Cookie_8 polygon & spin while playing after SPA navigation, got clip=${morphCheck.shapeClip}, spinning=${morphCheck.shapeSpinning}`
     );
     assert(
       morphCheck.orbRadius === "12px",
@@ -875,7 +977,7 @@ function verifySqueezeMorphAndRubberBand(postPath) {
     );
     assert(
       morphCheck.playClip.startsWith("polygon(") && morphCheck.wrapperCounterSpin,
-      `Expected #music-play Cookie_8 morph & upright wrapper counter-spin, got clip=${morphCheck.playClip}, counter=${morphCheck.wrapperCounterSpin}`
+      `Expected #music-play Cookie_8 morph & upright wrapper counter-spin after SPA navigation, got clip=${morphCheck.playClip}, counter=${morphCheck.wrapperCounterSpin}`
     );
     assert(
       morphCheck.baseRadii.every(r => r === "8px"),
@@ -886,6 +988,335 @@ function verifySqueezeMorphAndRubberBand(postPath) {
       `Expected clip-path to clear back to rounded square at rest, got orb=${morphCheck.restShapeClip}, play=${morphCheck.restPlayClip}`
     );
   }
+}
+
+function verifyLinkButtonParity() {
+  pw("resize", "1440", "900");
+  pw("goto", `${BASE_URL}/`);
+  const homeIcons = pwEval(`() => {
+    const heroButtons = Array.from(document.querySelectorAll(".m3-card-hero m3e-button"));
+    return heroButtons.map(btn => {
+      const slotEl = btn.shadowRoot
+        ? btn.shadowRoot.querySelector('slot[name="trailing-icon"]')
+        : null;
+      const assigned = slotEl ? slotEl.assignedElements({ flatten: true }) : [];
+      const svg = assigned.flatMap(el => (el.matches("svg") ? [el] : Array.from(el.querySelectorAll("svg"))))[0];
+      const rect = svg ? svg.getBoundingClientRect() : null;
+      return {
+        text: (btn.textContent || "").trim(),
+        assignedCount: assigned.length,
+        svgWidth: rect ? rect.width : 0,
+        svgHeight: rect ? rect.height : 0,
+      };
+    });
+  }`);
+  assert(
+    Array.isArray(homeIcons) &&
+      homeIcons.length >= 2 &&
+      homeIcons.every(b => b.assignedCount > 0 && b.svgWidth > 0 && b.svgHeight > 0),
+    `Expected Home hero LinkButtons to render visible trailing-icon SVGs, got ${JSON.stringify(homeIcons)}`
+  );
+
+  pw("goto", `${BASE_URL}/thanks/`);
+  const thanksCheck = pwEval(`() => {
+    const astroPaperBtn = Array.from(document.querySelectorAll("m3e-button"))
+      .find(el => (el.getAttribute("href") || "").includes("astro-paper"));
+    const bareAstroPaperAnchor = Array.from(document.querySelectorAll("main a"))
+      .find(el => (el.getAttribute("href") || "").includes("astro-paper"));
+    const navPill = document.querySelector("#menu-items m3e-button.nav-pill-btn");
+    const creditCtas = Array.from(document.querySelectorAll("main m3e-button"))
+      .filter(el => el.querySelector('[slot="trailing-icon"]'));
+    const creditIconMetrics = creditCtas.map(btn => {
+      const slotEl = btn.shadowRoot
+        ? btn.shadowRoot.querySelector('slot[name="trailing-icon"]')
+        : null;
+      const assigned = slotEl ? slotEl.assignedElements({ flatten: true }) : [];
+      const svg = assigned.flatMap(el => (el.matches("svg") ? [el] : Array.from(el.querySelectorAll("svg"))))[0];
+      const rect = svg ? svg.getBoundingClientRect() : null;
+      return {
+        href: btn.getAttribute("href"),
+        assignedCount: assigned.length,
+        svgWidth: rect ? rect.width : 0,
+        svgHeight: rect ? rect.height : 0,
+      };
+    });
+    return {
+      hasAstroPaperBtn: Boolean(astroPaperBtn),
+      hasBareAstroPaperAnchor: Boolean(bareAstroPaperAnchor),
+      navPillHeight: navPill ? Math.round(navPill.getBoundingClientRect().height) : 0,
+      creditIconMetrics,
+    };
+  }`);
+  assert(
+    thanksCheck.hasAstroPaperBtn && !thanksCheck.hasBareAstroPaperAnchor,
+    `Expected AstroPaper subCredit on /thanks/ to render via <LinkButton> / <m3e-button>, got ${JSON.stringify(thanksCheck)}`
+  );
+  assert(
+    thanksCheck.creditIconMetrics.length >= 2 &&
+      thanksCheck.creditIconMetrics.every(
+        m => m.assignedCount > 0 && m.svgWidth > 0 && m.svgHeight > 0
+      ),
+    `Expected credit & CTA LinkButtons on /thanks/ to render visible trailing-icon SVGs, got ${JSON.stringify(thanksCheck.creditIconMetrics)}`
+  );
+  assert(
+    thanksCheck.navPillHeight === 36,
+    `Expected desktop Header nav pill height 36px (:global(.nav-pill-btn) tokens), got ${thanksCheck.navPillHeight}px`
+  );
+}
+
+function verifySuperHoverScrollAndToc(postPath) {
+  pw("resize", "1440", "900");
+  pw("goto", `${BASE_URL}/`);
+
+  const firstCardBox = pwEval(`() => {
+    const cards = Array.from(document.querySelectorAll("m3e-card.post-card"));
+    if (cards.length < 2) return null;
+    const r = cards[0].getBoundingClientRect();
+    const r1 = cards[1].getBoundingClientRect();
+    return {
+      ready: document.documentElement.dataset.superHoverReady === "true",
+      cx: Math.round(r.left + r.width / 2),
+      cy: Math.round(r.top + Math.min(r.height / 2, 48)),
+      stepY: Math.max(40, Math.round(r1.top + 36 - (r.top + Math.min(r.height / 2, 48)))),
+    };
+  }`);
+
+  if (firstCardBox) {
+    assert(
+      firstCardBox.ready,
+      "Expected data-super-hover-ready='true' on desktop fine-pointer home page"
+    );
+    pw("mousemove", String(firstCardBox.cx), String(firstCardBox.cy));
+    const initialHover = pwEval(`async () => {
+      await new Promise(r => setTimeout(r, 80));
+      const cards = Array.from(document.querySelectorAll("m3e-card.post-card"));
+      const activeIdx = cards.findIndex(c => c.hasAttribute("data-super-hover-active"));
+      const activeCount = cards.filter(c => c.hasAttribute("data-super-hover-active")).length;
+      return { activeIdx, activeCount };
+    }`);
+    assert(
+      initialHover.activeIdx === 0 && initialHover.activeCount === 1,
+      `Expected super-hover to mark card 0 active before scroll, got ${JSON.stringify(initialHover)}`
+    );
+
+    pw("mousewheel", "0", String(firstCardBox.stepY));
+    const scrolledHover = pwEval(`async () => {
+      await new Promise(r => setTimeout(r, 140));
+      const cards = Array.from(document.querySelectorAll("m3e-card.post-card"));
+      const activeIdx = cards.findIndex(c => c.hasAttribute("data-super-hover-active"));
+      const activeCount = cards.filter(c => c.hasAttribute("data-super-hover-active")).length;
+      return { activeIdx, activeCount, scrollY: window.scrollY };
+    }`);
+    assert(
+      scrolledHover.activeCount <= 1 && scrolledHover.activeIdx >= 1,
+      `Expected stationary mouse + wheel scroll to shift active card cleanly, got ${JSON.stringify(scrolledHover)}`
+    );
+  }
+
+  if (postPath) {
+    pw("goto", `${BASE_URL}${postPath}`);
+    const tocTarget = pwEval(`() => {
+      const link = document.querySelector("[data-toc-nav] a");
+      if (!link) return null;
+      const r = link.getBoundingClientRect();
+      return r.width > 0 ? { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) } : null;
+    }`);
+    if (tocTarget) {
+      pw("mousemove", String(tocTarget.x), String(tocTarget.y));
+      const tocActive = pwEval(`async () => {
+        await new Promise(r => setTimeout(r, 60));
+        return Boolean(document.querySelector("[data-toc-nav] a[data-super-hover-active]"));
+      }`);
+      assert(tocActive, "Expected super-hover to activate hovered [data-toc-nav] link");
+    }
+  }
+}
+
+function verifyParallaxImagesAndLightbox(skipScreenshots) {
+  pw("resize", "1440", "900");
+  pw("goto", `${BASE_URL}/about/`);
+
+  const aboutParallax = pwEval(`async () => {
+    const el = document.querySelector("img-auto-parallax");
+    if (!el) return { missing: true };
+    const deadline = Date.now() + 4500;
+    while (Date.now() < deadline) {
+      if (el.dataset.state === "ready" || el.dataset.state === "unsupported" || el.dataset.state === "error") {
+        break;
+      }
+      await new Promise(r => setTimeout(r, 80));
+    }
+    const r = el.getBoundingClientRect();
+    const fallbackImg = el.shadowRoot ? el.shadowRoot.querySelector('img[part="img"]') : null;
+    return {
+      missing: false,
+      state: el.dataset.state,
+      stats: el.stats || null,
+      transparentAttr: el.dataset.parallaxTransparent || null,
+      hasSrcDepth: Boolean(el.getAttribute("src-depth")),
+      hasRoleButton: el.getAttribute("role") === "button",
+      width: Math.round(r.width),
+      height: Math.round(r.height),
+      cx: Math.round(r.left + r.width / 2),
+      cy: Math.round(r.top + r.height / 2),
+      fallbackOpacity: fallbackImg ? Number.parseFloat(getComputedStyle(fallbackImg).opacity || "1") : null,
+    };
+  }`);
+
+  assert(!aboutParallax.missing, "Expected img-auto-parallax on /about/ mascot image");
+  assert(aboutParallax.hasSrcDepth, "Expected precomputed src-depth on /about/ mascot");
+  assert(aboutParallax.transparentAttr === "true", "Expected data-parallax-transparent='true' on mascot");
+  assert(aboutParallax.hasRoleButton, "Expected Lightbox to mark img-auto-parallax with role='button'");
+  assert(
+    aboutParallax.state === "ready" || aboutParallax.state === "unsupported",
+    `Expected /about/ parallax to initialize cleanly, got state=${aboutParallax.state}`
+  );
+  if (aboutParallax.state === "ready") {
+    assert(
+      aboutParallax.stats?.depthSource === "precompiled" &&
+        (aboutParallax.stats?.renderer === "webgl" || aboutParallax.stats?.renderer === "webgpu"),
+      `Expected precompiled WebGL/WebGPU stats on /about/, got ${JSON.stringify(aboutParallax.stats)}`
+    );
+    pw("mousemove", String(aboutParallax.cx + 40), String(aboutParallax.cy - 20));
+    const afterReady = pwEval(`async () => {
+      await new Promise(r => setTimeout(r, 520));
+      const el = document.querySelector("img-auto-parallax");
+      const fallbackImg = el?.shadowRoot?.querySelector('img[part="img"]');
+      return {
+        active: el?.hasAttribute("data-active"),
+        xVar: el ? el.style.getPropertyValue("--img-auto-parallax-x") : "",
+        fallbackOpacity: fallbackImg ? Number.parseFloat(getComputedStyle(fallbackImg).opacity || "1") : 1,
+      };
+    }`);
+    assert(
+      afterReady.fallbackOpacity <= 0.05,
+      `Expected ready ::part(img) opacity to fade to 0 preventing cutout ghosting, got ${afterReady.fallbackOpacity}`
+    );
+  }
+
+  if (!skipScreenshots) {
+    for (const theme of ["light", "dark"]) {
+      pwEval(`() => {
+        document.documentElement.setAttribute("data-theme", ${JSON.stringify(theme)});
+      }`);
+      pw("screenshot", `--filename=${OUT_DIR}/verify-about-${theme}.png`);
+    }
+    pwEval(`() => { document.documentElement.setAttribute("data-theme", "light"); }`);
+  }
+
+  // Test Lightbox open & close on img-auto-parallax.
+  pw("click", "img-auto-parallax");
+  const lightboxCheck = pwEval(`async () => {
+    await new Promise(r => setTimeout(r, 420));
+    const dialog = document.querySelector(".lightbox-dialog");
+    const img = dialog ? dialog.querySelector(".lightbox-image") : null;
+    const rect = img ? img.getBoundingClientRect() : null;
+    return {
+      opened: dialog?.getAttribute("data-open") === "true",
+      src: img ? img.getAttribute("src") : null,
+      width: rect ? Math.round(rect.width) : 0,
+      height: rect ? Math.round(rect.height) : 0,
+    };
+  }`);
+  assert(
+    lightboxCheck.opened && lightboxCheck.width > 100 && lightboxCheck.height > 100,
+    `Expected Lightbox FLIP open on img-auto-parallax click, got ${JSON.stringify(lightboxCheck)}`
+  );
+  if (!skipScreenshots) {
+    pw("screenshot", `--filename=${OUT_DIR}/verify-lightbox-light.png`);
+  }
+  pw("press", "Escape");
+  const lightboxClosed = pwEval(`async () => {
+    await new Promise(r => setTimeout(r, 420));
+    return document.querySelectorAll(".lightbox-dialog").length;
+  }`);
+  assert(lightboxClosed === 0, "Expected Escape to close img-auto-parallax Lightbox cleanly");
+
+  // Verify reduced motion disables img-auto-parallax.
+  pw("set-reduced-motion", "reduce");
+  const reducedCheck = pwEval(`async () => {
+    await new Promise(r => setTimeout(r, 120));
+    const el = document.querySelector("img-auto-parallax");
+    return { disabled: Boolean(el?.disabled), state: el?.dataset.state };
+  }`);
+  pw("clear-reduced-motion");
+  assert(
+    reducedCheck.disabled && reducedCheck.state === "static",
+    `Expected prefers-reduced-motion to disable img-auto-parallax, got ${JSON.stringify(reducedCheck)}`
+  );
+
+  // Verify post hero parallax & mobile sizing.
+  pw("goto", `${BASE_URL}/posts/difficulty-level-in-games/`);
+  const postHero = pwEval(`async () => {
+    const el = document.querySelector("img-auto-parallax");
+    if (!el) return { missing: true };
+    const deadline = Date.now() + 3500;
+    while (Date.now() < deadline) {
+      if (el.dataset.state === "ready" || el.dataset.state === "unsupported" || el.dataset.state === "error") {
+        break;
+      }
+      await new Promise(r => setTimeout(r, 80));
+    }
+    const r = el.getBoundingClientRect();
+    return {
+      missing: false,
+      hasSrcDepth: Boolean(el.getAttribute("src-depth")),
+      width: Math.round(r.width),
+      height: Math.round(r.height),
+      state: el.dataset.state,
+    };
+  }`);
+  assert(
+    !postHero.missing && postHero.hasSrcDepth && postHero.width > 300 && postHero.height > 200,
+    `Expected post hero img-auto-parallax with depth map, got ${JSON.stringify(postHero)}`
+  );
+  if (!skipScreenshots) {
+    pw("screenshot", `--filename=${OUT_DIR}/verify-post-parallax-light.png`);
+  }
+
+  pw("resize", "320", "700");
+  const mobilePost = pwEval(`() => {
+    const el = document.querySelector("img-auto-parallax");
+    const r = el ? el.getBoundingClientRect() : null;
+    return {
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      width: r ? Math.round(r.width) : 0,
+      height: r ? Math.round(r.height) : 0,
+    };
+  }`);
+  pw("resize", "1440", "900");
+  assert(
+    !mobilePost.overflow && mobilePost.width > 200 && mobilePost.width <= 320 && mobilePost.height > 120,
+    `Expected responsive img-auto-parallax sizing at 320px, got ${JSON.stringify(mobilePost)}`
+  );
+
+  // Verify /test/ preserves animated pingu <img>, skeleton previews, and skips linked lightbox.
+  pw("goto", `${BASE_URL}/test/`);
+  const testMediaCheck = pwEval(`() => {
+    const pinguImgs = Array.from(document.querySelectorAll("img[src*='pingu']"));
+    const parallaxCount = document.querySelectorAll("img-auto-parallax").length;
+    const skeletonLoading = document.querySelector('[data-skeleton-preview="loading"]');
+    const skeletonError = document.querySelector('[data-skeleton-preview="error"]');
+    const linkedImg = document.querySelector('a[href="#images--lightbox"] img');
+    if (linkedImg) linkedImg.click();
+    return {
+      pinguCount: pinguImgs.length,
+      parallaxCount,
+      hasSkeletonLoading: Boolean(skeletonLoading?.closest(".image-skeleton-wrap")),
+      hasSkeletonError: Boolean(skeletonError?.closest(".image-skeleton-wrap")),
+      linkedRole: linkedImg ? linkedImg.getAttribute("role") : "missing",
+      lightboxOpenedOnLink: document.querySelectorAll(".lightbox-dialog").length > 0,
+    };
+  }`);
+  assert(
+    testMediaCheck.pinguCount >= 3 &&
+      testMediaCheck.parallaxCount >= 2 &&
+      testMediaCheck.hasSkeletonLoading &&
+      testMediaCheck.hasSkeletonError &&
+      testMediaCheck.linkedRole === null &&
+      !testMediaCheck.lightboxOpenedOnLink,
+    `Expected /test/ animated pingu + skeleton + linked-image exclusion preserved, got ${JSON.stringify(testMediaCheck)}`
+  );
 }
 
 function main() {
@@ -924,9 +1355,12 @@ function main() {
     verifyResponsiveOverflowAndSafeArea(postPath);
     verifyTooltipConsistencyAndChaos();
     verifySqueezeMorphAndRubberBand(postPath);
+    verifyLinkButtonParity();
+    verifySuperHoverScrollAndToc(postPath);
+    verifyParallaxImagesAndLightbox(skipScreenshots);
+    verifyScrollProgressAndBottomPulse();
 
     if (postPath) {
-      verifyScrollProgressAndBottomPulse(postPath);
       verifyMagneticFab(postPath);
     }
 

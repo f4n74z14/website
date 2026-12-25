@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import IconEdit from "@/assets/icons/IconEdit.svg";
+import LinkButton from "@/components/LinkButton.astro";
 import { getI18n } from "@/i18n";
 import config from "@/config";
 
@@ -20,21 +21,20 @@ const { t } = getI18n(Astro.currentLocale);
 ---
 
 {showEditPost && (
-  <m3e-button
+  <LinkButton
     variant="text"
     size="extra-small"
-    href={href}
+    {href}
     target="_blank"
-    rel="noopener noreferrer"
     class:list={["m3-edit-btn", className]}
   >
     <IconEdit slot="icon" aria-hidden="true" class="size-4" />
     <span>{t.post.editPage}</span>
-  </m3e-button>
+  </LinkButton>
 )}
 
 <style>
-  .m3-edit-btn {
+  :global(.m3-edit-btn) {
     --m3e-text-button-label-text-color: var(--muted-foreground);
     --m3e-text-button-icon-color: var(--muted-foreground);
     --m3e-text-button-hover-label-text-color: var(--accent);

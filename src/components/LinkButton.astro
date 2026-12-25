@@ -10,7 +10,8 @@ type Props = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   shape?: ButtonShape;
-} & HTMLAttributes<"a">;
+  href?: string | URL | null | undefined;
+} & Omit<HTMLAttributes<"a">, "href">;
 
 const {
   disabled,
@@ -18,9 +19,21 @@ const {
   size = "small",
   shape = "rounded",
   href,
+  target,
+  rel,
   class: className,
   ...attrs
 } = Astro.props;
+
+const resolvedHref = disabled
+  ? undefined
+  : typeof href === "string"
+    ? href
+    : href instanceof URL
+      ? href.toString()
+      : undefined;
+const resolvedRel =
+  rel ?? (target === "_blank" ? "noopener noreferrer" : undefined);
 ---
 
 <m3e-button
@@ -28,9 +41,21 @@ const {
   {size}
   {shape}
   disabled={disabled || undefined}
-  href={disabled ? undefined : href}
+  href={resolvedHref}
+  {target}
+  rel={resolvedRel}
   class:list={["group inline-flex items-center gap-1", className]}
   {...attrs}
 >
+  {Astro.slots.has("icon") && (
+    <span slot="icon" class="inline-flex shrink-0 items-center">
+      <slot name="icon" />
+    </span>
+  )}
   <slot />
+  {Astro.slots.has("trailing-icon") && (
+    <span slot="trailing-icon" class="inline-flex shrink-0 items-center">
+      <slot name="trailing-icon" />
+    </span>
+  )}
 </m3e-button>

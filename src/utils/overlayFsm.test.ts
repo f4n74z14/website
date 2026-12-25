@@ -274,6 +274,29 @@ describe("TooltipGroupFsm single-active & boundary-frame fuzzing", () => {
       { numRuns: 200 }
     );
   });
+
+  it("regression: close cancellation keeps tooltip open and rejects stale exit commit", () => {
+    const group = createTooltipGroupFsm<string>();
+    const openTx = group.requestOpen("tip1");
+    group.commitOpen("tip1", openTx.generation);
+
+    const closeTx = group.requestClose("tip1");
+    assert.equal(closeTx.accepted, true);
+    assert.equal(group.isClosing("tip1"), true);
+
+    const reopenTx = group.requestOpen("tip1");
+    assert.equal(reopenTx.reopenedFromClosing, true);
+    assert.equal(group.getState("tip1"), "OPENING");
+    assert.equal(group.getActive(), "tip1");
+
+    // Stale close timer completion must be ignored after in-place cancellation.
+    assert.equal(group.commitClose("tip1", closeTx.generation), false);
+    assert.equal(group.getState("tip1"), "OPENING");
+
+    assert.equal(group.commitOpen("tip1", reopenTx.generation), true);
+    assert.equal(group.getState("tip1"), "OPEN");
+    group.assertInvariants();
+  });
 });
 
 describe("PressFsm deterministic reset checks", () => {

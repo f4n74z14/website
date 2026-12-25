@@ -19,7 +19,7 @@ import {
   type SpringConfig,
   type SpringState,
 } from "@/utils/motion";
-import { ensures, isNonEmptyRect, requires } from "@/utils/contract";
+import { ensures, invariant, isNonEmptyRect, requires } from "@/utils/contract";
 import { createPressFsm } from "@/utils/overlayFsm";
 import {
   DEFAULT_PROGRAMMATIC_SUPPRESS_MS,
@@ -1011,6 +1011,7 @@ type MorphEntry = {
 
 const morphEntries = new WeakMap<HTMLElement, MorphEntry>();
 let morphObserver: MutationObserver | null = null;
+let observedMorphBody: HTMLElement | null = null;
 let playerMorphSyncToken = 0;
 
 function resolveMorphTargetProgress(state: string): number {
@@ -1273,22 +1274,32 @@ function syncMusicPlayerMorph(player: HTMLElement): void {
   >("#music-play");
   if (!playBtn) return;
 
-  const applyToShadow = () => {
-    if (syncToken !== playerMorphSyncToken || !playBtn.isConnected) return;
+  const applyLiveState = (): boolean => {
+    if (!playBtn.isConnected || !player.isConnected) return true;
     const base = playBtn.shadowRoot?.querySelector<HTMLElement>(".base");
     const wrapper = playBtn.shadowRoot?.querySelector<HTMLElement>(".wrapper");
-    if (!base) return;
+    if (!base) return false;
+    // Always read the latest state from the player so earlier upgrades never apply stale state.
     applyShapeMorph(base, player.dataset.state ?? "idle", 0.2, wrapper);
+    return true;
   };
 
-  if (playBtn.shadowRoot?.querySelector(".base")) {
-    applyToShadow();
-    return;
-  }
+  if (applyLiveState()) return;
+
+  const waitForShadowBase = (attemptsLeft: number): void => {
+    if (syncToken !== playerMorphSyncToken || !playBtn.isConnected) return;
+    if (applyLiveState() || attemptsLeft <= 0) return;
+    requestAnimationFrame(() => waitForShadowBase(attemptsLeft - 1));
+  };
 
   void customElements.whenDefined("m3e-icon-button").then(async () => {
-    await playBtn.updateComplete;
-    applyToShadow();
+    if (!playBtn.isConnected) return;
+    try {
+      await playBtn.updateComplete;
+    } catch {
+      // Ignore upgrade rejection if element disconnected mid-navigation.
+    }
+    waitForShadowBase(12);
   });
 }
 
@@ -1301,7 +1312,11 @@ function initMusicMorphObserver(): void {
   const player = document.getElementById("music-player");
   if (player) syncMusicPlayerMorph(player);
 
-  if (morphObserver || !document.body) return;
+  if (!document.body) return;
+  if (morphObserver && observedMorphBody === document.body) return;
+
+  morphObserver?.disconnect();
+  observedMorphBody = document.body;
   morphObserver = new MutationObserver(records => {
     for (const record of records) {
       const target = record.target;
@@ -1309,8 +1324,9 @@ function initMusicMorphObserver(): void {
       if (record.attributeName === "data-music-state") {
         syncMusicButtonMorph(target);
       } else if (
-        record.attributeName === "data-state" &&
-        target.id === "music-player"
+        target.id === "music-player" &&
+        (record.attributeName === "data-state" ||
+          record.attributeName === "data-open")
       ) {
         syncMusicPlayerMorph(target);
       }
@@ -1319,8 +1335,12 @@ function initMusicMorphObserver(): void {
   morphObserver.observe(document.body, {
     attributes: true,
     subtree: true,
-    attributeFilter: ["data-music-state", "data-state"],
+    attributeFilter: ["data-music-state", "data-state", "data-open"],
   });
+  invariant(
+    observedMorphBody === document.body,
+    "Music morph observer must stay attached to active document.body"
+  );
 }
 
 // ---- Progressive Scroll Reveals for Article Components ----
@@ -1891,6 +1911,10 @@ function checkScrollMetrics(): void {
     primeOnly: !allowManual,
     velocityPxPerMs: allowManual ? scrollVelocityTracker.getPeak(now) : 0,
   });
+  invariant(
+    !(result.triggered && !allowManual),
+    "Bottom pulse must never trigger without recent manual scroll intent"
+  );
   if (result.triggered) {
     triggerBottomPulse(result.intensity);
   }

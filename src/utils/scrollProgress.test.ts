@@ -307,3 +307,33 @@ test("createManualScrollGate allows only recent manual scrolls and suppresses fo
   assert.equal(gate.isSuppressed(5150), false);
   assert.equal(gate.isManualAllowed(5150), true);
 });
+
+test("regression: footnote/hash jump primes bottom latch without triggering wave even after recent manual flick", async () => {
+  const { createManualScrollGate } = await import("./scrollProgress");
+  const gate = createManualScrollGate({ manualWindowMs: 1400 });
+  const tracker = createScrollVelocityTracker();
+  const detector = createBottomArrivalDetector();
+
+  // User flicked downward manually, then clicked a footnote link that jumps to the bottom.
+  gate.recordManualIntent(1000);
+  tracker.record(200, 1000);
+  tracker.record(500, 1032);
+  gate.suppress(1050, 1000);
+  tracker.reset();
+
+  const allowManual = gate.isManualAllowed(1060);
+  assert.equal(allowManual, false);
+  const jumpResult = detector.update(
+    {
+      scrollTotal: 2000,
+      viewportHeight: 900,
+      atBottom: true,
+      distanceFromBottom: 0,
+    },
+    {
+      primeOnly: !allowManual,
+      velocityPxPerMs: allowManual ? tracker.getPeak(1060) : 0,
+    }
+  );
+  assert.deepEqual(jumpResult, { triggered: false, intensity: 0 });
+});

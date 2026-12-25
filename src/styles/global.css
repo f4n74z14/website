@@ -367,7 +367,8 @@
   }
 
   @media (hover: hover) {
-    m3e-card.m3-card-host:hover {
+    html:not([data-super-hover-ready]) m3e-card.m3-card-host:hover,
+    m3e-card.m3-card-host[data-super-hover-active] {
       --m3e-filled-card-container-color: var(
         --md-sys-color-surface-container-high
       );
@@ -375,6 +376,23 @@
         --md-sys-color-surface-container-high
       );
       transform: translateY(-2px);
+    }
+
+    html:not([data-super-hover-ready]) .credit-card-host:hover .credit-card-icon,
+    .credit-card-host[data-super-hover-active] .credit-card-icon {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    html:not([data-super-hover-ready]) .credit-card-host:hover :is(.credit-card-title, .credit-card-external-icon),
+    .credit-card-host[data-super-hover-active] :is(.credit-card-title, .credit-card-external-icon) {
+      color: var(--accent);
+    }
+
+    m3e-button.group:hover .external-link-icon,
+    html:not([data-super-hover-ready]) .credit-card-host:hover .external-link-icon,
+    .credit-card-host[data-super-hover-active] .external-link-icon {
+      transform: translate3d(2px, -2px, 0);
     }
   }
 
@@ -514,7 +532,11 @@
   }
 
   @media (hover: hover) {
-    .callout[data-collapsible="true"] > .callout-title:hover {
+    html:not([data-super-hover-ready])
+      .callout[data-collapsible="true"]
+      > .callout-title:hover,
+    .callout[data-collapsible="true"]
+      > .callout-title[data-super-hover-active] {
       background-color: color-mix(
         in srgb,
         var(--md-sys-color-on-surface) 5%,
@@ -581,7 +603,11 @@
     transition: none !important;
   }
   m3e-card.m3-card-host:hover,
+  m3e-card.m3-card-host[data-super-hover-active],
   m3e-card.m3-card-host:active {
+    transform: none !important;
+  }
+  .external-link-icon {
     transform: none !important;
   }
   .callout[data-collapsible="true"] > .callout-title,
@@ -849,7 +875,8 @@
   }
 
   @media (hover: hover) {
-    abbr.custom-tooltip:hover {
+    html:not([data-super-hover-ready]) abbr.custom-tooltip:hover,
+    abbr.custom-tooltip[data-super-hover-active] {
       background-color: color-mix(in srgb, var(--accent) 10%, transparent);
       text-decoration-color: var(--accent);
     }

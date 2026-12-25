@@ -100,7 +100,9 @@ All interactive spring motion runs on the browser compositor via the Web Animati
   - `src/utils/contract.ts`: `requires` / `ensures` / `invariant` helpers active in dev and Node tests and tree-shaken to zero cost in production builds (`!(env?.PROD === true && env.MODE !== "test")`).
   - Pure FSMs with monotonic generation tokens: `src/utils/overlayFsm.ts` (`createOverlayFsm`, `createTooltipGroupFsm`, `createPressFsm`), `src/utils/musicPlayerFsm.ts` (`createPlaybackFsm`, `createSeekbarFsm`), `src/utils/lightboxFsm.ts` (`createLightboxFsm`), and `src/utils/streakFsm.ts` (`createStreakFsm`). `src/scripts/theme.ts`, `src/scripts/codeBlocks.ts`, and `src/scripts/navigation.ts` carry generation guards on async transitions.
   - `src/utils/*.test.ts`: `node:test` + `fast-check` property-based and `T_duration ± 2ms` boundary-frame fuzzing suites validating FSM convergence, Audius server-pool/SSRF/fade invariants, spring stability, constant-vertex polygon morphing, mobile reading progress clamping, and pulse hysteresis.
-- **Reduced Motion**: Every animated component and WAAPI driver respects `@media (prefers-reduced-motion: reduce)` by snapping morph shapes immediately without spin, disabling rubber-band / squeeze displacement, hiding `.bottom-pulse-layer`, and resetting transforms/opacity to resting values.
+- **Scroll-Aware Pointer Tracking (`src/scripts/superHover.ts`, `src/utils/superHoverConfig.ts`)**: `super-hover` replaces stale browser `:hover` states during wheel/trackpad/programmatic scrolls on fine pointers across post cards, credit cards, tag chips, TOC links, collapsible headers, footnotes/backrefs, heading `#` reveal anchors, tooltips, prose links, `Flow`, `Dialog`, `MusicButton`/`MusicLink`, and Pagefind results via `[data-super-hover-active]` (`sweptHitTest` disabled under `prefers-reduced-motion: reduce`), cleaning up cleanly on `astro:before-swap`.
+- **Depth-Aware Media Parallax (`src/components/ParallaxImage.astro`, `src/scripts/parallaxImages.ts`, `src/utils/parallaxDepthMaps.ts`)**: Static MDX/article images upgrade lazily to `<img-auto-parallax>` using precomputed neural `src-depth` maps (`WebGPU` primary with `WebGL` fallback, zero runtime ONNX model downloads) and `IndexedDB` / `Cache API` storage for unmapped future assets, fading the underlying `::part(img)` bitmap once ready so alpha cutouts never ghost while keeping animated AVIFs and skeleton previews as plain `<Image>`.
+- **Reduced Motion**: Every animated component and WAAPI driver respects `@media (prefers-reduced-motion: reduce)` by snapping morph shapes immediately without spin, disabling rubber-band / squeeze displacement, disabling `<img-auto-parallax>` WebGL/WebGPU motion and `super-hover` swept hit-testing, hiding `.bottom-pulse-layer`, and resetting transforms/opacity to resting values.
 
 ## 5. Component Inventory & Props API
 
@@ -113,7 +115,7 @@ Full per-component machine-readable contracts live in `design/astro-components/*
 | `CreditCard` | `@/components/CreditCard.astro` | `item: ThanksCreditItem`, `staggerIndex: number`, `featured?: boolean` | Unified interactive/static/featured credit card with `<slot />` |
 | `ExternalLinkIcon` | `@/components/ExternalLinkIcon.astro` | `class?: string` | Group-hover spring nudge external link glyph |
 | `PostArticleShell` | `@/components/PostArticleShell.astro` | `title`, `pubDatetime`, `modDatetime?`, `timezone?`, `tocItems`, `Content`, `clientStrings`, `pagefindIgnore?` | Shared article header/TOC/body/divider/BackToTop shell with `meta` & `after` slots |
-| `LinkButton` | `@/components/LinkButton.astro` | `variant`, `size`, `shape`, `disabled?`, `href?` | Wrapper over `<m3e-button>` |
+| `LinkButton` | `@/components/LinkButton.astro` | `variant`, `size`, `shape`, `disabled?`, `href?` (`string \| URL \| null`) | Canonical wrapper over `<m3e-button>` for all redirect/link buttons; auto-applies `rel="noopener noreferrer"` when `target="_blank"` |
 | `Tag` | `@/components/Tag.astro` | `tag`, `tagName`, `size?: "sm" \| "lg"` | Elevated `<m3e-assist-chip>` using medium (`12px`) shape |
 | `Tooltip` | `@/components/Tooltip.astro` | `term: string` | `<abbr>` trigger paired with `<m3e-rich-tooltip>` FLIP popover |
 | `Dialog` | `@/components/Dialog.astro` | `class?: string` | `.m3-card-panel` (`28px`) container for `<DialogMessage>` rows |
@@ -121,6 +123,7 @@ Full per-component machine-readable contracts live in `design/astro-components/*
 | `MusicButton` | `@/components/MusicButton.astro` | `href`, `title`, `artist`, `loop?`, `class?` | Concentric `16px`/`12px` inline track card with split cold-load reveal |
 | `MusicPlayer` | `@/components/MusicPlayer.astro` | — | Persistent bottom dock (`16px` outer / `8px` play button) with wavy seekbar |
 | `MusicLink` | `@/components/MusicLink.astro` | `href`, `title`, `artist`, `loop?` | Inline tinted track reference with subtle spring icon tilt |
+| `ParallaxImage` | `@/components/ParallaxImage.astro` | `src`, `alt`, `width?`, `height?`, `srcDepth?`, `strength?`, `smoothing?`, `focusBlur?`, `parallax?` | MDX `Image` replacement rendering `<img-auto-parallax>` with precomputed `src-depth` and animated/skeleton fallbacks |
 | `Breadcrumb` | `@/components/Breadcrumb.astro` | — | Localized `<m3e-breadcrumb>` trail |
 
 ## 6. Automated Design Enforcement
@@ -137,6 +140,7 @@ This runs, in order:
 3. `npm run lint:tokens` — Stylelint (`postcss-html` + `stylelint-declaration-strict-value` + `stylelint-config-tailwindcss`) across `src/**/*.{css,astro}` banning hardcoded colors, radii, and transition/animation durations.
 4. `npm run lint:duplication` — `jscpd` zero copy-paste check across `src/`.
 5. `npm run lint:deadcode` — `knip` dead-code and unused export check.
+6. `src/utils/componentContracts.test.ts` — enforces `<LinkButton>` usage for all `href`-bearing buttons, `rel="noopener noreferrer"` on `target="_blank"`, `:global()` scoping for parent styles, and `thanks.astro` CTA parity.
 
 Run headless browser verification against a running local server (`http://localhost:3000`):
 
