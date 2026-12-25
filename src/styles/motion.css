@@ -268,6 +268,69 @@
   }
 }
 
+@keyframes footnote-ref-target-badge {
+  0% {
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+    animation-timing-function: var(--ease-emphasized-decel);
+  }
+  10% {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+    transform: scale(1.22);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent);
+    animation-timing-function: var(--ease-standard);
+  }
+  34% {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+    transform: scale(1.06);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+    animation-timing-function: var(--ease-standard);
+  }
+  100% {
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+@keyframes footnote-ref-target-line {
+  0% {
+    background-color: color-mix(
+      in srgb,
+      var(--primary-container) 0%,
+      transparent
+    );
+    box-shadow: 0 0 0 6px
+      color-mix(in srgb, var(--primary-container) 0%, transparent);
+    animation-timing-function: var(--ease-emphasized-decel);
+  }
+  10%,
+  32% {
+    background-color: color-mix(
+      in srgb,
+      var(--primary-container) 56%,
+      transparent
+    );
+    box-shadow: 0 0 0 6px
+      color-mix(in srgb, var(--primary-container) 56%, transparent);
+    animation-timing-function: var(--ease-standard);
+  }
+  100% {
+    background-color: color-mix(
+      in srgb,
+      var(--primary-container) 0%,
+      transparent
+    );
+    box-shadow: 0 0 0 6px
+      color-mix(in srgb, var(--primary-container) 0%, transparent);
+  }
+}
+
 @keyframes reveal-shelf-in {
   from {
     opacity: 0;

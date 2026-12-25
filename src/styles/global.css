@@ -1092,75 +1092,109 @@
     );
   }
 
-  /* Bottom-to-top background wave layer animated via WAAPI behind elevated UI. */
+  /* Bottom-impact impulse layer: grounded glow + dual radial shockwave rings animated via WAAPI. */
   .bottom-pulse-layer {
     position: fixed;
-    inset-inline: -10vw;
-    top: 0;
-    height: 110vh;
-    height: 110lvh;
+    inset: 0;
     z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    background:
+      radial-gradient(
+        82% 30% at 50% 102%,
+        color-mix(in srgb, var(--nord-8) 44%, transparent) 0%,
+        color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent) 42%,
+        color-mix(in srgb, var(--nord-15) 10%, transparent) 72%,
+        transparent 100%
+      ),
+      radial-gradient(
+        118% 22% at 50% 100%,
+        color-mix(in srgb, var(--md-sys-color-surface-tint) 30%, transparent) 0%,
+        transparent 75%
+      );
+  }
+
+  .bottom-pulse-layer::before,
+  .bottom-pulse-layer::after {
+    content: "";
+    position: fixed;
+    left: 50%;
+    bottom: -36vmax;
+    width: 112vmax;
+    height: 92vmax;
+    margin-left: -56vmax;
+    border-radius: var(--md-sys-shape-corner-full);
     pointer-events: none;
     opacity: 0;
     transform-origin: center center;
-    transform: translate3d(0, 82vh, 0) scaleY(0.88);
-    background:
-      radial-gradient(
-        118% 18% at 50% 26%,
-        transparent 0%,
-        color-mix(in srgb, var(--md-sys-color-surface-tint) 44%, transparent)
-          34%,
-        color-mix(in srgb, var(--nord-8) 46%, transparent) 56%,
-        color-mix(in srgb, var(--nord-14) 22%, transparent) 80%,
-        transparent 100%
-      ),
-      radial-gradient(
-        130% 38% at 50% 52%,
-        color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent) 0%,
-        color-mix(in srgb, var(--nord-9) 24%, transparent) 44%,
-        color-mix(in srgb, var(--nord-15) 14%, transparent) 74%,
-        transparent 100%
-      ),
-      radial-gradient(
-        70% 34% at 18% 50%,
-        color-mix(in srgb, var(--nord-15) 20%, transparent) 0%,
-        transparent 100%
-      ),
-      radial-gradient(
-        70% 34% at 82% 48%,
-        color-mix(in srgb, var(--md-sys-color-surface-tint) 24%, transparent) 0%,
-        transparent 100%
-      );
+    transform: translate3d(0, 0, 0) scale3d(0.22, 0.16, 1);
+  }
+
+  .bottom-pulse-layer::before {
+    background: radial-gradient(
+      closest-side,
+      transparent 64%,
+      color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent) 75%,
+      color-mix(in srgb, var(--nord-8) 72%, transparent) 84%,
+      color-mix(in srgb, var(--nord-7) 48%, transparent) 90%,
+      color-mix(in srgb, var(--nord-15) 22%, transparent) 95%,
+      transparent 100%
+    );
+  }
+
+  .bottom-pulse-layer::after {
+    bottom: -34vmax;
+    width: 96vmax;
+    height: 78vmax;
+    margin-left: -48vmax;
+    background: radial-gradient(
+      closest-side,
+      transparent 70%,
+      color-mix(in srgb, var(--nord-9) 34%, transparent) 81%,
+      color-mix(in srgb, var(--nord-14) 38%, transparent) 88%,
+      color-mix(in srgb, var(--nord-8) 18%, transparent) 95%,
+      transparent 100%
+    );
   }
 
   html[data-theme="dark"] .bottom-pulse-layer {
     background:
       radial-gradient(
-        118% 18% at 50% 26%,
-        transparent 0%,
-        color-mix(in srgb, var(--nord-7) 42%, transparent) 34%,
-        color-mix(in srgb, var(--md-sys-color-surface-tint) 48%, transparent)
-          56%,
-        color-mix(in srgb, var(--nord-14) 26%, transparent) 80%,
+        82% 30% at 50% 102%,
+        color-mix(in srgb, var(--nord-7) 52%, transparent) 0%,
+        color-mix(in srgb, var(--nord-8) 32%, transparent) 42%,
+        color-mix(in srgb, var(--nord-15) 14%, transparent) 72%,
         transparent 100%
       ),
       radial-gradient(
-        130% 38% at 50% 52%,
-        color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent) 0%,
-        color-mix(in srgb, var(--nord-10) 24%, transparent) 44%,
-        color-mix(in srgb, var(--nord-15) 16%, transparent) 74%,
-        transparent 100%
-      ),
-      radial-gradient(
-        70% 34% at 18% 50%,
-        color-mix(in srgb, var(--nord-15) 22%, transparent) 0%,
-        transparent 100%
-      ),
-      radial-gradient(
-        70% 34% at 82% 48%,
-        color-mix(in srgb, var(--nord-7) 24%, transparent) 0%,
-        transparent 100%
+        118% 22% at 50% 100%,
+        color-mix(in srgb, var(--md-sys-color-surface-tint) 36%, transparent) 0%,
+        transparent 75%
       );
+  }
+
+  html[data-theme="dark"] .bottom-pulse-layer::before {
+    background: radial-gradient(
+      closest-side,
+      transparent 64%,
+      color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent) 75%,
+      color-mix(in srgb, var(--nord-7) 72%, transparent) 84%,
+      color-mix(in srgb, var(--nord-8) 48%, transparent) 90%,
+      color-mix(in srgb, var(--nord-15) 24%, transparent) 95%,
+      transparent 100%
+    );
+  }
+
+  html[data-theme="dark"] .bottom-pulse-layer::after {
+    background: radial-gradient(
+      closest-side,
+      transparent 70%,
+      color-mix(in srgb, var(--nord-10) 36%, transparent) 81%,
+      color-mix(in srgb, var(--nord-14) 38%, transparent) 88%,
+      color-mix(in srgb, var(--nord-7) 20%, transparent) 95%,
+      transparent 100%
+    );
   }
 
   .limit-sparkle {

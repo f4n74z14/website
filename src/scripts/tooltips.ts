@@ -52,6 +52,7 @@ const tooltipGroup = createTooltipGroupFsm<TooltipHost>();
 const activeMotions = new WeakMap<TooltipHost, TooltipMotionHandle>();
 const exitingTooltips = new Set<TooltipHost>();
 const bypassTooltipHide = new WeakSet<TooltipHost>();
+const reversingTooltips = new WeakSet<TooltipHost>();
 
 let activeTrigger: HTMLElement | null = null;
 let openScrollY = 0;
@@ -178,7 +179,7 @@ function runSpringMotion(
   origin: string,
   generation: number
 ): void {
-  cancelTooltipMotion(tooltip);
+  cancelTooltipMotion(tooltip, { preserveStyles: true });
 
   let stopped = false;
   let anim: WaapiGroup | null = null;
@@ -186,8 +187,7 @@ function runSpringMotion(
   if (kind === "flip") {
     tooltip.dataset.flip = "true";
   }
-  base.style.transform = "";
-  base.style.opacity = "";
+  holdInlineState(base, initial);
   base.style.willChange = "transform, opacity";
   base.style.transformOrigin = origin;
   base.style.pointerEvents = "";
@@ -244,7 +244,11 @@ function runExitMotion(
 ): void {
   cancelTooltipMotion(tooltip, { preserveStyles: true });
 
-  const durationMs = getExitDurationMs();
+  const baseDurationMs = getExitDurationMs();
+  const durationMs = Math.max(
+    110,
+    Math.round(baseDurationMs * Math.max(0.35, startState.o))
+  );
   const targetY = sign * EXIT_OFFSET_PX;
   let stopped = false;
   let anim: WaapiGroup | null = null;
@@ -311,8 +315,7 @@ function runExitMotion(
   };
 
   activeMotions.set(tooltip, handle);
-  base.style.transform = "";
-  base.style.opacity = "";
+  holdInlineState(base, startState);
   anim = playGpuClose(
     base,
     startState,
@@ -584,32 +587,83 @@ function installTooltipMotion(): void {
     runSpringMotion(tooltip, base, initial, "enter", anchorOrigin, generation);
   };
 
+  const reverseClosingTooltipInPlace = (
+    tooltip: TooltipHost,
+    base: HTMLElement
+  ): void => {
+    const reversingState = readLiveVisualState(base);
+    const toRect = base.getBoundingClientRect();
+    const controlRect =
+      getTooltipControl(tooltip)?.getBoundingClientRect() ?? null;
+    const sign = resolveVerticalSign(toRect, controlRect);
+    const anchorOrigin = sign > 0 ? "center bottom" : "center top";
+
+    cancelTooltipMotion(tooltip, { preserveStyles: true });
+    holdInlineState(base, reversingState);
+    base.style.pointerEvents = "";
+    delete tooltip.dataset.tooltipAnim;
+    delete tooltip.dataset.flipHandoff;
+    lastClosingSnapshot = null;
+
+    const { generation } = tooltipGroup.requestOpen(tooltip);
+    setActiveTrigger(getTooltipControl(tooltip));
+    runSpringMotion(
+      tooltip,
+      base,
+      reversingState,
+      "enter",
+      anchorOrigin,
+      generation
+    );
+  };
+
+  const cleanupSupersededShow = (tooltip: TooltipHost): void => {
+    if (tooltipGroup.getActive() === tooltip) return;
+    delete tooltip.dataset.tooltipAnim;
+    reversingTooltips.delete(tooltip);
+    const base = getTooltipBase(tooltip);
+    if (tooltip.isOpen || base?.matches(":popover-open")) {
+      callOrigHide(origHide, tooltip, false);
+    }
+    clearVisual(base);
+  };
+
   Ctor.prototype.show = async function (this: TooltipHost): Promise<void> {
     if (!this.isConnected || this.disabled) {
       await origShow.call(this);
       return;
     }
 
+    const existingBase = getTooltipBase(this);
+    const currentState = tooltipGroup.getState(this);
+    const isBasePopoverOpen = Boolean(
+      this.isOpen && existingBase?.matches(":popover-open")
+    );
     const wasClosing =
       tooltipGroup.isClosing(this) || exitingTooltips.has(this);
-    const wasAlreadyOpen =
+    const wasAlreadyActive =
       !wasClosing &&
-      tooltipGroup.getState(this) === "OPEN" &&
-      Boolean(this.isOpen) &&
-      Boolean(getTooltipBase(this)?.matches(":popover-open"));
+      (currentState === "OPEN" || currentState === "OPENING") &&
+      isBasePopoverOpen;
 
-    if (wasAlreadyOpen) {
+    if (wasAlreadyActive) {
       setActiveTrigger(getTooltipControl(this));
+      return;
+    }
+
+    // Reverse in-place synchronously while the popover is still in the top layer
+    // so cancelling close never runs hidePopover()/showPopover() or flashes opacity:0.
+    if (wasClosing && existingBase && isBasePopoverOpen) {
+      reverseClosingTooltipInPlace(this, existingBase);
       return;
     }
 
     let reversingState: GpuVisualState | null = null;
     if (wasClosing) {
-      const existingBase = getTooltipBase(this);
+      reversingTooltips.add(this);
       reversingState = existingBase ? readLiveVisualState(existingBase) : null;
       cancelTooltipMotion(this, { preserveStyles: true });
       if (existingBase) existingBase.style.pointerEvents = "";
-      // Clean up M3E's previous positionAnchor listener without triggering exit animation.
       callOrigHide(origHide, this, false);
     }
 
@@ -627,12 +681,16 @@ function installTooltipMotion(): void {
       this.dataset.tooltipAnim = "prep";
     }
 
-    await origShow.call(this);
+    try {
+      await origShow.call(this);
+    } finally {
+      if (tooltipGroup.isCurrent(this, generation)) {
+        reversingTooltips.delete(this);
+      }
+    }
 
     if (!tooltipGroup.isCurrent(this, generation)) {
-      if (tooltipGroup.getActive() !== this) {
-        delete this.dataset.tooltipAnim;
-      }
+      cleanupSupersededShow(this);
       return;
     }
 
@@ -812,7 +870,12 @@ function initTooltips(): void {
         target.tagName === "M3E-RICH-TOOLTIP"
       ) {
         const tooltip = target as TooltipHost;
-        if (!tooltip.isOpen && !tooltipGroup.isClosing(tooltip)) {
+        if (
+          !tooltip.isOpen &&
+          !tooltipGroup.isClosing(tooltip) &&
+          !reversingTooltips.has(tooltip) &&
+          tooltipGroup.getState(tooltip) !== "OPENING"
+        ) {
           tooltipGroup.forceClose(tooltip);
           if (activeTrigger === getTooltipControl(tooltip)) {
             setActiveTrigger(null);

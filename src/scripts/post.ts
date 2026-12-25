@@ -288,6 +288,42 @@ function initPostPage(): void {
     }
   };
 
+  let returnFlashTimer = 0;
+  let returnFlashToken = 0;
+  let activeReturnBadge: HTMLElement | null = null;
+  let activeReturnLine: HTMLElement | null = null;
+
+  const clearReturnFlash = () => {
+    returnFlashToken += 1;
+    if (returnFlashTimer) {
+      window.clearTimeout(returnFlashTimer);
+      returnFlashTimer = 0;
+    }
+    if (activeReturnBadge) {
+      delete activeReturnBadge.dataset.returnFlash;
+      activeReturnBadge = null;
+    }
+    if (activeReturnLine) {
+      delete activeReturnLine.dataset.footnoteReturnFlash;
+      activeReturnLine = null;
+    }
+  };
+
+  const replayFootnoteAnimations = (
+    root: HTMLElement | null,
+    prefix: string
+  ) => {
+    for (const anim of root?.getAnimations?.({ subtree: true }) ?? []) {
+      if (
+        anim instanceof CSSAnimation &&
+        anim.animationName.startsWith(prefix)
+      ) {
+        anim.currentTime = 0;
+        anim.play();
+      }
+    }
+  };
+
   const replayFootnoteAnimation = (link: HTMLAnchorElement) => {
     if (
       !link.hash ||
@@ -297,15 +333,39 @@ function initPostPage(): void {
       return;
     }
     const target = document.getElementById(decodeHash(link.hash));
-    for (const anim of target?.getAnimations?.({ subtree: true }) ?? []) {
-      if (
-        anim instanceof CSSAnimation &&
-        anim.animationName.startsWith("footnote-target-")
-      ) {
-        anim.currentTime = 0;
-        anim.play();
-      }
+    replayFootnoteAnimations(target, "footnote-target-");
+  };
+
+  const flashFootnoteReturnTarget = (link: HTMLAnchorElement) => {
+    if (!link.hash || prefersReducedMotion()) return;
+    const target = document.getElementById(decodeHash(link.hash));
+    if (!target) return;
+
+    const line = target.closest<HTMLElement>("p, li, blockquote");
+    clearReturnFlash();
+    const token = returnFlashToken;
+
+    // Force reflow so re-clicking the same backref restarts the CSS keyframe.
+    void target.offsetWidth;
+    target.dataset.returnFlash = "true";
+    activeReturnBadge = target;
+    if (line) {
+      line.dataset.footnoteReturnFlash = "true";
+      activeReturnLine = line;
     }
+    replayFootnoteAnimations(line ?? target, "footnote-ref-target-");
+
+    const rawDuration = getComputedStyle(document.documentElement)
+      .getPropertyValue("--duration-footnote-target")
+      .trim();
+    const parsedMs = Number.parseFloat(rawDuration);
+    const durationMs =
+      Number.isFinite(parsedMs) && parsedMs > 0 ? parsedMs + 80 : 3280;
+
+    returnFlashTimer = window.setTimeout(() => {
+      if (returnFlashToken !== token) return;
+      clearReturnFlash();
+    }, durationMs);
   };
 
   const onDocClick = (e: Event) => {
@@ -322,7 +382,16 @@ function initPostPage(): void {
       const footnoteRef = e.target.closest<HTMLAnchorElement>(
         "a[data-footnote-ref]"
       );
-      if (footnoteRef) replayFootnoteAnimation(footnoteRef);
+      if (footnoteRef) {
+        replayFootnoteAnimation(footnoteRef);
+        return;
+      }
+      const footnoteBackref = e.target.closest<HTMLAnchorElement>(
+        "a[data-footnote-backref]"
+      );
+      if (footnoteBackref) {
+        flashFootnoteReturnTarget(footnoteBackref);
+      }
     }
   };
 
@@ -378,6 +447,7 @@ function initPostPage(): void {
   schedule();
 
   cleanupPost = () => {
+    clearReturnFlash();
     closePopover({ immediate: true });
     cleanupLightbox();
     cleanupTocSwipe?.();

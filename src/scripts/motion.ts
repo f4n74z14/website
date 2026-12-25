@@ -22,8 +22,10 @@ import {
 import { ensures, isNonEmptyRect, requires } from "@/utils/contract";
 import { createPressFsm } from "@/utils/overlayFsm";
 import {
+  DEFAULT_PROGRAMMATIC_SUPPRESS_MS,
   computeScrollProgress,
   createBottomArrivalDetector,
+  createManualScrollGate,
   createScrollVelocityTracker,
   type ScrollProgressResult,
 } from "@/utils/scrollProgress";
@@ -99,7 +101,9 @@ function runWaapi(
   options?: {
     fill?: FillMode;
     easing?: string;
+    delay?: number;
     iterations?: number;
+    pseudoElement?: string;
     onFinished?: () => void;
     onCancel?: () => void;
   }
@@ -112,12 +116,17 @@ function runWaapi(
     options?.onFinished?.();
     return null;
   }
-  const anim = el.animate(keyframes, {
+  const effectOptions: KeyframeAnimationOptions = {
     duration: durationMs,
     easing: options?.easing ?? "linear",
     fill: options?.fill ?? "forwards",
+    delay: options?.delay ?? 0,
     iterations: options?.iterations ?? 1,
-  });
+  };
+  if (options?.pseudoElement) {
+    effectOptions.pseudoElement = options.pseudoElement;
+  }
+  const anim = el.animate(keyframes, effectOptions);
   if (options?.onFinished) {
     anim.finished.then(options.onFinished, () => {
       options?.onCancel?.();
@@ -1411,10 +1420,14 @@ function initScrollReveals(isSwap = false): void {
 // ---- Global Bottom-of-Site Background Pulse & Scroll Rubber-Banding ----
 const bottomPulseDetector = createBottomArrivalDetector();
 const scrollVelocityTracker = createScrollVelocityTracker();
+const manualScrollGate = createManualScrollGate();
 let bottomPulseAnim: WaapiGroup | null = null;
 let bottomPulseToken = 0;
+const activeImpactRipples = new Map<HTMLElement, Animation>();
+let impactRippleToken = 0;
 let scrollMetricsFrame = 0;
 let cleanupScrollMetrics: (() => void) | undefined;
+let cleanupManualScrollIntents: (() => void) | undefined;
 
 let lastRubberScrollTop = 0;
 let lastRubberTimeMs = 0;
@@ -1424,10 +1437,123 @@ let rubberTargets: HTMLElement[] = [];
 const activeRubberElements = new Set<HTMLElement>();
 const activeRubberEntries = new WeakMap<HTMLElement, WaapiEntry>();
 
+const IMPACT_RIPPLE_SELECTOR = [
+  "footer",
+  "section[data-footnotes] > ol > li",
+  "li.stagger-item:has(> m3e-card.post-card)",
+  "main article > :is(p, pre, blockquote, .callout, details, figure, ul, ol)",
+  "main .prose > :is(p, pre, blockquote, .callout, details, figure, ul, ol)",
+].join(", ");
+
+function clearImpactRipples(): void {
+  impactRippleToken += 1;
+  for (const [el, anim] of activeImpactRipples) {
+    anim.cancel();
+    el.style.transform = "";
+    el.style.transformOrigin = "";
+    el.style.willChange = "";
+  }
+  activeImpactRipples.clear();
+}
+
+function collectImpactRippleTargets(vh: number): Array<{
+  el: HTMLElement;
+  distFromBottom: number;
+  isFooter: boolean;
+}> {
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLElement>(IMPACT_RIPPLE_SELECTOR)
+  );
+  // Batch all layout reads strictly before starting any animations.
+  const measured: Array<{
+    el: HTMLElement;
+    distFromBottom: number;
+    isFooter: boolean;
+  }> = [];
+
+  for (const el of candidates) {
+    if (!el.isConnected) continue;
+    const isFooter = el.tagName === "FOOTER";
+    if (!isFooter) {
+      const hasCssAnim = el
+        .getAnimations()
+        .some(a => a instanceof CSSAnimation && a.playState === "running");
+      if (hasCssAnim) continue;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    if (r.bottom <= 40 || r.top >= vh + 24) continue;
+    measured.push({
+      el,
+      distFromBottom: Math.max(0, vh - r.bottom),
+      isFooter,
+    });
+  }
+
+  measured.sort((a, b) => a.distFromBottom - b.distFromBottom);
+  return measured.slice(0, 6);
+}
+
+function triggerImpactRipple(intensity: number): void {
+  if (prefersReducedMotion()) return;
+  const vh = window.innerHeight || 800;
+  clearImpactRipples();
+  const token = impactRippleToken;
+  const targets = collectImpactRippleTargets(vh);
+
+  for (const { el, distFromBottom, isFooter } of targets) {
+    const heightFactor = Math.max(0.28, 1 - distFromBottom / (vh * 1.05));
+    const local = intensity * heightFactor;
+    const baseLift = isFooter ? 7.5 : 5.2;
+    const liftPx = -baseLift * local;
+    const squashY = 1 - (isFooter ? 0.015 : 0.009) * local;
+    const squashX = 1 + (isFooter ? 0.004 : 0.0025) * local;
+    const delayMs = isFooter
+      ? 0
+      : Math.min(165, Math.round(distFromBottom * 0.22));
+
+    const traj = bakeSpringTrajectory(
+      { y: liftPx, sx: squashX, sy: squashY },
+      { y: 0, sx: 1, sy: 1 },
+      SPRING_PRESETS.spatialFast
+    );
+    if (traj.durationMs === 0) continue;
+
+    const frames: Keyframe[] = [
+      {
+        transform: "translate3d(0, 0, 0) scale3d(1, 1, 1)",
+        offset: 0,
+      },
+      ...traj.samples.map((s, idx) => ({
+        transform: `translate3d(0, ${s.y.toFixed(2)}px, 0) scale3d(${s.sx.toFixed(4)}, ${s.sy.toFixed(4)}, 1)`,
+        offset: Math.min(1, 0.08 + traj.offsets[idx] * 0.92),
+      })),
+    ];
+
+    el.style.transformOrigin = "center bottom";
+    el.style.willChange = "transform";
+    const anim = runWaapi(el, frames, traj.durationMs + 42, {
+      fill: "none",
+      delay: delayMs,
+      onFinished: () => {
+        if (impactRippleToken !== token) return;
+        if (activeImpactRipples.get(el) === anim) {
+          activeImpactRipples.delete(el);
+        }
+        el.style.transform = "";
+        el.style.transformOrigin = "";
+        el.style.willChange = "";
+      },
+    });
+    if (anim) activeImpactRipples.set(el, anim);
+  }
+}
+
 function clearBottomPulse(): void {
   bottomPulseToken += 1;
   bottomPulseAnim?.cancel();
   bottomPulseAnim = null;
+  clearImpactRipples();
   const el = document.getElementById("bottom-pulse");
   if (el) el.style.willChange = "";
 }
@@ -1438,62 +1564,117 @@ function triggerBottomPulse(intensity = 1): void {
   if (!el) return;
 
   triggerHapticTick(8);
-  const vh = window.innerHeight || 800;
   const live = bottomPulseAnim ? readLiveVisualState(el) : null;
   bottomPulseToken += 1;
   const token = bottomPulseToken;
   bottomPulseAnim?.cancel();
   bottomPulseAnim = null;
 
-  const startY = live ? live.y : vh * 0.82;
-  const startSy = live ? live.sy : 0.88;
-  const startO = live ? Math.max(live.o, 0.72 * intensity) : 0.82 * intensity;
-  const peakO = Math.min(1, Math.max(0.55, intensity));
+  const peakAura = Math.min(0.92, Math.max(0.55, intensity * 0.88));
+  const startAura = live ? Math.max(live.o, peakAura * 0.4) : 0;
 
-  const spatial = bakeSpringTrajectory(
-    { y: startY, sy: startSy },
-    { y: -vh * 1.04, sy: 1.1 },
-    SPRING_PRESETS.spatialDefault
-  );
-  const spatialFrames: Keyframe[] = spatial.samples.map((s, idx) => ({
-    transform: `translate3d(0, ${s.y.toFixed(2)}px, 0) scaleY(${s.sy.toFixed(3)})`,
-    offset: spatial.offsets[idx],
-  }));
-
-  const rise = bakeSpringTrajectory(
-    { o: startO },
-    { o: peakO },
+  const auraRise = bakeSpringTrajectory(
+    { o: startAura },
+    { o: peakAura },
     SPRING_PRESETS.effectsFast
   );
-  const fade = bakeSpringTrajectory(
-    { o: peakO },
+  const auraFade = bakeSpringTrajectory(
+    { o: peakAura },
     { o: 0 },
     SPRING_PRESETS.effectsDefault
   );
-  const effectsDuration = rise.durationMs + fade.durationMs;
-  const opacityFrames: Keyframe[] = [
-    ...rise.samples.map((s, idx) => ({
+  const holdMs = 55;
+  const auraDuration = auraRise.durationMs + holdMs + auraFade.durationMs;
+  const auraFrames: Keyframe[] = [
+    ...auraRise.samples.map((s, idx) => ({
       opacity: clampOpacity(s.o),
-      offset: (rise.offsets[idx] * rise.durationMs) / effectsDuration,
+      offset: (auraRise.offsets[idx] * auraRise.durationMs) / auraDuration,
     })),
-    ...fade.samples.slice(1).map((s, idx) => ({
+    {
+      opacity: clampOpacity(peakAura),
+      offset: (auraRise.durationMs + holdMs) / auraDuration,
+    },
+    ...auraFade.samples.slice(1).map((s, idx) => ({
       opacity: clampOpacity(s.o),
       offset:
-        (rise.durationMs + fade.offsets[idx + 1] * fade.durationMs) /
-        effectsDuration,
+        (auraRise.durationMs +
+          holdMs +
+          auraFade.offsets[idx + 1] * auraFade.durationMs) /
+        auraDuration,
     })),
   ];
 
-  el.style.willChange = "transform, opacity";
+  // Primary expanding shockwave ring from bottom center.
+  const primaryPeak = Math.min(0.95, Math.max(0.68, intensity * 0.94));
+  const primaryFrames: Keyframe[] = [
+    {
+      transform: "translate3d(0, 0, 0) scale3d(0.28, 0.2, 1)",
+      opacity: 0,
+      offset: 0,
+    },
+    {
+      transform: "translate3d(0, -14px, 0) scale3d(0.58, 0.44, 1)",
+      opacity: Number(primaryPeak.toFixed(3)),
+      offset: 0.14,
+    },
+    {
+      transform: "translate3d(0, -34px, 0) scale3d(1.12, 0.96, 1)",
+      opacity: Number((primaryPeak * 0.62).toFixed(3)),
+      offset: 0.5,
+    },
+    {
+      transform: "translate3d(0, -56px, 0) scale3d(1.68, 1.5, 1)",
+      opacity: 0,
+      offset: 1,
+    },
+  ];
+
+  // Trailing secondary ripple for physical follow-through.
+  const secondaryPeak = Math.min(0.76, Math.max(0.48, intensity * 0.72));
+  const secondaryFrames: Keyframe[] = [
+    {
+      transform: "translate3d(0, 0, 0) scale3d(0.22, 0.16, 1)",
+      opacity: 0,
+      offset: 0,
+    },
+    {
+      transform: "translate3d(0, -10px, 0) scale3d(0.48, 0.36, 1)",
+      opacity: Number(secondaryPeak.toFixed(3)),
+      offset: 0.16,
+    },
+    {
+      transform: "translate3d(0, -26px, 0) scale3d(0.94, 0.82, 1)",
+      opacity: Number((secondaryPeak * 0.5).toFixed(3)),
+      offset: 0.52,
+    },
+    {
+      transform: "translate3d(0, -42px, 0) scale3d(1.36, 1.24, 1)",
+      opacity: 0,
+      offset: 1,
+    },
+  ];
+
+  el.style.willChange = "opacity";
   const anims: Animation[] = [];
-  const spatialAnim = runWaapi(el, spatialFrames, spatial.durationMs, {
+  const auraAnim = runWaapi(el, auraFrames, auraDuration, { fill: "none" });
+  if (auraAnim) anims.push(auraAnim);
+
+  const primaryRing = runWaapi(el, primaryFrames, 720, {
     fill: "none",
+    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+    pseudoElement: "::before",
   });
-  if (spatialAnim) anims.push(spatialAnim);
-  const opacityAnim = runWaapi(el, opacityFrames, effectsDuration, {
+  if (primaryRing) anims.push(primaryRing);
+
+  const secondaryRing = runWaapi(el, secondaryFrames, 680, {
     fill: "none",
+    delay: 95,
+    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+    pseudoElement: "::after",
   });
-  if (opacityAnim) anims.push(opacityAnim);
+  if (secondaryRing) anims.push(secondaryRing);
+
+  triggerImpactRipple(intensity);
 
   const cleanup = () => {
     if (bottomPulseToken !== token) return;
@@ -1629,12 +1810,86 @@ function applyScrollRubberBand(velocityPxPerMs: number): void {
   rubberSettleTimer = window.setTimeout(settleScrollRubberBand, 85);
 }
 
+const MANUAL_SCROLL_KEYS = new Set(["ArrowDown", "PageDown", "End", " "]);
+const PROGRAMMATIC_JUMP_SELECTOR =
+  'a[href^="#"], a[data-footnote-ref], a[data-footnote-backref], .toc-side a, .toc-popover a, [data-back-to-top], #skip-to-content';
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest("input, textarea, select, [contenteditable]"))
+  );
+}
+
+function bindManualScrollIntents(): () => void {
+  const markManual = () => {
+    manualScrollGate.recordManualIntent(performance.now());
+  };
+
+  const suppressJump = () => {
+    manualScrollGate.suppress(
+      performance.now(),
+      DEFAULT_PROGRAMMATIC_SUPPRESS_MS
+    );
+    scrollVelocityTracker.reset();
+    signedRubberVelocity = 0;
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      isEditableTarget(e.target) ||
+      !MANUAL_SCROLL_KEYS.has(e.key)
+    ) {
+      return;
+    }
+    markManual();
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    const viewportWidth = document.documentElement.clientWidth;
+    if (viewportWidth > 0 && e.clientX >= viewportWidth - 20) {
+      markManual();
+    }
+  };
+
+  const onCaptureClick = (e: Event) => {
+    if (
+      e.target instanceof Element &&
+      e.target.closest(PROGRAMMATIC_JUMP_SELECTOR)
+    ) {
+      suppressJump();
+    }
+  };
+
+  window.addEventListener("wheel", markManual, { passive: true });
+  window.addEventListener("touchstart", markManual, { passive: true });
+  window.addEventListener("touchmove", markManual, { passive: true });
+  window.addEventListener("keydown", onKeyDown, { passive: true });
+  window.addEventListener("pointerdown", onPointerDown, { passive: true });
+  window.addEventListener("hashchange", suppressJump, { passive: true });
+  document.addEventListener("click", onCaptureClick, { capture: true });
+
+  return () => {
+    window.removeEventListener("wheel", markManual);
+    window.removeEventListener("touchstart", markManual);
+    window.removeEventListener("touchmove", markManual);
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("pointerdown", onPointerDown);
+    window.removeEventListener("hashchange", suppressJump);
+    document.removeEventListener("click", onCaptureClick, { capture: true });
+  };
+}
+
 function checkScrollMetrics(): void {
   const progress = readScrollProgress();
   const now = performance.now();
+  const allowManual = manualScrollGate.isManualAllowed(now);
   const result = bottomPulseDetector.update(progress, {
-    primeOnly: false,
-    velocityPxPerMs: scrollVelocityTracker.getPeak(now),
+    primeOnly: !allowManual,
+    velocityPxPerMs: allowManual ? scrollVelocityTracker.getPeak(now) : 0,
   });
   if (result.triggered) {
     triggerBottomPulse(result.intensity);
@@ -1673,6 +1928,7 @@ function onScrollMetricEvent(e: Event): void {
 
 function initScrollEffects(): void {
   cleanupScrollMetrics?.();
+  cleanupManualScrollIntents?.();
   if (scrollMetricsFrame) {
     cancelAnimationFrame(scrollMetricsFrame);
     scrollMetricsFrame = 0;
@@ -1681,6 +1937,7 @@ function initScrollEffects(): void {
   clearScrollRubberBand();
   bottomPulseDetector.reset();
   scrollVelocityTracker.reset();
+  manualScrollGate.reset();
 
   rubberTargets = Array.from(
     document.querySelectorAll<HTMLElement>(
@@ -1695,6 +1952,7 @@ function initScrollEffects(): void {
     primeOnly: true,
     velocityPxPerMs: 0,
   });
+  cleanupManualScrollIntents = bindManualScrollIntents();
   cleanupScrollMetrics = subscribeScrollMetrics(onScrollMetricEvent);
 }
 
@@ -1837,6 +2095,8 @@ document.addEventListener("astro:before-swap", () => {
   releasePress();
   cleanupScrollMetrics?.();
   cleanupScrollMetrics = undefined;
+  cleanupManualScrollIntents?.();
+  cleanupManualScrollIntents = undefined;
   clearBottomPulse();
   clearScrollRubberBand();
   cleanupMagnet?.();

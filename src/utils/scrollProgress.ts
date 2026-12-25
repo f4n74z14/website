@@ -308,3 +308,45 @@ export function createBottomArrivalDetector(
     },
   };
 }
+
+const DEFAULT_MANUAL_SCROLL_WINDOW_MS = 1400;
+export const DEFAULT_PROGRAMMATIC_SUPPRESS_MS = 1000;
+
+export function createManualScrollGate(
+  options: { manualWindowMs?: number } = {}
+) {
+  const manualWindowMs = sanitizePositive(
+    options.manualWindowMs ?? DEFAULT_MANUAL_SCROLL_WINDOW_MS
+  );
+  let lastManualAt = -Infinity;
+  let suppressedUntil = -Infinity;
+
+  return {
+    reset(): void {
+      lastManualAt = -Infinity;
+      suppressedUntil = -Infinity;
+    },
+    recordManualIntent(nowMs: number): void {
+      if (!Number.isFinite(nowMs)) return;
+      lastManualAt = nowMs;
+      // A fresh user scroll gesture ends any prior programmatic jump suppression.
+      suppressedUntil = -Infinity;
+    },
+    suppress(
+      nowMs: number,
+      durationMs = DEFAULT_PROGRAMMATIC_SUPPRESS_MS
+    ): void {
+      if (!Number.isFinite(nowMs)) return;
+      const safeDuration = sanitizePositive(durationMs);
+      lastManualAt = -Infinity;
+      suppressedUntil = Math.max(suppressedUntil, nowMs + safeDuration);
+    },
+    isSuppressed(nowMs: number): boolean {
+      return Number.isFinite(nowMs) && nowMs < suppressedUntil;
+    },
+    isManualAllowed(nowMs: number): boolean {
+      if (!Number.isFinite(nowMs) || nowMs < suppressedUntil) return false;
+      return nowMs - lastManualAt <= manualWindowMs;
+    },
+  };
+}

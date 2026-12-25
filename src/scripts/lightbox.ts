@@ -180,6 +180,7 @@ export function initLightbox(
       EASE_DRAWER
     );
     const zoomEase = readCssMotionVar("--spring-spatial-default", EASE_DRAWER);
+    const effectsEase = readCssMotionVar("--spring-effects-fast", EASE_DRAWER);
 
     function computeAndApplyTargetSize() {
       const vw = window.innerWidth;
@@ -222,7 +223,7 @@ export function initLightbox(
         image.style.transition = "none";
         return;
       }
-      image.style.transition = `transform ${durationMs}ms ${easing}, border-radius ${durationMs}ms ${easing}, opacity ${durationMs}ms ${easing}`;
+      image.style.transition = `transform ${durationMs}ms ${easing}, border-radius ${durationMs}ms ${easing}, opacity ${durationMs}ms ${effectsEase}`;
     }
 
     function applyState(durationMs: number | null = null, easing = zoomEase) {

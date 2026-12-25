@@ -226,7 +226,11 @@ export function animatePopoverExit(
 
   const closeTx = fsm.transition("CLOSE_START");
   const generation = closeTx.generation;
-  const durationMs = options?.durationMs ?? getSheetExitDurationMs();
+  const baseDurationMs = options?.durationMs ?? getSheetExitDurationMs();
+  const durationMs = Math.max(
+    110,
+    Math.round(baseDurationMs * Math.max(0.35, prevState.o))
+  );
   let stopped = false;
   let anim: WaapiGroup | null = null;
 
@@ -383,7 +387,18 @@ export function patchMenuMotion(): void {
       }
     }
 
-    if (!fsm.isCurrent(openGen)) return;
+    if (!fsm.isCurrent(openGen)) {
+      if (!fsm.isOpenLike() && this.matches(":popover-open")) {
+        bypassMenuHide.add(this);
+        try {
+          origHide.call(this, false);
+        } finally {
+          bypassMenuHide.delete(this);
+        }
+        clearPopoverVisual(this);
+      }
+      return;
+    }
 
     if (!this.isConnected || !this.matches(":popover-open")) {
       clearPopoverVisual(this);

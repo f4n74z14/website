@@ -284,3 +284,26 @@ test("createBottomArrivalDetector gates on 2.4 px/ms velocity, sufficient page l
     { triggered: false, intensity: 0 }
   );
 });
+
+test("createManualScrollGate allows only recent manual scrolls and suppresses footnote/hash jumps", async () => {
+  const { createManualScrollGate } = await import("./scrollProgress");
+  const gate = createManualScrollGate({ manualWindowMs: 1200 });
+
+  assert.equal(gate.isManualAllowed(1000), false);
+  gate.recordManualIntent(1000);
+  assert.equal(gate.isManualAllowed(1500), true);
+  assert.equal(gate.isManualAllowed(2200), true);
+  assert.equal(gate.isManualAllowed(2201), false);
+
+  gate.recordManualIntent(3000);
+  gate.suppress(3100, 900);
+  assert.equal(gate.isSuppressed(3500), true);
+  assert.equal(gate.isManualAllowed(3500), false);
+  assert.equal(gate.isSuppressed(4000), false);
+  assert.equal(gate.isManualAllowed(4000), false);
+
+  gate.suppress(5000, 900);
+  gate.recordManualIntent(5100);
+  assert.equal(gate.isSuppressed(5150), false);
+  assert.equal(gate.isManualAllowed(5150), true);
+});
