@@ -61,7 +61,7 @@ export function initLightbox(
   let closeActive: ((immediate?: boolean) => void) | null = null;
 
   for (const image of article.querySelectorAll<LightboxTarget>(
-    "img, img-auto-parallax"
+    "img:not([data-parallax-poster]), img-auto-parallax"
   )) {
     if (image.closest("a")) continue;
     const alt = image.alt || image.getAttribute("alt") || "";
@@ -750,13 +750,22 @@ export function initLightbox(
   function triggerFromEvent(e: Event): LightboxTarget | null {
     const target = e.target;
     if (!(target instanceof Element)) return null;
-    const image = target.closest<LightboxTarget>("img, img-auto-parallax");
+    const image = target.closest<LightboxTarget>(
+      "img:not([data-parallax-poster]), img-auto-parallax"
+    );
     if (!image || !article.contains(image) || image.closest("a")) return null;
-    if (
-      image.dataset.skeletonPreview ||
-      !image.complete ||
-      !image.naturalWidth
-    ) {
+    const poster = image.querySelector<HTMLImageElement>(
+      "img[data-parallax-poster]"
+    );
+    const isComplete =
+      typeof image.complete === "boolean"
+        ? image.complete
+        : Boolean(poster?.complete);
+    const natWidth =
+      typeof image.naturalWidth === "number"
+        ? image.naturalWidth
+        : (poster?.naturalWidth ?? 0);
+    if (image.dataset.skeletonPreview || !isComplete || !natWidth) {
       return null;
     }
     return image;

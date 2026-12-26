@@ -556,8 +556,19 @@
       margin-block: 0;
     }
 
+    img-auto-parallax > img[data-parallax-poster] {
+      display: block;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      border-radius: inherit;
+      filter: none;
+    }
+
     > img-auto-parallax:first-child,
     > #article > img-auto-parallax:first-child,
+    > .image-skeleton-wrap:first-child,
+    > #article > .image-skeleton-wrap:first-child,
     > .text-right:first-child,
     > #article > .text-right:first-child {
       margin-top: 0;
@@ -565,6 +576,8 @@
 
     > img-auto-parallax:last-child,
     > #article > img-auto-parallax:last-child,
+    > .image-skeleton-wrap:last-child,
+    > #article > .image-skeleton-wrap:last-child,
     > .text-right:last-child,
     > #article > .text-right:last-child {
       margin-bottom: 0;
@@ -620,7 +633,7 @@
       margin-block: 0;
     }
 
-    .image-skeleton-wrap > img {
+    .image-skeleton-wrap > :is(img, img-auto-parallax) {
       display: block;
       width: 100%;
       height: 100%;
@@ -636,12 +649,14 @@
     }
 
     /* Higher specificity than img[role="button"] so skeletons never show zoom-in or hover effects. */
-    .image-skeleton-wrap:not([data-image-state="loaded"]) > img {
+    .image-skeleton-wrap:not([data-image-state="loaded"])
+      > :is(img, img-auto-parallax) {
       cursor: default;
       pointer-events: none;
     }
 
-    .image-skeleton-wrap[data-image-state="loaded"] > img {
+    .image-skeleton-wrap[data-image-state="loaded"]
+      > :is(img, img-auto-parallax) {
       opacity: 1;
       transform: scale(1);
       filter: var(--image-tone) var(--image-drop-shadow);
@@ -719,12 +734,12 @@
 
     @media (prefers-reduced-motion: reduce) {
       .image-skeleton-wrap,
-      .image-skeleton-wrap > img,
+      .image-skeleton-wrap > :is(img, img-auto-parallax),
       .image-skeleton-overlay {
         transition: none !important;
       }
 
-      .image-skeleton-wrap > img {
+      .image-skeleton-wrap > :is(img, img-auto-parallax) {
         transform: none !important;
       }
 

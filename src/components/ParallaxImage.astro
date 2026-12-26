@@ -112,7 +112,22 @@ const parallaxStyle =
     data-parallax-transparent={assetMeta.isTransparent ? "true" : undefined}
     class={className}
     {...rest}
-  />
+  >
+    <img
+      src={resolvedSrc}
+      alt=""
+      width={dims.width}
+      height={dims.height}
+      loading={loading}
+      decoding={decoding}
+      fetchpriority={fetchpriority}
+      data-parallax-poster="true"
+      aria-hidden="true"
+    />
+    {depthUrl && loading !== "lazy" && (
+      <link rel="preload" as="image" href={depthUrl} crossorigin="anonymous" />
+    )}
+  </img-auto-parallax>
 ) : isRemoteString ? (
   <img
     src={src}

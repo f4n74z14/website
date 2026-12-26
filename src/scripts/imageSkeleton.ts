@@ -26,21 +26,77 @@ function createPlaceholderIcon(isError: boolean): SVGSVGElement {
   });
 }
 
-function attachSkeleton(img: HTMLImageElement): void {
-  if (img.parentElement?.classList.contains("image-skeleton-wrap")) return;
+type ParallaxMediaElement = HTMLElement & {
+  complete?: boolean;
+  naturalWidth?: number;
+};
 
-  const preview = img.dataset.skeletonPreview;
-  const isError =
-    preview === "error" || (img.complete && img.naturalWidth === 0);
-  const isLoading = preview === "loading" || (!preview && !img.complete);
+type MediaElement = HTMLImageElement | ParallaxMediaElement;
+
+function resolveMediaStatus(
+  media: MediaElement,
+  poster: HTMLImageElement | null
+): { isLoaded: boolean; isError: boolean } {
+  if (media instanceof HTMLImageElement) {
+    return {
+      isLoaded: media.complete && media.naturalWidth > 0,
+      isError: media.complete && media.naturalWidth === 0,
+    };
+  }
+  if (typeof media.complete === "boolean") {
+    const natWidth = media.naturalWidth ?? 0;
+    return {
+      isLoaded: media.complete && natWidth > 0,
+      isError: media.complete && natWidth === 0,
+    };
+  }
+  if (poster) {
+    return {
+      isLoaded: poster.complete && poster.naturalWidth > 0,
+      isError: poster.complete && poster.naturalWidth === 0,
+    };
+  }
+  return { isLoaded: false, isError: false };
+}
+
+function moveNodeBefore(
+  parent: ParentNode,
+  node: Element,
+  referenceNode: Node | null
+): void {
+  const movable = parent as ParentNode & {
+    moveBefore?: (movedNode: Node, ref: Node | null) => void;
+  };
+  if (typeof movable.moveBefore === "function") {
+    try {
+      movable.moveBefore(node, referenceNode);
+      return;
+    } catch {
+      // Fallback to insertBefore if moveBefore rejects cross-root or detached nodes.
+    }
+  }
+  parent.insertBefore(node, referenceNode);
+}
+
+function attachSkeleton(media: MediaElement): void {
+  if (media.parentElement?.classList.contains("image-skeleton-wrap")) return;
+
+  const poster =
+    media instanceof HTMLImageElement
+      ? null
+      : media.querySelector<HTMLImageElement>("img[data-parallax-poster]");
+  const preview = media.dataset.skeletonPreview;
+  const status = resolveMediaStatus(media, poster);
+  const isError = preview === "error" || (!preview && status.isError);
+  const isLoading = preview === "loading" || (!preview && !status.isLoaded);
   if (!isError && !isLoading) return;
 
   const wrap = document.createElement("span");
   wrap.className = "image-skeleton-wrap";
   wrap.dataset.imageState = isError ? "error" : "loading";
 
-  const attrW = Number(img.getAttribute("width"));
-  const attrH = Number(img.getAttribute("height"));
+  const attrW = Number(media.getAttribute("width"));
+  const attrH = Number(media.getAttribute("height"));
   if (attrW > 0 && attrH > 0) {
     wrap.style.width = `${attrW}px`;
     wrap.style.maxWidth = "100%";
@@ -55,7 +111,7 @@ function attachSkeleton(img: HTMLImageElement): void {
   overlay.setAttribute("aria-hidden", "true");
   overlay.appendChild(createPlaceholderIcon(isError));
 
-  const alt = img.alt.trim();
+  const alt = (media.getAttribute("alt") ?? "").trim();
   if (alt) {
     const caption = document.createElement("span");
     caption.className = "image-skeleton-alt";
@@ -63,8 +119,11 @@ function attachSkeleton(img: HTMLImageElement): void {
     overlay.appendChild(caption);
   }
 
-  img.parentNode?.insertBefore(wrap, img);
-  wrap.append(img, overlay);
+  const parent = media.parentNode;
+  if (!parent) return;
+  parent.insertBefore(wrap, media);
+  moveNodeBefore(wrap, media, null);
+  wrap.appendChild(overlay);
 
   let delayTimer = 0;
   const revealSkeleton = () => {
@@ -90,11 +149,24 @@ function attachSkeleton(img: HTMLImageElement): void {
 
   const unwrap = () => {
     if (!wrap.isConnected) return;
-    wrap.parentNode?.insertBefore(img, wrap);
+    if (wrap.parentNode) {
+      moveNodeBefore(wrap.parentNode, media, wrap);
+    }
     wrap.remove();
   };
 
+  let settled = false;
+  const cleanupListeners = () => {
+    media.removeEventListener("load", onLoad);
+    media.removeEventListener("error", onError);
+    poster?.removeEventListener("load", onLoad);
+    poster?.removeEventListener("error", onError);
+  };
+
   const onLoad = () => {
+    if (settled) return;
+    settled = true;
+    cleanupListeners();
     cancelDelay();
     wrap.dataset.imageState = "loaded";
     if (prefersReducedMotion()) {
@@ -107,14 +179,24 @@ function attachSkeleton(img: HTMLImageElement): void {
       done = true;
       unwrap();
     };
-    const onImgTransitionEnd = (e: TransitionEvent) => {
-      if (e.target === img && e.propertyName === "opacity") finish();
+    const onMediaTransitionEnd = (e: Event) => {
+      if (
+        e.target === media &&
+        "propertyName" in e &&
+        e.propertyName === "opacity"
+      ) {
+        media.removeEventListener("transitionend", onMediaTransitionEnd);
+        finish();
+      }
     };
-    img.addEventListener("transitionend", onImgTransitionEnd, { once: true });
+    media.addEventListener("transitionend", onMediaTransitionEnd);
     window.setTimeout(finish, REVEAL_MS + 60);
   };
 
   const onError = () => {
+    if (settled) return;
+    settled = true;
+    cleanupListeners();
     cancelDelay();
     wrap.dataset.imageState = "error";
     wrap.dataset.skeletonVisible = "true";
@@ -122,16 +204,34 @@ function attachSkeleton(img: HTMLImageElement): void {
     oldIcon?.replaceWith(createPlaceholderIcon(true));
   };
 
-  img.addEventListener("load", onLoad, { once: true });
-  img.addEventListener("error", onError, { once: true });
+  media.addEventListener("load", onLoad);
+  media.addEventListener("error", onError);
+  poster?.addEventListener("load", onLoad);
+  poster?.addEventListener("error", onError);
+
+  if (
+    !(media instanceof HTMLImageElement) &&
+    typeof media.complete !== "boolean"
+  ) {
+    void customElements.whenDefined("img-auto-parallax").then(() => {
+      if (settled) return;
+      const upgraded = resolveMediaStatus(media, poster);
+      if (upgraded.isLoaded) onLoad();
+      else if (upgraded.isError) onError();
+    });
+  }
 }
 
 function initImageSkeletons(): void {
-  for (const img of document.querySelectorAll<HTMLImageElement>(
-    ".app-prose img"
+  for (const media of document.querySelectorAll<MediaElement>(
+    ".app-prose :is(img:not([data-parallax-poster]), img-auto-parallax)"
   )) {
-    attachSkeleton(img);
+    attachSkeleton(media);
   }
+}
+
+if (document.readyState !== "loading") {
+  initImageSkeletons();
 }
 
 document.addEventListener("astro:page-load", initImageSkeletons);

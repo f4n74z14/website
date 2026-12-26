@@ -43,6 +43,10 @@ reducedMotionQuery?.addEventListener("change", e => {
   syncReducedMotionState(e.matches);
 });
 
+if (document.readyState !== "loading") {
+  void initParallaxImages();
+}
+
 document.addEventListener("astro:page-load", () => {
   void initParallaxImages();
 });

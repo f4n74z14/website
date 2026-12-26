@@ -1156,12 +1156,17 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
       ? Math.round(musicWrap.getBoundingClientRect().top - r.bottom)
       : null;
     const fallbackImg = el.shadowRoot ? el.shadowRoot.querySelector('img[part="img"]') : null;
+    const posterImg = el.querySelector('img[data-parallax-poster]');
     return {
       missing: false,
       state: el.dataset.state,
       stats: el.stats || null,
       transparentAttr: el.dataset.parallaxTransparent || null,
       hasSrcDepth: Boolean(el.getAttribute("src-depth")),
+      hasPoster: Boolean(posterImg),
+      posterHasRole: Boolean(posterImg?.hasAttribute("role")),
+      hasDepthPreload: Boolean(el.querySelector('link[rel="preload"][crossorigin="anonymous"]')),
+      stuckInSkeleton: Boolean(el.closest(".image-skeleton-wrap")),
       hasRoleButton: el.getAttribute("role") === "button",
       width: Math.round(r.width),
       height: Math.round(r.height),
@@ -1174,6 +1179,13 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
 
   assert(!aboutParallax.missing, "Expected img-auto-parallax on /about/ mascot image");
   assert(aboutParallax.hasSrcDepth, "Expected precomputed src-depth on /about/ mascot");
+  assert(
+    aboutParallax.hasPoster &&
+      !aboutParallax.posterHasRole &&
+      aboutParallax.hasDepthPreload &&
+      !aboutParallax.stuckInSkeleton,
+    `Expected parallax poster (no lightbox role), depth preload, and unwrapped skeleton, got ${JSON.stringify(aboutParallax)}`
+  );
   assert(aboutParallax.transparentAttr === "true", "Expected data-parallax-transparent='true' on mascot");
   assert(aboutParallax.hasRoleButton, "Expected Lightbox to mark img-auto-parallax with role='button'");
   assert(

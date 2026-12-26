@@ -224,4 +224,53 @@ describe("Frontend component & link safety contracts", () => {
       "musicPlayer.ts must avoid premature playing/paused flashes while autoplay buffering is in flight"
     );
   });
+
+  it("renders parallax poster + depth preload immediately and extends skeletons to img-auto-parallax", () => {
+    const parallaxAstro = readFileSync(
+      join(SRC_DIR, "components/ParallaxImage.astro"),
+      "utf8"
+    );
+    const parallaxScript = readFileSync(
+      join(SRC_DIR, "scripts/parallaxImages.ts"),
+      "utf8"
+    );
+    const imageSkeleton = readFileSync(
+      join(SRC_DIR, "scripts/imageSkeleton.ts"),
+      "utf8"
+    );
+    const lightboxScript = readFileSync(
+      join(SRC_DIR, "scripts/lightbox.ts"),
+      "utf8"
+    );
+    const typoCss = readFileSync(
+      join(SRC_DIR, "styles/typography.css"),
+      "utf8"
+    );
+
+    assert.ok(
+      parallaxAstro.includes('data-parallax-poster="true"') &&
+        parallaxAstro.includes('rel="preload"') &&
+        parallaxAstro.includes('crossorigin="anonymous"'),
+      "ParallaxImage.astro must emit a native poster <img> and crossorigin depth preload inside <img-auto-parallax>"
+    );
+    assert.ok(
+      parallaxScript.includes('document.readyState !== "loading"'),
+      "parallaxImages.ts must start importing img-auto-parallax/define immediately without waiting for astro:page-load"
+    );
+    assert.ok(
+      imageSkeleton.includes("img-auto-parallax") &&
+        imageSkeleton.includes("data-parallax-poster") &&
+        imageSkeleton.includes('media.getAttribute("alt")'),
+      "imageSkeleton.ts must attach skeletons to img-auto-parallax and read alt via getAttribute before upgrade"
+    );
+    assert.ok(
+      lightboxScript.includes("img:not([data-parallax-poster])"),
+      "lightbox.ts must exclude internal data-parallax-poster fallbacks from Lightbox bindings"
+    );
+    assert.ok(
+      typoCss.includes("img-auto-parallax > img[data-parallax-poster]") &&
+        typoCss.includes(".image-skeleton-wrap > :is(img, img-auto-parallax)"),
+      "typography.css must reset poster margins/filters and style img-auto-parallax inside .image-skeleton-wrap"
+    );
+  });
 });
