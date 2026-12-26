@@ -8,6 +8,7 @@ import {
   safeStorageSet,
   triggerHapticTick,
 } from "@/utils/client";
+import { runWaapi } from "@/scripts/motion";
 import { ensures, isPositiveFinite } from "@/utils/contract";
 import { computeCircularWipeRadius } from "@/utils/motion";
 import {
@@ -156,15 +157,16 @@ function toggleThemeWithWipe(btn: HTMLElement): void {
         root
       );
       const easing = readCssMotionVar("--ease-out-expo", EASE_DRAWER, root);
-      activeWipeAnim = root.animate(
+      activeWipeAnim = runWaapi(
+        root,
         {
           clipPath: [
             `circle(0px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`,
             `circle(${endRadius.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`,
           ],
         },
+        durationMs,
         {
-          duration: durationMs,
           easing,
           fill: "forwards",
           pseudoElement: "::view-transition-new(root)",

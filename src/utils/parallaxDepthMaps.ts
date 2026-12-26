@@ -1,4 +1,4 @@
-export type ParallaxAssetKey = "maskot" | "tough-choice";
+type ParallaxAssetKey = "maskot" | "tough-choice";
 
 export type ParallaxAssetMeta = {
   key: ParallaxAssetKey | null;
@@ -49,7 +49,9 @@ export function resolveParallaxRenderMode(opts: {
   return "parallax";
 }
 
-function parsePositiveInt(val: number | string | null | undefined): number | null {
+function parsePositiveInt(
+  val: number | string | null | undefined
+): number | null {
   if (typeof val === "number") {
     return Number.isFinite(val) && val > 0 ? Math.round(val) : null;
   }

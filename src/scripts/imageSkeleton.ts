@@ -42,7 +42,8 @@ function attachSkeleton(img: HTMLImageElement): void {
   const attrW = Number(img.getAttribute("width"));
   const attrH = Number(img.getAttribute("height"));
   if (attrW > 0 && attrH > 0) {
-    wrap.style.width = `min(100%, ${attrW}px)`;
+    wrap.style.width = `${attrW}px`;
+    wrap.style.maxWidth = "100%";
     wrap.style.aspectRatio = `${attrW} / ${attrH}`;
   } else {
     wrap.style.width = "100%";

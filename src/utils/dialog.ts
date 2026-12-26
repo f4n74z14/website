@@ -22,10 +22,10 @@ export function getDialogBubbleRadiusClass(
 ): string {
   if (grouped) {
     return side === "end"
-      ? "rounded-[22px] rounded-se-[6px] rounded-ee-[6px]"
-      : "rounded-[22px] rounded-ss-[6px] rounded-es-[6px]";
+      ? "rounded-(--md-sys-shape-corner-large-increased) rounded-se-(--md-sys-shape-corner-small) rounded-ee-(--md-sys-shape-corner-small)"
+      : "rounded-(--md-sys-shape-corner-large-increased) rounded-ss-(--md-sys-shape-corner-small) rounded-es-(--md-sys-shape-corner-small)";
   }
   return side === "end"
-    ? "rounded-[22px] rounded-ee-[6px]"
-    : "rounded-[22px] rounded-es-[6px]";
+    ? "rounded-(--md-sys-shape-corner-large-increased) rounded-ee-(--md-sys-shape-corner-small)"
+    : "rounded-(--md-sys-shape-corner-large-increased) rounded-es-(--md-sys-shape-corner-small)";
 }

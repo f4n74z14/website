@@ -386,7 +386,13 @@ function createMusicPlayer(
       if (playbackFsm.isBuffering()) return;
       playbackFsm.transition("WAIT_BUFFER");
     } else if (playbackFsm.isBuffering()) {
-      playbackFsm.transition(audio.paused ? "CAN_PLAY" : "PLAYING");
+      if (!audio.paused) {
+        playbackFsm.transition("PLAYING");
+      } else if (!shouldAutoPlay) {
+        playbackFsm.transition("CAN_PLAY");
+      } else {
+        return;
+      }
     } else {
       return;
     }
@@ -863,7 +869,9 @@ function createMusicPlayer(
   audio.addEventListener("seeked", updateProgress);
 
   audio.addEventListener("play", () => {
-    playbackFsm.transition("PLAYING");
+    if (audio.readyState >= 3) {
+      playbackFsm.transition("PLAYING");
+    }
     updatePlayerUI();
   });
   audio.addEventListener("pause", () => {
@@ -879,7 +887,11 @@ function createMusicPlayer(
   });
   audio.addEventListener("canplay", () => {
     clearWatchdog();
-    playbackFsm.transition(audio.paused ? "CAN_PLAY" : "PLAYING");
+    if (!audio.paused) {
+      playbackFsm.transition("PLAYING");
+    } else if (!(playbackFsm.isBuffering() && shouldAutoPlay)) {
+      playbackFsm.transition("CAN_PLAY");
+    }
     updatePlayerUI();
   });
   audio.addEventListener("waiting", () => {

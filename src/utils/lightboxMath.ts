@@ -1,3 +1,10 @@
+import {
+  asClampedScale,
+  clampNormalizedProgress,
+  type ClampedScale,
+  type NormalizedProgress,
+} from "./branded";
+
 export type BoxRect = {
   left: number;
   top: number;
@@ -11,9 +18,9 @@ export type LightboxTransform = {
   y: number;
 };
 
-export const LIGHTBOX_MIN_SCALE = 1;
-export const LIGHTBOX_MAX_SCALE = 4;
-export const LIGHTBOX_DOUBLE_TAP_SCALE = 2.5;
+export const LIGHTBOX_MIN_SCALE: ClampedScale = asClampedScale(1);
+export const LIGHTBOX_MAX_SCALE: ClampedScale = asClampedScale(4);
+export const LIGHTBOX_DOUBLE_TAP_SCALE: ClampedScale = asClampedScale(2.5);
 const LIGHTBOX_SWIPE_DISMISS_PX = 90;
 const LIGHTBOX_SWIPE_VELOCITY_THRESHOLD = 0.45;
 
@@ -130,14 +137,14 @@ export function zoomAroundPoint(
 }
 
 export function computeSwipeDismissState(offsetY: number): {
-  scale: number;
-  backdropOpacity: number;
+  scale: ClampedScale;
+  backdropOpacity: NormalizedProgress;
 } {
   const dist = Math.abs(offsetY);
-  const progress = clamp(dist / 320, 0, 1);
+  const progress = clampNormalizedProgress(dist / 320);
   return {
-    scale: 1 - progress * 0.14,
-    backdropOpacity: 1 - progress * 0.58,
+    scale: asClampedScale(1 - progress * 0.14),
+    backdropOpacity: clampNormalizedProgress(1 - progress * 0.58),
   };
 }
 

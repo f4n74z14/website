@@ -10,7 +10,10 @@ import {
 describe("superHoverConfig", () => {
   it("disables super-hover on coarse / no-hover devices", () => {
     assert.deepEqual(
-      resolveSuperHoverOptions({ hasHover: false, prefersReducedMotion: false }),
+      resolveSuperHoverOptions({
+        hasHover: false,
+        prefersReducedMotion: false,
+      }),
       { enabled: false, sweptHitTest: false }
     );
     assert.deepEqual(
@@ -40,11 +43,18 @@ describe("superHoverConfig", () => {
 
   it("satisfies sweptHitTest === (hasHover && !prefersReducedMotion) across all boolean states", () => {
     fc.assert(
-      fc.property(fc.boolean(), fc.boolean(), (hasHover, prefersReducedMotion) => {
-        const res = resolveSuperHoverOptions({ hasHover, prefersReducedMotion });
-        assert.equal(res.enabled, hasHover);
-        assert.equal(res.sweptHitTest, hasHover && !prefersReducedMotion);
-      })
+      fc.property(
+        fc.boolean(),
+        fc.boolean(),
+        (hasHover, prefersReducedMotion) => {
+          const res = resolveSuperHoverOptions({
+            hasHover,
+            prefersReducedMotion,
+          });
+          assert.equal(res.enabled, hasHover);
+          assert.equal(res.sweptHitTest, hasHover && !prefersReducedMotion);
+        }
+      )
     );
   });
 });

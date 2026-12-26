@@ -131,27 +131,28 @@ Full per-component machine-readable contracts live in `design/astro-components/*
 Run the unified design-system suite before merging any UI change:
 
 ```bash
-npm run lint:design
+bun run lint:design
 ```
 
-This runs, in order:
-1. `npm run designspec` — verifies W3C DTCG tokens (`design/tokens.json`) and rules (`design/rules.md`).
-2. `npm run lint` — ESLint (`deslop`, `slop`, `sonarjs`, `better-tailwindcss`, `eslint-plugin-astro`).
-3. `npm run lint:tokens` — Stylelint (`postcss-html` + `stylelint-declaration-strict-value` + `stylelint-config-tailwindcss`) across `src/**/*.{css,astro}` banning hardcoded colors, radii, and transition/animation durations.
-4. `npm run lint:duplication` — `jscpd` zero copy-paste check across `src/`.
-5. `npm run lint:deadcode` — `knip` dead-code and unused export check.
-6. `src/utils/componentContracts.test.ts` — enforces `<LinkButton>` usage for all `href`-bearing buttons, `rel="noopener noreferrer"` on `target="_blank"`, `:global()` scoping for parent styles, and `thanks.astro` CTA parity.
+This runs, in parallel:
+1. `bun run designspec` — verifies W3C DTCG tokens (`design/tokens.json`) and rules (`design/rules.md`).
+2. `bun run lint` — ESLint (`deslop`, `slop`, `sonarjs`, `better-tailwindcss`, `eslint-plugin-astro`).
+3. `bun run lint:tokens` — Stylelint (`postcss-html` + `stylelint-declaration-strict-value` + `stylelint-config-tailwindcss`) across `src/**/*.{css,astro}` banning hardcoded colors, radii, and transition/animation durations.
+4. `bun run lint:duplication` — `jscpd` zero copy-paste check across `src/`.
+5. `bun run lint:deadcode` — `knip` dead-code and unused export check.
+6. `bun run lint:ast` — `@ast-grep/cli` structural rules (`sgconfig.yml`, `rules/*.yml`) plus `scripts/check-astro-guardrails.mjs` enforcing zero non-determinism in pure `src/utils/**`, centralized `.showPopover()`/`.hidePopover()` (`src/scripts/menus.ts`) and `.animate()` (`src/scripts/motion.ts`), zero arbitrary Tailwind brackets (prefer `text-label-small`, `rounded-(--md-sys-shape-corner-*)`), zero static inline `style="..."` attributes, and separate SVG files (`src/assets/icons/*.svg`) for all new vector graphics.
+7. `src/utils/componentContracts.test.ts` — enforces `<LinkButton>` usage for all `href`-bearing buttons, `rel="noopener noreferrer"` on `target="_blank"`, `:global()` scoping for parent styles, and `thanks.astro` CTA parity.
 
 Run headless browser verification against a running local server (`http://localhost:3000`):
 
 ```bash
-npm run verify:ui
+bun run verify:ui
 ```
 
 `scripts/verify-ui.mjs` drives the global `playwright-cli` binary (headless Chromium) to validate light/dark modes, root `<html>` surface parity, responsive horizontal overflow (`320px..1440px`), header no-overlap, card/hero/callout/code radii, rounded open collapsible headers, prose link spring press, concentric `MusicButton`/`MusicPlayer` geometry (`|R_inner - (R_outer - pad)| <= 0.5px`), tooltip first-click close & mid-exit re-hover consistency, rapid track-switch morph stability, zero stuck state after chaos interaction, and console health (including zero `[DbC:*]` errors).
 
-Run the full self-enforcing gate (typecheck, Prettier, design/static lint, `dependency-cruiser` purity boundaries, unit + `fast-check` tests, incremental Stryker mutation tests, production build, and live browser verification):
+Run the full self-enforcing gate (typecheck, Prettier, design/static lint, `dependency-cruiser` purity boundaries, `lint:ast`, unit + `fast-check` + DST/trace snapshot tests, incremental Stryker mutation tests across pure FSMs, production build, and live browser verification):
 
 ```bash
-npm run verify:all
+bun run verify:all
 ```

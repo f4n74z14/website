@@ -1,3 +1,4 @@
+import { asMilliseconds } from "./branded";
 import { ensures, requires } from "./contract";
 
 type StreakPhase = "IDLE" | "BUILDING" | "SPARKLING" | "LOCKED" | "COOLDOWN";
@@ -39,6 +40,8 @@ export function createStreakFsm(config: StreakConfig): StreakFsm {
   );
   requires(config.clickWindowMs > 0, "clickWindowMs must be positive");
   requires(config.cooldownMs >= 0, "cooldownMs must be non-negative");
+  const clickWindowMs = asMilliseconds(config.clickWindowMs);
+  const cooldownMs = asMilliseconds(config.cooldownMs);
 
   let phase: StreakPhase = "IDLE";
   let clickCount = 0;
@@ -88,7 +91,7 @@ export function createStreakFsm(config: StreakConfig): StreakFsm {
         resetToIdle();
       }
 
-      const withinWindow = nowMs - lastClickAt <= config.clickWindowMs;
+      const withinWindow = nowMs - lastClickAt <= clickWindowMs;
       clickCount = withinWindow ? clickCount + 1 : 1;
       lastClickAt = nowMs;
       generation += 1;
@@ -130,7 +133,7 @@ export function createStreakFsm(config: StreakConfig): StreakFsm {
       phase = "COOLDOWN";
       clickCount = 0;
       lastClickAt = -Infinity;
-      cooldownUntil = nowMs + config.cooldownMs;
+      cooldownUntil = nowMs + cooldownMs;
       generation += 1;
       return true;
     },

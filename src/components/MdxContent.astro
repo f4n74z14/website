@@ -1,6 +1,6 @@
 ---
 import type { render } from "astro:content";
-import { Image } from "astro:assets";
+import ParallaxImage from "./ParallaxImage.astro";
 import Dialog from "./Dialog.astro";
 import DialogMessage from "./DialogMessage.astro";
 import Flow from "./Flow.astro";
@@ -17,7 +17,7 @@ type Props = {
 
 const { Content } = Astro.props;
 const components = {
-  Image,
+  Image: ParallaxImage,
   Tooltip,
   MusicButton,
   MusicLink,

@@ -147,6 +147,21 @@ export default defineConfig({
     },
   },
   experimental: {
-    svgOptimizer: svgoOptimizer(),
+    svgOptimizer: svgoOptimizer({
+      plugins: [
+        {
+          name: "preset-default",
+          params: {
+            overrides: {
+              cleanupIds: false,
+              removeHiddenElems: false,
+              removeUselessDefs: false,
+              removeEmptyContainers: false,
+              removeEmptyAttrs: false,
+            },
+          },
+        },
+      ],
+    }),
   },
 });

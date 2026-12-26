@@ -1,0 +1,18 @@
+id: no-nondeterminism-in-pure-utils
+language: TypeScript
+severity: error
+message: Pure modules under src/utils/ must inject clocks/seeds instead of calling Date.now(), performance.now(), Math.random(), setTimeout(), or setInterval().
+files:
+  - src/utils/**/*.ts
+ignores:
+  - src/utils/**/*.test.ts
+  - src/utils/client.ts
+  - src/utils/audius.ts
+  - src/utils/motion.ts
+rule:
+  any:
+    - pattern: Date.now()
+    - pattern: performance.now()
+    - pattern: Math.random()
+    - pattern: setTimeout($$$)
+    - pattern: setInterval($$$)

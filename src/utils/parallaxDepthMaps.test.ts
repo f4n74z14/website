@@ -14,11 +14,14 @@ describe("parallaxDepthMaps", () => {
       isTransparent: true,
       isAnimated: false,
     });
-    assert.deepEqual(resolveParallaxAsset("/@fs/app/src/assets/images/tough-choice.webp"), {
-      key: "tough-choice",
-      isTransparent: false,
-      isAnimated: false,
-    });
+    assert.deepEqual(
+      resolveParallaxAsset("/@fs/app/src/assets/images/tough-choice.webp"),
+      {
+        key: "tough-choice",
+        isTransparent: false,
+        isAnimated: false,
+      }
+    );
     assert.deepEqual(resolveParallaxAsset("/_astro/pingu.XYZ987.avif"), {
       key: null,
       isTransparent: false,
@@ -60,7 +63,12 @@ describe("parallaxDepthMaps", () => {
 
   it("resolves responsive dimensions preserving aspect ratio and capping default display width", () => {
     assert.deepEqual(
-      resolveParallaxDimensions({ attrW: 480, attrH: 480, naturalW: 1024, naturalH: 1024 }),
+      resolveParallaxDimensions({
+        attrW: 480,
+        attrH: 480,
+        naturalW: 1024,
+        naturalH: 1024,
+      }),
       { width: 480, height: 480 }
     );
     assert.deepEqual(

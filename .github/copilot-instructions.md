@@ -11,7 +11,7 @@ Follow `AGENTS.md` as the primary engineering contract and obey the Source-of-Tr
 
 ## Design System & UI Rules
 
-- Use `npm` exclusively (never `pnpm` or `bun`).
+- Use `bun` (`bun run`, `bun --bun`, `bun test`) with `bun.lock`.
 - Before editing UI, read `DESIGN.md`, `design/astro-components/*.md`, `design/tokens.json`, and `design/rules.md`.
 - Reuse components from `src/components/` and `@m3e/web` custom elements styled strictly through `--m3e-*` custom properties.
 - Never hardcode hex/rgb/oklch values, raw Tailwind palette colors, arbitrary values, magic radii, or raw transition/animation durations.
@@ -19,6 +19,6 @@ Follow `AGENTS.md` as the primary engineering contract and obey the Source-of-Tr
 - Keep `src/utils/` pure modules free of DOM/Astro/UI imports (enforced by `.dependency-cruiser.cjs`).
 - Model stateful overlays, playback, lightbox, and easter-egg sequences through pure FSMs (`src/utils/*Fsm.ts`) with monotonic generation tokens and `src/utils/contract.ts` (`requires` / `ensures` / `invariant`).
 - Drive interactive springs with `src/scripts/motion.ts` (`spatial*` for geometry, `effects*` for opacity) and always preserve `@media (prefers-reduced-motion: reduce)`.
-- Run `npm run verify:all` (or at minimum `npm run typecheck && npm run format:check && npm run lint:design && npm run lint:arch && npm test && npm run build`) before finishing.
+- Run `bun run verify:all` (or at minimum `bun run typecheck && bun run format:check && bun run lint:design && bun run lint:arch && bun test src/utils && bun run build`) before finishing.
 
 <!-- designspec:end -->

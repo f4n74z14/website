@@ -26,25 +26,27 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: "npm"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: "📦 Install dependencies"
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: "📐 Typecheck"
-        run: npm run typecheck
+        run: bun run typecheck
 
       - name: "📝 Check code format"
-        run: npm run format:check
+        run: bun run format:check
 
       - name: "🎨 Lint code & design system"
-        run: npm run lint:design
+        run: bun run lint:design
 
       - name: "🏛️ Check architectural boundaries"
-        run: npm run lint:arch
+        run: bun run lint:arch
 
       - name: "🧪 Run unit & property tests"
-        run: npm test
+        run: bun test src/utils
 
       - name: "🚀 Build the project"
-        run: npm run build
+        run: bun run build

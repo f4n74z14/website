@@ -7,8 +7,7 @@ type ParallaxElementNode = HTMLElement & {
 let definePromise: Promise<unknown> | null = null;
 let initSeq = 0;
 
-function syncReducedMotionState(): void {
-  const reduced = prefersReducedMotion();
+function syncReducedMotionState(reduced = prefersReducedMotion()): void {
   for (const el of document.querySelectorAll<ParallaxElementNode>(
     "img-auto-parallax"
   )) {
@@ -22,9 +21,8 @@ function syncReducedMotionState(): void {
 }
 
 async function initParallaxImages(): Promise<void> {
-  const elements = document.querySelectorAll<ParallaxElementNode>(
-    "img-auto-parallax"
-  );
+  const elements =
+    document.querySelectorAll<ParallaxElementNode>("img-auto-parallax");
   if (elements.length === 0) return;
 
   const seq = ++initSeq;
@@ -36,11 +34,14 @@ async function initParallaxImages(): Promise<void> {
   syncReducedMotionState();
 }
 
-if (typeof window !== "undefined") {
-  window
-    .matchMedia("(prefers-reduced-motion: reduce)")
-    .addEventListener("change", syncReducedMotionState);
-}
+const reducedMotionQuery =
+  typeof window !== "undefined"
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+
+reducedMotionQuery?.addEventListener("change", e => {
+  syncReducedMotionState(e.matches);
+});
 
 document.addEventListener("astro:page-load", () => {
   void initParallaxImages();

@@ -1,0 +1,11 @@
+id: no-arbitrary-tailwind-ts
+language: TypeScript
+severity: error
+message: Avoid arbitrary Tailwind color or pixel/rem bracket utilities in TypeScript modules; use design tokens from src/styles/theme.css.
+files:
+  - src/**/*.ts
+ignores:
+  - src/**/*.test.ts
+rule:
+  kind: string_fragment
+  regex: '-(?:\[(?:#[0-9a-fA-F]{3,8}|[0-9]+(?:\.[0-9]+)?(?:px|rem|em))\])'

@@ -18,6 +18,7 @@ import {
   type OverlayEvent,
   type PressEvent,
 } from "./overlayFsm";
+import { createSeededPrng, createVirtualClock } from "./simulation";
 
 describe("DbC contract helpers", () => {
   it("keeps contracts enabled in test mode", () => {
@@ -190,87 +191,66 @@ describe("TooltipGroupFsm single-active & boundary-frame fuzzing", () => {
 
   it("survives T_duration ± 2ms boundary-frame hide/rehover races", () => {
     fc.assert(
-      fc.property(
-        fc.array(
-          fc.record({
-            id: fc.constantFrom(...tooltipIds),
-            action: fc.constantFrom("open", "close", "flipSwitch"),
-            jitterMs: fc.constantFrom(-2, -1, 0, 1, 2),
-            reopenAtDelta: fc.integer({ min: -2, max: 2 }),
-          }),
-          { minLength: 5, maxLength: 40 }
-        ),
-        schedule => {
-          const group = createTooltipGroupFsm<string>();
-          type PendingTask = {
-            atMs: number;
-            run: () => void;
-          };
-          const queue: PendingTask[] = [];
-          let nowMs = 0;
+      fc.property(fc.integer({ min: 0, max: 0xffffffff }), seed => {
+        const prng = createSeededPrng(seed);
+        const clock = createVirtualClock(0);
+        const group = createTooltipGroupFsm<string>();
+        const checkInvariants = () => group.assertInvariants();
+        const stepCount = prng.nextInt(5, 40);
+        const jitters = [-2, -1, 0, 1, 2] as const;
+        const actions = ["open", "close", "flipSwitch"] as const;
 
-          const flushDue = (upToMs: number) => {
-            queue.sort((a, b) => a.atMs - b.atMs);
-            while (queue.length > 0 && queue[0].atMs <= upToMs) {
-              const task = queue.shift()!;
-              task.run();
-              group.assertInvariants();
-            }
-          };
+        try {
+          for (let i = 0; i < stepCount; i++) {
+            const id = prng.pick(tooltipIds);
+            const action = prng.pick(actions);
+            const jitterMs = prng.pick(jitters);
+            const reopenAtDelta = prng.nextInt(-2, 2);
 
-          for (const step of schedule) {
-            flushDue(nowMs);
-            if (step.action === "open") {
-              const { generation } = group.requestOpen(step.id);
-              queue.push({
-                atMs: nowMs + 16 + step.jitterMs,
-                run: () => {
-                  group.commitOpen(step.id, generation);
-                },
+            clock.flushDue(clock.now(), checkInvariants);
+            if (action === "open") {
+              const { generation } = group.requestOpen(id);
+              clock.schedule(16 + jitterMs, () => {
+                group.commitOpen(id, generation);
               });
-            } else if (step.action === "close") {
-              const { accepted, generation } = group.requestClose(step.id);
+            } else if (action === "close") {
+              const { accepted, generation } = group.requestClose(id);
               if (accepted) {
-                queue.push({
-                  atMs: nowMs + EXIT_MS + step.jitterMs,
-                  run: () => {
-                    group.commitClose(step.id, generation);
-                  },
+                clock.schedule(EXIT_MS + jitterMs, () => {
+                  group.commitClose(id, generation);
                 });
                 // Advance right around the animation completion boundary.
-                const reopenTime = nowMs + EXIT_MS + step.reopenAtDelta;
-                flushDue(reopenTime);
-                nowMs = reopenTime;
-                const reopen = group.requestOpen(step.id);
-                queue.push({
-                  atMs: nowMs + 12,
-                  run: () => {
-                    group.commitOpen(step.id, reopen.generation);
-                  },
+                const reopenTime = clock.now() + EXIT_MS + reopenAtDelta;
+                clock.advanceTo(reopenTime, checkInvariants);
+                const reopen = group.requestOpen(id);
+                clock.schedule(12, () => {
+                  group.commitOpen(id, reopen.generation);
                 });
                 // Right after reopen, tooltip MUST be open-like regardless of stale close!
-                assert.equal(group.isOpenLike(step.id), true);
-                assert.equal(group.getActive(), step.id);
+                assert.equal(group.isOpenLike(id), true);
+                assert.equal(group.getActive(), id);
               }
             } else {
-              const { generation } = group.requestOpen(step.id);
-              queue.push({
-                atMs: nowMs + 20 + step.jitterMs,
-                run: () => {
-                  group.commitOpen(step.id, generation);
-                },
+              const { generation } = group.requestOpen(id);
+              clock.schedule(20 + jitterMs, () => {
+                group.commitOpen(id, generation);
               });
             }
             group.assertInvariants();
-            nowMs += Math.max(1, 20 + step.jitterMs);
+            clock.advanceBy(Math.max(1, 20 + jitterMs), checkInvariants);
           }
 
-          flushDue(Number.POSITIVE_INFINITY);
+          clock.flushAll(checkInvariants);
           group.assertInvariants();
           group.forceCloseAll();
           assert.equal(group.getActive(), null);
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          throw new Error(`DST replay seed=${prng.seed}: ${message}`, {
+            cause: err,
+          });
         }
-      ),
+      }),
       { numRuns: 200 }
     );
   });

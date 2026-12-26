@@ -94,9 +94,9 @@ function clampOpacity(value: number): string {
   return Math.max(0, Math.min(1, value)).toFixed(3);
 }
 
-function runWaapi(
+export function runWaapi(
   el: HTMLElement,
-  keyframes: Keyframe[],
+  keyframes: Keyframe[] | PropertyIndexedKeyframes,
   durationMs: number,
   options?: {
     fill?: FillMode;
@@ -108,11 +108,10 @@ function runWaapi(
     onCancel?: () => void;
   }
 ): Animation | null {
-  if (
-    durationMs <= 0 ||
-    keyframes.length < 2 ||
-    typeof el.animate !== "function"
-  ) {
+  const hasKeyframes = Array.isArray(keyframes)
+    ? keyframes.length >= 2
+    : Object.keys(keyframes).length > 0;
+  if (durationMs <= 0 || !hasKeyframes || typeof el.animate !== "function") {
     options?.onFinished?.();
     return null;
   }
@@ -1009,7 +1008,21 @@ type MorphEntry = {
   spinToken: number;
 };
 
+type SharedMorphTimeline = {
+  state: string;
+  targetProgress: number;
+  startProgress: number;
+  startTimeMs: number;
+  durationMs: number;
+  offsets: number[];
+  samples: number[];
+  spinStartTimeMs: number | null;
+  spinStartDeg: number;
+};
+
+const MORPH_SPIN_PERIOD_MS = 12000;
 const morphEntries = new WeakMap<HTMLElement, MorphEntry>();
+let sharedMorphTimeline: SharedMorphTimeline | null = null;
 let morphObserver: MutationObserver | null = null;
 let observedMorphBody: HTMLElement | null = null;
 let playerMorphSyncToken = 0;
@@ -1048,6 +1061,27 @@ function readLiveMorphProgress(entry: MorphEntry | undefined): number {
     : entry.targetProgress;
 }
 
+function readTimelineProgress(
+  timeline: SharedMorphTimeline,
+  nowMs: number
+): number {
+  if (timeline.durationMs <= 0 || timeline.samples.length === 0) {
+    return timeline.targetProgress;
+  }
+  const ratio = Math.max(
+    0,
+    Math.min(1, (nowMs - timeline.startTimeMs) / timeline.durationMs)
+  );
+  const idx = Math.min(
+    timeline.samples.length - 1,
+    Math.round(ratio * (timeline.samples.length - 1))
+  );
+  const sample = timeline.samples[idx];
+  return Number.isFinite(sample)
+    ? Math.max(-0.15, Math.min(1.15, sample))
+    : timeline.targetProgress;
+}
+
 function readRotationDeg(el: HTMLElement): number {
   const raw = getComputedStyle(el).transform;
   if (!raw || raw === "none" || !raw.startsWith("matrix(")) return 0;
@@ -1067,11 +1101,155 @@ function readRotationDeg(el: HTMLElement): number {
   return ((deg % 360) + 360) % 360;
 }
 
+function ensureMorphEntry(el: HTMLElement): MorphEntry {
+  const existing = morphEntries.get(el);
+  if (existing) return existing;
+  const entry: MorphEntry = {
+    targetProgress: 0,
+    morphStartProgress: 0,
+    morphStartTimeMs: 0,
+    samples: [],
+    durationMs: 0,
+    morphAnim: null,
+    spinAnim: null,
+    counterSpinAnim: null,
+    morphToken: 0,
+    spinToken: 0,
+  };
+  morphEntries.set(el, entry);
+  return entry;
+}
+
+function getPlayerPlayElements(player: HTMLElement | null): {
+  base: HTMLElement | null;
+  wrapper: HTMLElement | null;
+} {
+  const playBtn = player?.querySelector<HTMLElement>("#music-play");
+  return {
+    base: playBtn?.shadowRoot?.querySelector<HTMLElement>(".base") ?? null,
+    wrapper:
+      playBtn?.shadowRoot?.querySelector<HTMLElement>(".wrapper") ?? null,
+  };
+}
+
+function readFirstRefProgress(referenceEls: HTMLElement[]): number {
+  for (const ref of referenceEls) {
+    const refEntry = morphEntries.get(ref);
+    if (refEntry) return readLiveMorphProgress(refEntry);
+  }
+  return 0;
+}
+
+function resolveSharedSpinAnchor(
+  state: string,
+  referenceEls: HTMLElement[],
+  nowMs: number
+): { spinStartTimeMs: number | null; spinStartDeg: number } {
+  if (state !== "playing") return { spinStartTimeMs: null, spinStartDeg: 0 };
+  if (
+    sharedMorphTimeline?.spinStartTimeMs !== null &&
+    sharedMorphTimeline?.spinStartTimeMs !== undefined
+  ) {
+    return {
+      spinStartTimeMs: sharedMorphTimeline.spinStartTimeMs,
+      spinStartDeg: sharedMorphTimeline.spinStartDeg,
+    };
+  }
+  for (const ref of referenceEls) {
+    const deg = readRotationDeg(ref);
+    if (deg > 0.01) return { spinStartTimeMs: nowMs, spinStartDeg: deg };
+  }
+  return { spinStartTimeMs: nowMs, spinStartDeg: 0 };
+}
+
+function ensureSharedMorphTimeline(
+  state: string,
+  referenceEls: HTMLElement[],
+  nowMs: number
+): SharedMorphTimeline {
+  const nextTarget = resolveMorphTargetProgress(state);
+  if (
+    sharedMorphTimeline &&
+    sharedMorphTimeline.state === state &&
+    Math.abs(sharedMorphTimeline.targetProgress - nextTarget) <= 0.002
+  ) {
+    return sharedMorphTimeline;
+  }
+
+  const liveProgress = sharedMorphTimeline
+    ? readTimelineProgress(sharedMorphTimeline, nowMs)
+    : readFirstRefProgress(referenceEls);
+  const baked = bakeSpringTrajectory(
+    { p: liveProgress },
+    { p: nextTarget },
+    SPRING_PRESETS.spatialDefault
+  );
+  const { spinStartTimeMs, spinStartDeg } = resolveSharedSpinAnchor(
+    state,
+    referenceEls,
+    nowMs
+  );
+
+  sharedMorphTimeline = {
+    state,
+    targetProgress: nextTarget,
+    startProgress: liveProgress,
+    startTimeMs: nowMs,
+    durationMs: baked.durationMs,
+    offsets: baked.offsets,
+    samples: baked.samples.map(s => s.p),
+    spinStartTimeMs,
+    spinStartDeg,
+  };
+  return sharedMorphTimeline;
+}
+
+function startInfiniteMorphSpin(
+  el: HTMLElement,
+  entry: MorphEntry,
+  counterEl?: HTMLElement | null,
+  sharedSpin?: { startTimeMs: number; startDeg: number } | null
+): void {
+  if (entry.spinAnim?.effect?.getTiming().iterations === Infinity) return;
+  entry.spinToken += 1;
+  const startDeg = sharedSpin ? sharedSpin.startDeg : readRotationDeg(el);
+  entry.spinAnim?.cancel();
+  entry.counterSpinAnim?.cancel();
+  entry.spinAnim = runWaapi(
+    el,
+    [
+      { transform: `rotate(${startDeg.toFixed(1)}deg)` },
+      { transform: `rotate(${(startDeg + 360).toFixed(1)}deg)` },
+    ],
+    MORPH_SPIN_PERIOD_MS,
+    { fill: "none", iterations: Infinity }
+  );
+  entry.counterSpinAnim = counterEl
+    ? runWaapi(
+        counterEl,
+        [
+          { transform: `rotate(${(-startDeg).toFixed(1)}deg)` },
+          { transform: `rotate(${(-(startDeg + 360)).toFixed(1)}deg)` },
+        ],
+        MORPH_SPIN_PERIOD_MS,
+        { fill: "none", iterations: Infinity }
+      )
+    : null;
+  if (!sharedSpin) return;
+  const phaseMs =
+    Math.max(0, performance.now() - sharedSpin.startTimeMs) %
+    MORPH_SPIN_PERIOD_MS;
+  if (phaseMs <= 0) return;
+  if (entry.spinAnim) entry.spinAnim.currentTime = phaseMs;
+  if (entry.counterSpinAnim) entry.counterSpinAnim.currentTime = phaseMs;
+}
+
 function syncMorphSpin(
   el: HTMLElement,
   entry: MorphEntry,
   isPlaying: boolean,
-  counterEl?: HTMLElement | null
+  counterEl?: HTMLElement | null,
+  sharedSpin?: { startTimeMs: number; startDeg: number } | null
 ): void {
   if (prefersReducedMotion()) {
     entry.spinToken += 1;
@@ -1085,31 +1263,7 @@ function syncMorphSpin(
   }
 
   if (isPlaying) {
-    if (entry.spinAnim?.effect?.getTiming().iterations === Infinity) return;
-    entry.spinToken += 1;
-    const startDeg = readRotationDeg(el);
-    entry.spinAnim?.cancel();
-    entry.counterSpinAnim?.cancel();
-    entry.spinAnim = runWaapi(
-      el,
-      [
-        { transform: `rotate(${startDeg.toFixed(1)}deg)` },
-        { transform: `rotate(${(startDeg + 360).toFixed(1)}deg)` },
-      ],
-      12000,
-      { fill: "none", iterations: Infinity }
-    );
-    entry.counterSpinAnim = counterEl
-      ? runWaapi(
-          counterEl,
-          [
-            { transform: `rotate(${(-startDeg).toFixed(1)}deg)` },
-            { transform: `rotate(${(-(startDeg + 360)).toFixed(1)}deg)` },
-          ],
-          12000,
-          { fill: "none", iterations: Infinity }
-        )
-      : null;
+    startInfiniteMorphSpin(el, entry, counterEl, sharedSpin);
     return;
   }
 
@@ -1170,27 +1324,123 @@ function syncMorphSpin(
   }
 }
 
+function resolveMorphTrajectory(
+  existing: MorphEntry | undefined,
+  nextTarget: number,
+  cornerRatio: number,
+  matchedShared: SharedMorphTimeline | null,
+  nowMs: number
+) {
+  const startTimeMs = matchedShared ? matchedShared.startTimeMs : nowMs;
+  if (matchedShared) {
+    return {
+      startTimeMs,
+      startProgress: matchedShared.startProgress,
+      samples: matchedShared.samples,
+      offsets: matchedShared.offsets,
+      durationMs: matchedShared.durationMs,
+      clipPaths: matchedShared.samples.map(p =>
+        buildMorphPolygonString(p, { cornerRatio })
+      ),
+    };
+  }
+  const startProgress = readLiveMorphProgress(existing);
+  const traj = bakeShapeMorphTrajectory(
+    startProgress,
+    nextTarget,
+    SPRING_PRESETS.spatialDefault,
+    { cornerRatio }
+  );
+  return {
+    startTimeMs,
+    startProgress,
+    samples: traj.samples,
+    offsets: traj.offsets,
+    durationMs: traj.durationMs,
+    clipPaths: traj.clipPaths,
+  };
+}
+
+function runMorphClipAnimation(
+  el: HTMLElement,
+  entry: MorphEntry,
+  nextTarget: number,
+  cornerRatio: number,
+  existing: MorphEntry | undefined,
+  matchedShared: SharedMorphTimeline | null
+): void {
+  entry.morphToken += 1;
+  const morphToken = entry.morphToken;
+  entry.morphAnim?.cancel();
+  entry.morphAnim = null;
+
+  const nowMs = performance.now();
+  const plan = resolveMorphTrajectory(
+    existing,
+    nextTarget,
+    cornerRatio,
+    matchedShared,
+    nowMs
+  );
+  const elapsedMs = Math.max(0, nowMs - plan.startTimeMs);
+
+  entry.targetProgress = nextTarget;
+  entry.morphStartProgress = plan.startProgress;
+  entry.morphStartTimeMs = plan.startTimeMs;
+  entry.samples = plan.samples;
+  entry.durationMs = plan.durationMs;
+
+  if (
+    plan.durationMs > 0 &&
+    plan.clipPaths.length >= 2 &&
+    elapsedMs < plan.durationMs
+  ) {
+    el.style.willChange = "clip-path, transform";
+    const frames: Keyframe[] = plan.clipPaths.map((clipPath, idx) => ({
+      clipPath,
+      offset: plan.offsets[idx],
+    }));
+    entry.morphAnim = runWaapi(el, frames, plan.durationMs, {
+      fill: "forwards",
+      onFinished: () => {
+        if (entry.morphToken !== morphToken) return;
+        if (nextTarget === 0 && entry.targetProgress === 0) {
+          entry.morphAnim?.cancel();
+          entry.morphAnim = null;
+          el.style.clipPath = "";
+          el.style.willChange = "";
+        } else if (nextTarget > 0) {
+          el.style.clipPath = buildMorphPolygonString(nextTarget, {
+            cornerRatio,
+          });
+        }
+      },
+    });
+    if (entry.morphAnim && elapsedMs > 0) {
+      entry.morphAnim.currentTime = Math.min(plan.durationMs, elapsedMs);
+    }
+    return;
+  }
+
+  if (nextTarget > 0) {
+    el.style.clipPath = buildMorphPolygonString(nextTarget, { cornerRatio });
+    el.style.willChange = "clip-path, transform";
+  } else {
+    el.style.clipPath = "";
+    el.style.willChange = "";
+  }
+}
+
 function applyShapeMorph(
   el: HTMLElement,
   state: string,
   cornerRatio: number,
-  counterEl?: HTMLElement | null
+  counterEl?: HTMLElement | null,
+  shared?: SharedMorphTimeline | null
 ): void {
   const existing = morphEntries.get(el);
   const nextTarget = resolveMorphTargetProgress(state);
-  const entry: MorphEntry = existing ?? {
-    targetProgress: 0,
-    morphStartProgress: 0,
-    morphStartTimeMs: 0,
-    samples: [],
-    durationMs: 0,
-    morphAnim: null,
-    spinAnim: null,
-    counterSpinAnim: null,
-    morphToken: 0,
-    spinToken: 0,
-  };
-  morphEntries.set(el, entry);
+  const entry = ensureMorphEntry(el);
 
   if (prefersReducedMotion()) {
     entry.morphToken += 1;
@@ -1210,64 +1460,57 @@ function applyShapeMorph(
     return;
   }
 
-  const liveProgress = readLiveMorphProgress(existing);
+  const matchedShared =
+    shared &&
+    shared.state === state &&
+    Math.abs(shared.targetProgress - nextTarget) <= 0.002
+      ? shared
+      : null;
+  const needsSharedJoin =
+    matchedShared !== null &&
+    Math.abs(entry.morphStartTimeMs - matchedShared.startTimeMs) > 0.5;
   const shouldMorph =
     !existing ||
+    needsSharedJoin ||
     Math.abs(nextTarget - entry.targetProgress) > 0.002 ||
     (nextTarget > 0 && !el.style.clipPath && !entry.morphAnim);
 
   if (shouldMorph) {
-    entry.morphToken += 1;
-    const morphToken = entry.morphToken;
-    entry.morphAnim?.cancel();
-    entry.morphAnim = null;
-    entry.targetProgress = nextTarget;
-    entry.morphStartProgress = liveProgress;
-    entry.morphStartTimeMs = performance.now();
-
-    const traj = bakeShapeMorphTrajectory(
-      liveProgress,
+    runMorphClipAnimation(
+      el,
+      entry,
       nextTarget,
-      SPRING_PRESETS.spatialDefault,
-      { cornerRatio }
+      cornerRatio,
+      existing,
+      matchedShared
     );
-    entry.samples = traj.samples;
-    entry.durationMs = traj.durationMs;
-
-    if (traj.durationMs > 0 && traj.clipPaths.length >= 2) {
-      el.style.willChange = "clip-path, transform";
-      const frames: Keyframe[] = traj.clipPaths.map((clipPath, idx) => ({
-        clipPath,
-        offset: traj.offsets[idx],
-      }));
-      entry.morphAnim = runWaapi(el, frames, traj.durationMs, {
-        fill: "forwards",
-        onFinished: () => {
-          if (entry.morphToken !== morphToken) return;
-          if (nextTarget === 0 && entry.targetProgress === 0) {
-            entry.morphAnim?.cancel();
-            entry.morphAnim = null;
-            el.style.clipPath = "";
-            el.style.willChange = "";
-          }
-        },
-      });
-    } else if (nextTarget === 0) {
-      el.style.clipPath = "";
-      el.style.willChange = "";
-    }
   }
 
-  syncMorphSpin(el, entry, state === "playing", counterEl);
+  const sharedSpin =
+    matchedShared && matchedShared.spinStartTimeMs !== null
+      ? {
+          startTimeMs: matchedShared.spinStartTimeMs,
+          startDeg: matchedShared.spinStartDeg,
+        }
+      : null;
+  syncMorphSpin(el, entry, state === "playing", counterEl, sharedSpin);
 }
 
-function syncMusicButtonMorph(btn: HTMLElement): void {
+function syncMusicButtonMorph(
+  btn: HTMLElement,
+  shared?: SharedMorphTimeline | null
+): void {
   const orbShape = btn.querySelector<HTMLElement>(".music-orb-shape");
   if (!orbShape) return;
-  applyShapeMorph(orbShape, btn.dataset.musicState ?? "idle", 1 / 3);
+  const state = btn.dataset.musicState ?? "idle";
+  const matchedShared = shared && shared.state === state ? shared : null;
+  applyShapeMorph(orbShape, state, 1 / 3, null, matchedShared);
 }
 
-function syncMusicPlayerMorph(player: HTMLElement): void {
+function syncMusicPlayerMorph(
+  player: HTMLElement,
+  shared?: SharedMorphTimeline | null
+): void {
   const syncToken = ++playerMorphSyncToken;
   const playBtn = player.querySelector<
     HTMLElement & { updateComplete?: Promise<boolean> }
@@ -1276,11 +1519,17 @@ function syncMusicPlayerMorph(player: HTMLElement): void {
 
   const applyLiveState = (): boolean => {
     if (!playBtn.isConnected || !player.isConnected) return true;
-    const base = playBtn.shadowRoot?.querySelector<HTMLElement>(".base");
-    const wrapper = playBtn.shadowRoot?.querySelector<HTMLElement>(".wrapper");
+    const { base, wrapper } = getPlayerPlayElements(player);
     if (!base) return false;
+    const liveState = player.dataset.state ?? "idle";
+    const matchedShared =
+      shared && shared.state === liveState
+        ? shared
+        : sharedMorphTimeline && sharedMorphTimeline.state === liveState
+          ? sharedMorphTimeline
+          : null;
     // Always read the latest state from the player so earlier upgrades never apply stale state.
-    applyShapeMorph(base, player.dataset.state ?? "idle", 0.2, wrapper);
+    applyShapeMorph(base, liveState, 0.2, wrapper, matchedShared);
     return true;
   };
 
@@ -1299,39 +1548,117 @@ function syncMusicPlayerMorph(player: HTMLElement): void {
     } catch {
       // Ignore upgrade rejection if element disconnected mid-navigation.
     }
-    waitForShadowBase(12);
+    waitForShadowBase(16);
   });
 }
 
-function initMusicMorphObserver(): void {
+function syncAllMusicMorphs(): void {
+  const player = document.getElementById("music-player");
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLElement>(".music-button[data-music-state]")
+  );
+  const playerState = player?.dataset.state ?? "idle";
+  const nowMs = performance.now();
+
+  const refEls: HTMLElement[] = [];
+  const { base } = getPlayerPlayElements(player);
+  if (base) refEls.push(base);
+  for (const btn of buttons) {
+    if ((btn.dataset.musicState ?? "idle") === playerState) {
+      const orb = btn.querySelector<HTMLElement>(".music-orb-shape");
+      if (orb) refEls.push(orb);
+    }
+  }
+
+  const timeline =
+    player || buttons.length > 0
+      ? ensureSharedMorphTimeline(playerState, refEls, nowMs)
+      : null;
+
+  for (const btn of buttons) {
+    syncMusicButtonMorph(btn, timeline);
+  }
+  if (player) syncMusicPlayerMorph(player, timeline);
+}
+
+function handleMusicMorphMutations(records: MutationRecord[]): void {
+  let playerChanged = false;
+  const changedButtons = new Set<HTMLElement>();
+  for (const record of records) {
+    const target = record.target;
+    if (!(target instanceof HTMLElement)) continue;
+    if (record.attributeName === "data-music-state") {
+      changedButtons.add(target);
+    } else if (
+      target.id === "music-player" &&
+      (record.attributeName === "data-state" ||
+        record.attributeName === "data-open")
+    ) {
+      playerChanged = true;
+    }
+  }
+
+  if (!playerChanged && changedButtons.size === 0) return;
+
+  const player = document.getElementById("music-player");
+  const playerState = player?.dataset.state ?? "idle";
+  const activeButtons = Array.from(changedButtons).filter(
+    btn => (btn.dataset.musicState ?? "idle") === playerState
+  );
+  const timeline =
+    playerChanged || activeButtons.length > 0
+      ? ensureSharedMorphTimeline(
+          playerState,
+          collectMorphRefElements(player, activeButtons),
+          performance.now()
+        )
+      : sharedMorphTimeline;
+
+  if (playerChanged && player) {
+    syncMusicPlayerMorph(player, timeline);
+    syncMatchingMusicButtons(playerState, timeline);
+  }
+  for (const btn of changedButtons) {
+    syncMusicButtonMorph(btn, timeline);
+  }
+}
+
+function collectMorphRefElements(
+  player: HTMLElement | null,
+  buttons: HTMLElement[]
+): HTMLElement[] {
+  const refEls: HTMLElement[] = [];
+  const { base } = getPlayerPlayElements(player);
+  if (base) refEls.push(base);
+  for (const btn of buttons) {
+    const orb = btn.querySelector<HTMLElement>(".music-orb-shape");
+    if (orb) refEls.push(orb);
+  }
+  return refEls;
+}
+
+function syncMatchingMusicButtons(
+  playerState: string,
+  timeline: SharedMorphTimeline | null
+): void {
   for (const btn of document.querySelectorAll<HTMLElement>(
     ".music-button[data-music-state]"
   )) {
-    syncMusicButtonMorph(btn);
+    if ((btn.dataset.musicState ?? "idle") === playerState) {
+      syncMusicButtonMorph(btn, timeline);
+    }
   }
-  const player = document.getElementById("music-player");
-  if (player) syncMusicPlayerMorph(player);
+}
+
+function initMusicMorphObserver(): void {
+  syncAllMusicMorphs();
 
   if (!document.body) return;
   if (morphObserver && observedMorphBody === document.body) return;
 
   morphObserver?.disconnect();
   observedMorphBody = document.body;
-  morphObserver = new MutationObserver(records => {
-    for (const record of records) {
-      const target = record.target;
-      if (!(target instanceof HTMLElement)) continue;
-      if (record.attributeName === "data-music-state") {
-        syncMusicButtonMorph(target);
-      } else if (
-        target.id === "music-player" &&
-        (record.attributeName === "data-state" ||
-          record.attributeName === "data-open")
-      ) {
-        syncMusicPlayerMorph(target);
-      }
-    }
-  });
+  morphObserver = new MutationObserver(handleMusicMorphMutations);
   morphObserver.observe(document.body, {
     attributes: true,
     subtree: true,

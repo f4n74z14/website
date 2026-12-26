@@ -75,6 +75,26 @@ export function isOverlayOpenLike(el: HTMLElement): boolean {
   return overlayFsms.get(el)?.isOpenLike() ?? false;
 }
 
+export function canShowPopover(el: HTMLElement | null): el is HTMLElement {
+  return Boolean(el && typeof el.showPopover === "function");
+}
+
+export function canHidePopover(el: HTMLElement | null): el is HTMLElement {
+  return Boolean(el && typeof el.hidePopover === "function");
+}
+
+export function showTopLayerPopover(el: HTMLElement): void {
+  if (!el.matches(":popover-open")) {
+    el.showPopover();
+  }
+}
+
+export function hideTopLayerPopover(el: HTMLElement): void {
+  if (el.matches(":popover-open")) {
+    el.hidePopover();
+  }
+}
+
 export function forceCloseOverlay(el: HTMLElement): void {
   const fsm = getOrCreateOverlayFsm(el);
   cancelPopoverMotion(el);

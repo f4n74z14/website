@@ -9,11 +9,15 @@ import {
 import {
   animatePopoverEnter,
   animatePopoverExit,
+  canHidePopover,
+  canShowPopover,
   cancelPopoverMotion,
   forceCloseOverlay,
   getPopoverMotionState,
+  hideTopLayerPopover,
   isOverlayOpenLike,
   isPopoverExiting,
+  showTopLayerPopover,
 } from "@/scripts/menus";
 import { initLightbox, type LightboxStrings } from "./lightbox";
 
@@ -115,7 +119,7 @@ function initPostPage(): void {
     immediate?: boolean;
     restoreFocus?: boolean;
   }) => {
-    if (!popover?.hidePopover) return;
+    if (!canHidePopover(popover)) return;
     if (
       !popover.matches(":popover-open") &&
       !isOverlayOpenLike(popover) &&
@@ -127,7 +131,7 @@ function initPostPage(): void {
 
     if (options?.immediate) {
       delete popover.dataset.popoverAnim;
-      if (popover.matches(":popover-open")) popover.hidePopover();
+      hideTopLayerPopover(popover);
       forceCloseOverlay(popover);
       return;
     }
@@ -151,9 +155,7 @@ function initPostPage(): void {
         sy: 0.9,
       },
       () => {
-        if (popover.matches(":popover-open")) {
-          popover.hidePopover();
-        }
+        hideTopLayerPopover(popover);
       },
       {
         origin: getPopoverOrigin(),
@@ -163,7 +165,7 @@ function initPostPage(): void {
   };
 
   const openPopover = () => {
-    if (!popover?.showPopover || !opensToc) return;
+    if (!canShowPopover(popover) || !opensToc) return;
     const wasExiting = isPopoverExiting(popover);
     const resumeState = wasExiting ? readLiveVisualState(popover) : null;
 
@@ -178,7 +180,7 @@ function initPostPage(): void {
         popover.dataset.popoverAnim = "prep";
       }
       try {
-        popover.showPopover();
+        showTopLayerPopover(popover);
         centerActiveTocItem(
           popover.querySelector<HTMLElement>("nav > ol") ?? null,
           false

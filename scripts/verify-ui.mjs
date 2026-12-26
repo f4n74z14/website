@@ -54,7 +54,11 @@ function checkThemeSurfaces(themeLabel, path) {
     const surfaceBg = bg(probe);
     probe.remove();
     const musicBtnPad = musicBtn
-      ? Number.parseFloat(getComputedStyle(musicBtn).paddingTop)
+      ? Number.parseFloat(
+          getComputedStyle(
+            musicBtn.querySelector(".music-button-content") || musicBtn
+          ).paddingTop
+        )
       : null;
     const musicDockPad = musicDock
       ? Number.parseFloat(getComputedStyle(musicDock).paddingTop)
@@ -1147,6 +1151,10 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
       await new Promise(r => setTimeout(r, 80));
     }
     const r = el.getBoundingClientRect();
+    const musicWrap = el.nextElementSibling;
+    const musicGap = musicWrap
+      ? Math.round(musicWrap.getBoundingClientRect().top - r.bottom)
+      : null;
     const fallbackImg = el.shadowRoot ? el.shadowRoot.querySelector('img[part="img"]') : null;
     return {
       missing: false,
@@ -1157,6 +1165,7 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
       hasRoleButton: el.getAttribute("role") === "button",
       width: Math.round(r.width),
       height: Math.round(r.height),
+      musicGap,
       cx: Math.round(r.left + r.width / 2),
       cy: Math.round(r.top + r.height / 2),
       fallbackOpacity: fallbackImg ? Number.parseFloat(getComputedStyle(fallbackImg).opacity || "1") : null,
@@ -1167,6 +1176,14 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
   assert(aboutParallax.hasSrcDepth, "Expected precomputed src-depth on /about/ mascot");
   assert(aboutParallax.transparentAttr === "true", "Expected data-parallax-transparent='true' on mascot");
   assert(aboutParallax.hasRoleButton, "Expected Lightbox to mark img-auto-parallax with role='button'");
+  assert(
+    aboutParallax.width === 480 && aboutParallax.height === 480,
+    `Expected /about/ mascot to honor width=480 height=480, got ${aboutParallax.width}x${aboutParallax.height}`
+  );
+  assert(
+    aboutParallax.musicGap !== null && aboutParallax.musicGap >= 24,
+    `Expected vertical spacing >= 24px between /about/ mascot and MusicButton, got ${aboutParallax.musicGap}px`
+  );
   assert(
     aboutParallax.state === "ready" || aboutParallax.state === "unsupported",
     `Expected /about/ parallax to initialize cleanly, got state=${aboutParallax.state}`
@@ -1234,6 +1251,7 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
 
   // Verify reduced motion disables img-auto-parallax.
   pw("set-reduced-motion", "reduce");
+  pw("goto", `${BASE_URL}/about/`);
   const reducedCheck = pwEval(`async () => {
     await new Promise(r => setTimeout(r, 120));
     const el = document.querySelector("img-auto-parallax");
@@ -1258,17 +1276,27 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
       await new Promise(r => setTimeout(r, 80));
     }
     const r = el.getBoundingClientRect();
+    const musicWrap = el.nextElementSibling;
+    const musicGap = musicWrap
+      ? Math.round(musicWrap.getBoundingClientRect().top - r.bottom)
+      : null;
     return {
       missing: false,
       hasSrcDepth: Boolean(el.getAttribute("src-depth")),
       width: Math.round(r.width),
       height: Math.round(r.height),
+      musicGap,
       state: el.dataset.state,
     };
   }`);
   assert(
-    !postHero.missing && postHero.hasSrcDepth && postHero.width > 300 && postHero.height > 200,
-    `Expected post hero img-auto-parallax with depth map, got ${JSON.stringify(postHero)}`
+    !postHero.missing &&
+      postHero.hasSrcDepth &&
+      postHero.width > 300 &&
+      postHero.height > 200 &&
+      postHero.musicGap !== null &&
+      postHero.musicGap >= 24,
+    `Expected post hero img-auto-parallax with depth map and >=24px gap before MusicButton, got ${JSON.stringify(postHero)}`
   );
   if (!skipScreenshots) {
     pw("screenshot", `--filename=${OUT_DIR}/verify-post-parallax-light.png`);
@@ -1298,12 +1326,15 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
     const skeletonLoading = document.querySelector('[data-skeleton-preview="loading"]');
     const skeletonError = document.querySelector('[data-skeleton-preview="error"]');
     const linkedImg = document.querySelector('a[href="#images--lightbox"] img');
+    const linkedRect = linkedImg?.closest(".image-skeleton-wrap")?.getBoundingClientRect() || linkedImg?.getBoundingClientRect();
     if (linkedImg) linkedImg.click();
     return {
       pinguCount: pinguImgs.length,
       parallaxCount,
       hasSkeletonLoading: Boolean(skeletonLoading?.closest(".image-skeleton-wrap")),
       hasSkeletonError: Boolean(skeletonError?.closest(".image-skeleton-wrap")),
+      linkedWidth: linkedRect ? Math.round(linkedRect.width) : 0,
+      linkedHeight: linkedRect ? Math.round(linkedRect.height) : 0,
       linkedRole: linkedImg ? linkedImg.getAttribute("role") : "missing",
       lightboxOpenedOnLink: document.querySelectorAll(".lightbox-dialog").length > 0,
     };
@@ -1313,9 +1344,11 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
       testMediaCheck.parallaxCount >= 2 &&
       testMediaCheck.hasSkeletonLoading &&
       testMediaCheck.hasSkeletonError &&
+      testMediaCheck.linkedWidth >= 100 &&
+      testMediaCheck.linkedHeight >= 100 &&
       testMediaCheck.linkedRole === null &&
       !testMediaCheck.lightboxOpenedOnLink,
-    `Expected /test/ animated pingu + skeleton + linked-image exclusion preserved, got ${JSON.stringify(testMediaCheck)}`
+    `Expected /test/ animated pingu + skeleton + sized linked-image exclusion preserved, got ${JSON.stringify(testMediaCheck)}`
   );
 }
 

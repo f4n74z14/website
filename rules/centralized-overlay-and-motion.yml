@@ -1,0 +1,24 @@
+id: centralized-popover-control
+language: TypeScript
+severity: error
+message: Route showPopover/hidePopover/togglePopover through src/scripts/menus.ts helpers instead of calling the DOM API directly.
+files:
+  - src/scripts/**/*.ts
+ignores:
+  - src/scripts/menus.ts
+rule:
+  any:
+    - pattern: $EL.showPopover($$$)
+    - pattern: $EL.hidePopover($$$)
+    - pattern: $EL.togglePopover($$$)
+---
+id: centralized-waapi-motion
+language: TypeScript
+severity: error
+message: Route Web Animations API calls through runWaapi() in src/scripts/motion.ts instead of calling .animate() directly.
+files:
+  - src/scripts/**/*.ts
+ignores:
+  - src/scripts/motion.ts
+rule:
+  pattern: $EL.animate($$$)

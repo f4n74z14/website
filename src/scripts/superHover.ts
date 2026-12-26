@@ -36,13 +36,15 @@ function initSuperHover(): void {
   });
 }
 
+const reducedMotionQuery =
+  typeof window !== "undefined"
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+
 if (typeof window !== "undefined") {
-  window
-    .matchMedia("(hover: hover)")
-    .addEventListener("change", () => initSuperHover());
-  window
-    .matchMedia("(prefers-reduced-motion: reduce)")
-    .addEventListener("change", () => initSuperHover());
+  hoverMediaQuery = window.matchMedia("(hover: hover)");
+  hoverMediaQuery.addEventListener("change", () => initSuperHover());
+  reducedMotionQuery?.addEventListener("change", () => initSuperHover());
 }
 
 document.addEventListener("astro:page-load", initSuperHover);

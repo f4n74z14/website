@@ -1,0 +1,140 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image, getImage } from "astro:assets";
+import {
+  resolveParallaxAsset,
+  resolveParallaxDimensions,
+  resolveParallaxRenderMode,
+} from "@/utils/parallaxDepthMaps";
+import { getAssetPath } from "@/utils/withBase";
+
+type Props = {
+  src: ImageMetadata | string;
+  alt: string;
+  width?: number | string;
+  height?: number | string;
+  srcDepth?: string;
+  strength?: number;
+  smoothing?: number;
+  zoom?: "auto" | "fixed" | "none";
+  focusBlur?: number;
+  parallax?: boolean;
+  loading?: "eager" | "lazy";
+  decoding?: "async" | "sync" | "auto";
+  fetchpriority?: "high" | "low" | "auto";
+  class?: string;
+  [key: string]: unknown;
+};
+
+const {
+  src,
+  alt,
+  width,
+  height,
+  srcDepth,
+  strength = 0.024,
+  smoothing = 140,
+  zoom = "auto",
+  focusBlur,
+  parallax = true,
+  loading,
+  decoding,
+  fetchpriority,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const assetMeta = resolveParallaxAsset(typeof src === "string" ? src : src.src);
+const isSkeletonPreview =
+  rest["data-skeleton-preview"] !== undefined &&
+  rest["data-skeleton-preview"] !== null;
+
+const mode = resolveParallaxRenderMode({
+  isSkeletonPreview,
+  parallax,
+  isAnimated: assetMeta.isAnimated,
+});
+
+const dims = resolveParallaxDimensions({
+  attrW: width,
+  attrH: height,
+  naturalW: typeof src === "string" ? null : src.width,
+  naturalH: typeof src === "string" ? null : src.height,
+});
+
+const depthUrl =
+  srcDepth ??
+  (assetMeta.key
+    ? getAssetPath(`depth/${assetMeta.key}.depth.png`)
+    : undefined);
+
+let resolvedSrc: string | undefined;
+if (mode === "parallax") {
+  if (typeof src === "string") {
+    resolvedSrc = src;
+  } else {
+    const optimized = await getImage({
+      src,
+      ...(dims.width ? { width: dims.width } : {}),
+      ...(dims.height ? { height: dims.height } : {}),
+    });
+    resolvedSrc = optimized.src;
+  }
+}
+
+const isRemoteString = typeof src === "string";
+const parallaxStyle =
+  dims.width && dims.height
+    ? {
+        "--iap-width": `${dims.width}px`,
+        "--iap-aspect": `${dims.width} / ${dims.height}`,
+      }
+    : dims.width
+      ? { "--iap-width": `${dims.width}px` }
+      : undefined;
+---
+
+{mode === "parallax" && resolvedSrc ? (
+  <img-auto-parallax
+    src={resolvedSrc}
+    src-depth={depthUrl}
+    alt={alt}
+    width={dims.width}
+    height={dims.height}
+    style={parallaxStyle}
+    loading={loading}
+    decoding={decoding}
+    fetchpriority={fetchpriority}
+    strength={String(strength)}
+    smoothing={String(smoothing)}
+    zoom={zoom}
+    focus-blur={focusBlur !== undefined ? String(focusBlur) : undefined}
+    data-parallax-transparent={assetMeta.isTransparent ? "true" : undefined}
+    class={className}
+    {...rest}
+  />
+) : isRemoteString ? (
+  <img
+    src={src}
+    alt={alt}
+    width={dims.width}
+    height={dims.height}
+    loading={loading}
+    decoding={decoding}
+    fetchpriority={fetchpriority}
+    class={className}
+    {...rest}
+  />
+) : (
+  <Image
+    src={src}
+    alt={alt}
+    width={dims.width}
+    height={dims.height}
+    loading={loading}
+    decoding={decoding}
+    fetchpriority={fetchpriority}
+    class={className}
+    {...rest}
+  />
+)}

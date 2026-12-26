@@ -1,3 +1,13 @@
+import {
+  asMilliseconds,
+  asPixels,
+  asScrollVelocity,
+  clampNormalizedProgress,
+  type Milliseconds,
+  type NormalizedProgress,
+  type Pixels,
+  type ScrollVelocity,
+} from "./branded";
 import { ensures, isFiniteNumber } from "./contract";
 
 export type ScrollProgressInput = {
@@ -13,15 +23,15 @@ export type ScrollProgressInput = {
 };
 
 export type ScrollProgressResult = {
-  ratio: number;
+  ratio: NormalizedProgress;
   isActive: boolean;
   isComplete: boolean;
   atBottom: boolean;
-  scrollTop: number;
-  scrollHeight: number;
-  viewportHeight: number;
-  scrollTotal: number;
-  distanceFromBottom: number;
+  scrollTop: Pixels;
+  scrollHeight: Pixels;
+  viewportHeight: Pixels;
+  scrollTotal: Pixels;
+  distanceFromBottom: Pixels;
 };
 
 export type ScrollVelocityTrackerOptions = {
@@ -39,15 +49,16 @@ export type BottomArrivalDetectorOptions = {
 
 export type BottomArrivalResult = {
   triggered: boolean;
-  intensity: number;
+  intensity: NormalizedProgress;
 };
 
-export const DEFAULT_BOTTOM_TOLERANCE_PX = 2;
-export const DEFAULT_REARM_DISTANCE_PX = 100;
-export const DEFAULT_MIN_PULSE_VELOCITY_PX_PER_MS = 2.4;
-export const DEFAULT_MIN_PULSE_SCROLL_TOTAL_PX = 420;
+export const DEFAULT_BOTTOM_TOLERANCE_PX: Pixels = asPixels(2);
+export const DEFAULT_REARM_DISTANCE_PX: Pixels = asPixels(100);
+export const DEFAULT_MIN_PULSE_VELOCITY_PX_PER_MS: ScrollVelocity =
+  asScrollVelocity(2.4);
+export const DEFAULT_MIN_PULSE_SCROLL_TOTAL_PX: Pixels = asPixels(420);
 export const DEFAULT_MIN_PULSE_VIEWPORT_RATIO = 0.5;
-export const DEFAULT_VELOCITY_WINDOW_MS = 120;
+export const DEFAULT_VELOCITY_WINDOW_MS: Milliseconds = asMilliseconds(120);
 
 const DEFAULT_COMPLETE_RATIO = 0.992;
 const DEFAULT_ACTIVE_RATIO = 0.004;
@@ -93,7 +104,7 @@ export function computeScrollProgress(
   const atBottom = scrollTotal > 0 && distanceFromBottom <= tolerance;
 
   const rawRatio = scrollTotal > 0 ? clampedScrollTop / scrollTotal : 0;
-  const ratio = atBottom ? 1 : Math.min(1, Math.max(0, rawRatio));
+  const ratio = clampNormalizedProgress(atBottom ? 1 : rawRatio);
   const activeThreshold = input.activeRatio ?? DEFAULT_ACTIVE_RATIO;
   const completeThreshold = input.completeRatio ?? DEFAULT_COMPLETE_RATIO;
 
@@ -111,11 +122,11 @@ export function computeScrollProgress(
     isActive: ratio > activeThreshold,
     isComplete: atBottom || ratio >= completeThreshold,
     atBottom,
-    scrollTop: clampedScrollTop,
-    scrollHeight,
-    viewportHeight,
-    scrollTotal,
-    distanceFromBottom,
+    scrollTop: asPixels(clampedScrollTop),
+    scrollHeight: asPixels(scrollHeight),
+    viewportHeight: asPixels(viewportHeight),
+    scrollTotal: asPixels(scrollTotal),
+    distanceFromBottom: asPixels(distanceFromBottom),
   };
 }
 
@@ -223,13 +234,13 @@ export function createScrollVelocityTracker(
 
 export function computePulseIntensity(
   velocityPxPerMs: number,
-  minVelocityPxPerMs = DEFAULT_MIN_PULSE_VELOCITY_PX_PER_MS
-): number {
+  minVelocityPxPerMs: number = DEFAULT_MIN_PULSE_VELOCITY_PX_PER_MS
+): NormalizedProgress {
   if (
     !Number.isFinite(velocityPxPerMs) ||
     velocityPxPerMs < minVelocityPxPerMs
   ) {
-    return 0;
+    return clampNormalizedProgress(0);
   }
   const normalized = Math.min(
     1,
@@ -238,8 +249,10 @@ export function computePulseIntensity(
       (velocityPxPerMs - minVelocityPxPerMs) / MAX_PULSE_VELOCITY_SPAN
     )
   );
-  return Number(
-    (MIN_PULSE_INTENSITY + normalized * (1 - MIN_PULSE_INTENSITY)).toFixed(3)
+  return clampNormalizedProgress(
+    Number(
+      (MIN_PULSE_INTENSITY + normalized * (1 - MIN_PULSE_INTENSITY)).toFixed(3)
+    )
   );
 }
 
@@ -269,10 +282,12 @@ export function createBottomArrivalDetector(
       armed = true;
     },
     update(
-      progress: Pick<
-        ScrollProgressResult,
-        "scrollTotal" | "atBottom" | "distanceFromBottom"
-      > & { viewportHeight?: number },
+      progress: {
+        scrollTotal: number;
+        atBottom: boolean;
+        distanceFromBottom: number;
+        viewportHeight?: number;
+      },
       updateOptions?: { primeOnly?: boolean; velocityPxPerMs?: number }
     ): BottomArrivalResult {
       const requiredScrollTotal = Math.max(
@@ -284,14 +299,16 @@ export function createBottomArrivalDetector(
         progress.scrollTotal < requiredScrollTotal
       ) {
         armed = true;
-        return { triggered: false, intensity: 0 };
+        return { triggered: false, intensity: clampNormalizedProgress(0) };
       }
 
       if (progress.atBottom) {
-        if (!armed) return { triggered: false, intensity: 0 };
+        if (!armed) {
+          return { triggered: false, intensity: clampNormalizedProgress(0) };
+        }
         armed = false;
         if (updateOptions?.primeOnly) {
-          return { triggered: false, intensity: 0 };
+          return { triggered: false, intensity: clampNormalizedProgress(0) };
         }
         const velocity = updateOptions?.velocityPxPerMs ?? 0;
         const intensity = computePulseIntensity(velocity, minVelocityPxPerMs);
@@ -304,7 +321,7 @@ export function createBottomArrivalDetector(
       if (progress.distanceFromBottom >= rearmDistancePx) {
         armed = true;
       }
-      return { triggered: false, intensity: 0 };
+      return { triggered: false, intensity: clampNormalizedProgress(0) };
     },
   };
 }

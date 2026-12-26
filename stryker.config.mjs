@@ -4,7 +4,7 @@ export default {
   testRunner: "command",
   commandRunner: {
     command:
-      "node ./node_modules/tsx/dist/cli.mjs --test --test-reporter=dot src/utils/overlayFsm.test.ts src/utils/musicPlayerFsm.test.ts src/utils/lightboxFsm.test.ts src/utils/streakFsm.test.ts src/utils/properties.test.ts",
+      "bun test src/utils/overlayFsm.test.ts src/utils/musicPlayerFsm.test.ts src/utils/lightboxFsm.test.ts src/utils/streakFsm.test.ts src/utils/scrollProgress.test.ts src/utils/lightboxMath.test.ts src/utils/branded.test.ts src/utils/simulation.test.ts src/utils/properties.test.ts",
   },
   coverageAnalysis: "off",
   incremental: true,
@@ -25,17 +25,18 @@ export default {
     "src/content",
     "src/assets",
   ],
-  concurrency: 2,
+  concurrency: 3,
   timeoutMS: 10000,
   mutator: {
     excludedMutations: [
       "StringLiteral",
       "ObjectLiteral",
-      "BlockStatement",
       "ArrayDeclaration",
     ],
   },
   mutate: [
+    "src/utils/overlayFsm.ts",
+    "src/utils/musicPlayerFsm.ts",
     "src/utils/lightboxFsm.ts",
     "src/utils/streakFsm.ts",
   ],

@@ -5,6 +5,7 @@ import {
   readCssMotionVar,
   triggerHapticTick,
 } from "@/utils/client";
+import { runWaapi } from "@/scripts/motion";
 import { createOverlayFsm, type OverlayFsm } from "@/utils/overlayFsm";
 
 const activeAnimations = new WeakMap<HTMLDetailsElement, Animation[]>();
@@ -115,9 +116,11 @@ function toggleDetails(
     ? readCssMotionVar("--spring-effects-fast", EASE_DRAWER, details)
     : readCssMotionVar("--ease-emphasized-accel", EASE_DRAWER, details);
 
-  const heightAnim = details.animate(
+  const heightAnim = runWaapi(
+    details,
     { height: [`${startHeight}px`, `${endHeight}px`] },
-    { duration, easing: spatialEasing, fill: "both" }
+    duration,
+    { easing: spatialEasing, fill: "both" }
   );
 
   const contentAnims = contentSnapshots.flatMap(
@@ -127,27 +130,31 @@ function toggleDetails(
       const startY = wasAnimating ? liveY : opening ? -6 : 0;
       const endY = opening ? 0 : -6;
       return [
-        node.animate(
+        runWaapi(
+          node,
           {
             transform: [
               `translate3d(0, ${startY.toFixed(2)}px, 0)`,
               `translate3d(0, ${endY}px, 0)`,
             ],
           },
-          { duration, easing: spatialEasing, fill: "both" }
+          duration,
+          { easing: spatialEasing, fill: "both" }
         ),
-        node.animate(
-          { opacity: [startOpacity, endOpacity] },
-          { duration, easing: effectsEasing, fill: "both" }
-        ),
+        runWaapi(node, { opacity: [startOpacity, endOpacity] }, duration, {
+          easing: effectsEasing,
+          fill: "both",
+        }),
       ];
     }
   );
 
-  const allAnims = [heightAnim, ...contentAnims];
+  const allAnims = [heightAnim, ...contentAnims].filter(
+    (anim): anim is Animation => anim !== null
+  );
   activeAnimations.set(details, allAnims);
 
-  heightAnim.onfinish = () => {
+  const finish = () => {
     if (!fsm.isCurrent(gen) || activeAnimations.get(details) !== allAnims)
       return;
     activeAnimations.delete(details);
@@ -157,6 +164,12 @@ function toggleDetails(
     for (const anim of allAnims) anim.cancel();
     fsm.transition(opening ? "OPEN_COMMIT" : "CLOSE_COMMIT", gen);
   };
+
+  if (heightAnim) {
+    heightAnim.onfinish = finish;
+  } else {
+    finish();
+  }
 }
 
 function onDocumentClick(e: MouseEvent): void {

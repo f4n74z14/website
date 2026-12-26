@@ -129,7 +129,9 @@
 
     a:not([data-footnote-ref]):not([data-footnote-backref]):not(
         .heading-link
-      ):not(.music-link):not(.music-button) {
+      ):not(.music-link):not(.music-button):not(
+        :has(> img, > img-auto-parallax, > .image-skeleton-wrap)
+      ) {
       @apply text-accent wrap-break-word underline decoration-2 underline-offset-4 focus-visible:no-underline;
       display: inline-block;
       max-width: 100%;
@@ -160,7 +162,9 @@
     @media (prefers-reduced-motion: reduce) {
       a:not([data-footnote-ref]):not([data-footnote-backref]):not(
           .heading-link
-        ):not(.music-link):not(.music-button) {
+        ):not(.music-link):not(.music-button):not(
+          :has(> img, > img-auto-parallax, > .image-skeleton-wrap)
+        ) {
         transition: none !important;
       }
     }
@@ -247,7 +251,11 @@
     }
 
     @media (hover: hover) {
-      html:not([data-super-hover-ready]) & section[data-footnotes] > ol > li:hover,
+      html:not([data-super-hover-ready])
+        &
+        section[data-footnotes]
+        > ol
+        > li:hover,
       section[data-footnotes] > ol > li[data-super-hover-active],
       section[data-footnotes] > ol > li:has([data-super-hover-active]) {
         background-color: var(--surface-container-high);
@@ -533,6 +541,7 @@
 
     img-auto-parallax {
       display: block;
+      margin-block: 2em;
       margin-inline: auto;
       width: min(100%, var(--iap-width, 100%));
       max-width: 100%;
@@ -543,6 +552,41 @@
       --img-auto-parallax-fade: var(--duration-effects-slow);
     }
 
+    figure > img-auto-parallax {
+      margin-block: 0;
+    }
+
+    > img-auto-parallax:first-child,
+    > #article > img-auto-parallax:first-child,
+    > .text-right:first-child,
+    > #article > .text-right:first-child {
+      margin-top: 0;
+    }
+
+    > img-auto-parallax:last-child,
+    > #article > img-auto-parallax:last-child,
+    > .text-right:last-child,
+    > #article > .text-right:last-child {
+      margin-bottom: 0;
+    }
+
+    .text-right {
+      margin-block: 1.25rem;
+    }
+
+    a:has(> img, > img-auto-parallax, > .image-skeleton-wrap) {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      margin-block: 2em;
+      margin-inline: auto;
+      text-decoration: none;
+    }
+
+    a > :is(img, img-auto-parallax, .image-skeleton-wrap) {
+      margin-block: 0;
+    }
+
     img-auto-parallax[data-parallax-transparent="true"] {
       border-radius: var(--md-sys-shape-corner-none);
     }
@@ -550,8 +594,8 @@
     /* Hide the fallback <img> behind the live <canvas> once faded in so cutouts never ghost. */
     img-auto-parallax[data-state="ready"]::part(img) {
       opacity: 0;
-      transition: opacity var(--duration-effects-fast) var(--spring-effects-fast)
-        var(--duration-effects-slow);
+      transition: opacity var(--duration-effects-fast)
+        var(--spring-effects-fast) var(--duration-effects-slow);
     }
 
     .image-skeleton-wrap {
@@ -877,7 +921,10 @@
     }
 
     @media (hover: hover) {
-      html:not([data-super-hover-ready]) & details:not(.callout) > summary:hover,
+      html:not([data-super-hover-ready])
+        &
+        details:not(.callout)
+        > summary:hover,
       details:not(.callout) > summary[data-super-hover-active] {
         background-color: color-mix(
           in srgb,

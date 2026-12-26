@@ -23,18 +23,18 @@ test("resolveDialogTone preserves explicit tone and defaults by side", () => {
 test("getDialogBubbleRadiusClass uses logical corners for RTL compatibility", () => {
   assert.equal(
     getDialogBubbleRadiusClass("start"),
-    "rounded-[22px] rounded-es-[6px]"
+    "rounded-(--md-sys-shape-corner-large-increased) rounded-es-(--md-sys-shape-corner-small)"
   );
   assert.equal(
     getDialogBubbleRadiusClass("end"),
-    "rounded-[22px] rounded-ee-[6px]"
+    "rounded-(--md-sys-shape-corner-large-increased) rounded-ee-(--md-sys-shape-corner-small)"
   );
   assert.equal(
     getDialogBubbleRadiusClass("start", true),
-    "rounded-[22px] rounded-ss-[6px] rounded-es-[6px]"
+    "rounded-(--md-sys-shape-corner-large-increased) rounded-ss-(--md-sys-shape-corner-small) rounded-es-(--md-sys-shape-corner-small)"
   );
   assert.equal(
     getDialogBubbleRadiusClass("end", true),
-    "rounded-[22px] rounded-se-[6px] rounded-ee-[6px]"
+    "rounded-(--md-sys-shape-corner-large-increased) rounded-se-(--md-sys-shape-corner-small) rounded-ee-(--md-sys-shape-corner-small)"
   );
 });

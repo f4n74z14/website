@@ -1,4 +1,10 @@
 import {
+  asClampedScale,
+  asMilliseconds,
+  type ClampedScale,
+  type Milliseconds,
+} from "./branded";
+import {
   ensures,
   isFiniteNumber,
   isPositiveFinite,
@@ -201,7 +207,7 @@ export type GpuVisualState = {
 };
 
 export type BakedTrajectory<K extends string> = {
-  durationMs: number;
+  durationMs: Milliseconds;
   offsets: number[];
   samples: Array<Record<K, number>>;
 };
@@ -242,7 +248,11 @@ export function bakeSpringTrajectory<K extends string>(
     for (const key of keys) {
       finalSample[key] = targets[key];
     }
-    return { durationMs: 0, offsets: [0], samples: [finalSample] };
+    return {
+      durationMs: asMilliseconds(0),
+      offsets: [0],
+      samples: [finalSample],
+    };
   }
 
   const times: number[] = [0];
@@ -276,7 +286,7 @@ export function bakeSpringTrajectory<K extends string>(
     last[key] = targets[key];
   }
 
-  const durationMs = Math.max(intervalMs, elapsedMs);
+  const durationMs = asMilliseconds(Math.max(intervalMs, elapsedMs));
   const offsets = times.map((t, i) =>
     i === times.length - 1 ? 1 : t / durationMs
   );
@@ -299,7 +309,7 @@ export function bakeCloseTrajectory(
 
   if (safeDuration === 0) {
     return {
-      durationMs: 0,
+      durationMs: asMilliseconds(0),
       offsets: [0],
       samples: [
         { x: targetX, y: target.y, sx: target.sx, sy: target.sy, o: targetO },
@@ -328,7 +338,7 @@ export function bakeCloseTrajectory(
     });
   }
 
-  return { durationMs: safeDuration, offsets, samples };
+  return { durationMs: asMilliseconds(safeDuration), offsets, samples };
 }
 
 export function parseMatrixTransform(matrixStr: string | null | undefined): {
@@ -570,7 +580,7 @@ export function computeSqueezeTargets(
 export function computeScrollRubberBand(
   signedVelocityPxPerMs: number,
   options?: { threshold?: number; minScale?: number; maxScale?: number }
-): { sy: number; origin: "top center" | "bottom center" } {
+): { sy: ClampedScale; origin: "top center" | "bottom center" } {
   const threshold = options?.threshold ?? 0.7;
   const minScale = options?.minScale ?? 0.988;
   const maxScale = options?.maxScale ?? 1.012;
@@ -578,12 +588,12 @@ export function computeScrollRubberBand(
   const origin = v < 0 ? "bottom center" : "top center";
   const absV = Math.abs(v);
   if (absV < threshold) {
-    return { sy: 1, origin };
+    return { sy: asClampedScale(1, minScale, maxScale), origin };
   }
   const excess = absV - threshold;
   const factor = excess / (excess + 3.2);
   const sy = v >= 0 ? 1 + (maxScale - 1) * factor : 1 - (1 - minScale) * factor;
-  const clampedSy = Number(sy.toFixed(4));
+  const clampedSy = asClampedScale(Number(sy.toFixed(4)), minScale, maxScale);
   ensures(
     isFiniteNumber(clampedSy) && clampedSy >= minScale && clampedSy <= maxScale,
     "computeScrollRubberBand scaleY must remain within [minScale, maxScale]"

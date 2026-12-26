@@ -145,13 +145,83 @@ describe("Frontend component & link safety contracts", () => {
     );
 
     const globalCss = readFileSync(join(SRC_DIR, "styles/global.css"), "utf8");
-    const typoCss = readFileSync(join(SRC_DIR, "styles/typography.css"), "utf8");
+    const typoCss = readFileSync(
+      join(SRC_DIR, "styles/typography.css"),
+      "utf8"
+    );
     assert.ok(
       globalCss.includes("data-super-hover-ready") &&
         globalCss.includes("data-super-hover-active") &&
         typoCss.includes("data-super-hover-ready") &&
         typoCss.includes("data-super-hover-active"),
       "global.css and typography.css must gate :hover styles behind super-hover"
+    );
+  });
+
+  it("preserves prose spacing and sizing contracts for ParallaxImage, TextRight, and linked skeletons", () => {
+    const parallaxAstro = readFileSync(
+      join(SRC_DIR, "components/ParallaxImage.astro"),
+      "utf8"
+    );
+    const typoCss = readFileSync(
+      join(SRC_DIR, "styles/typography.css"),
+      "utf8"
+    );
+    const imageSkeleton = readFileSync(
+      join(SRC_DIR, "scripts/imageSkeleton.ts"),
+      "utf8"
+    );
+
+    assert.ok(
+      parallaxAstro.includes('"--iap-width"') &&
+        parallaxAstro.includes('"--iap-aspect"') &&
+        parallaxAstro.includes("style={parallaxStyle}"),
+      "ParallaxImage.astro must pass --iap-width and --iap-aspect to <img-auto-parallax>"
+    );
+    assert.ok(
+      /img-auto-parallax\s*\{[^}]*margin-block:\s*2em;/s.test(typoCss) &&
+        /figure\s*>\s*img-auto-parallax\s*\{[^}]*margin-block:\s*0;/s.test(
+          typoCss
+        ) &&
+        /\.text-right\s*\{[^}]*margin-block:\s*1\.25rem;/s.test(typoCss),
+      "typography.css must apply prose vertical spacing to img-auto-parallax and .text-right while resetting figure children"
+    );
+    assert.ok(
+      typoCss.includes(
+        "a:has(> img, > img-auto-parallax, > .image-skeleton-wrap)"
+      ),
+      "typography.css must lay out media-wrapping anchors as fit-content blocks"
+    );
+    assert.ok(
+      imageSkeleton.includes("wrap.style.width = `${attrW}px`") &&
+        imageSkeleton.includes('wrap.style.maxWidth = "100%"'),
+      "imageSkeleton.ts must use explicit pixel width with maxWidth: 100% to prevent 0x0 collapse inside anchors"
+    );
+  });
+
+  it("keeps MusicButton and MusicPlayer shape morphs synchronized without loading squircle resets", () => {
+    const motionScript = readFileSync(
+      join(SRC_DIR, "scripts/motion.ts"),
+      "utf8"
+    );
+    const musicScript = readFileSync(
+      join(SRC_DIR, "scripts/musicPlayer.ts"),
+      "utf8"
+    );
+
+    assert.ok(
+      motionScript.includes("ensureSharedMorphTimeline") &&
+        motionScript.includes("MORPH_SPIN_PERIOD_MS") &&
+        motionScript.includes("else if (nextTarget > 0)") &&
+        motionScript.includes(
+          "buildMorphPolygonString(nextTarget, { cornerRatio })"
+        ),
+      "motion.ts must share one morph/spin timeline across active controls and pin clipPath when durationMs === 0 for non-zero targets"
+    );
+    assert.ok(
+      musicScript.includes("if (audio.readyState >= 3)") &&
+        musicScript.includes("!(playbackFsm.isBuffering() && shouldAutoPlay)"),
+      "musicPlayer.ts must avoid premature playing/paused flashes while autoplay buffering is in flight"
     );
   });
 });

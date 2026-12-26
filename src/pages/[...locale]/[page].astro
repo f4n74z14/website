@@ -7,6 +7,7 @@ import {
   getContentLocale,
   getI18n,
   getLocaleParam,
+  getPostClientStrings,
   splitLocaleFromId,
   type Locale,
 } from "@/i18n";
@@ -39,6 +40,7 @@ export async function getStaticPaths() {
 
 const { entry, slug, localeAlternates } = Astro.props;
 const { t } = getI18n(Astro.currentLocale);
+const clientStrings = getPostClientStrings(t);
 const { Content } = await render(entry);
 ---
 
@@ -52,5 +54,10 @@ const { Content } = await render(entry);
   mainClass="app-prose"
   withMusicPlayer={entry.data.musicPlayer ?? slug === "about"}
 >
-  <MdxContent {Content} />
+  <article id="article" data-i18n={JSON.stringify(clientStrings)}>
+    <MdxContent {Content} />
+  </article>
+  <script>
+    import "@/scripts/post";
+  </script>
 </PageLayout>

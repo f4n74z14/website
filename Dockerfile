@@ -1,12 +1,12 @@
 # Base stage for building the static files
-FROM node:lts AS base
+FROM oven/bun:1 AS base
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 COPY . .
-RUN npm run build
+RUN bun run build
 
 # Runtime stage for serving the application
 FROM nginx:mainline-alpine-slim AS runtime
