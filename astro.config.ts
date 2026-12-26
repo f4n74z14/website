@@ -100,7 +100,38 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      {
+        name: "strip-onnxruntime-assets",
+        enforce: "pre",
+        apply: "build",
+        resolveId(id) {
+          if (id === "onnxruntime-web" || id.startsWith("onnxruntime-web/")) {
+            return "\0virtual:disabled-onnxruntime";
+          }
+          return null;
+        },
+        load(id) {
+          if (id === "\0virtual:disabled-onnxruntime") {
+            return 'export const env = { get webgpu() { throw new Error("ONNX Runtime is omitted from static builds; provide a precompiled src-depth map."); } };';
+          }
+          return null;
+        },
+        transform(code, id) {
+          if (id.includes("img-auto-parallax") && code.includes(".onnx")) {
+            return {
+              code: code.replace(
+                /new URL\(["'][^"']+\.onnx["'],\s*import\.meta\.url\)/g,
+                '""'
+              ),
+              map: null,
+            };
+          }
+          return null;
+        },
+      },
+    ],
     build: {
       assetsInlineLimit: 4096,
       cssCodeSplit: true,
