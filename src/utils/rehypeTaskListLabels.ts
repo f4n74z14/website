@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n/locales";
+import { hasClass } from "./rehypeCalloutLabels";
 import {
   resolveContentFileLocale,
   type HastNode,
@@ -11,13 +12,6 @@ const DEFAULT_FALLBACK_LABELS: Record<Locale, string> = {
 };
 
 const SKIPPED_TEXT_TAGS = new Set(["ul", "ol", "input", "svg"]);
-
-function hasClass(node: HastNode, className: string): boolean {
-  const cls = node.properties?.className;
-  if (Array.isArray(cls)) return cls.includes(className);
-  if (typeof cls === "string") return cls.split(/\s+/).includes(className);
-  return false;
-}
 
 function isCheckboxInput(node: HastNode): boolean {
   return (

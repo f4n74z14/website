@@ -88,7 +88,7 @@ function dayDiffFromMonthDay(
 
 export function resolveSeason(
   date: Date,
-  locale = "ru",
+  locale: string,
   override?: string | null
 ): SeasonId | null {
   if (override === "none") return null;

@@ -79,8 +79,7 @@ let lastTs = 0;
 let isDark = false;
 let themeObserver: MutationObserver | null = null;
 
-function revealSeasonalElement(el: HTMLElement | null): void {
-  if (!el) return;
+function revealSeasonalElement(el: HTMLElement): void {
   if (prefersReducedMotion()) {
     el.dataset.seasonVisible = "true";
     return;

@@ -1,8 +1,9 @@
 import { prefersReducedMotion, readCssDurationMs } from "@/utils/client";
 import { ensures, invariant, isNonEmptyRect } from "@/utils/contract";
-import { SPRING_PRESETS, formatGpuTransform } from "@/utils/motion";
+import { SPRING_PRESETS } from "@/utils/motion";
 import { createTooltipGroupFsm } from "@/utils/overlayFsm";
 import { ensureTooltipsM3e } from "@/scripts/m3e";
+import { clearPopoverVisual, holdInlineState } from "@/scripts/menus";
 import {
   playGpuClose,
   playGpuSpring,
@@ -88,23 +89,8 @@ function getExitDurationMs(): number {
   );
 }
 
-function holdInlineState(base: HTMLElement, state: GpuVisualState): void {
-  base.style.transform = formatGpuTransform(
-    state.x,
-    state.y,
-    state.sx,
-    state.sy
-  );
-  base.style.opacity = Math.max(0, Math.min(1, state.o)).toFixed(3);
-}
-
 function clearVisual(base: HTMLElement | null): void {
-  if (!base) return;
-  base.style.transform = "";
-  base.style.transformOrigin = "";
-  base.style.opacity = "";
-  base.style.willChange = "";
-  base.style.pointerEvents = "";
+  if (base) clearPopoverVisual(base);
 }
 
 function setActiveTrigger(trigger: HTMLElement | null): void {
@@ -354,7 +340,7 @@ function getLiveTooltipVisual(
 
 function flushHandoffTooltip(
   tooltip: TooltipHost,
-  origHide?: (restoreFocus?: boolean) => void
+  origHide: (restoreFocus?: boolean) => void
 ): void {
   tooltip.dataset.flipHandoff = "true";
   const motion = activeMotions.get(tooltip);
@@ -365,7 +351,7 @@ function flushHandoffTooltip(
   exitingTooltips.delete(tooltip);
   delete tooltip.dataset.exiting;
   const base = getTooltipBase(tooltip);
-  if (origHide && base?.matches(":popover-open")) {
+  if (base?.matches(":popover-open")) {
     callOrigHide(origHide, tooltip, false);
   }
   clearVisual(base);

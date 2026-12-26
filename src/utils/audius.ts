@@ -154,14 +154,14 @@ export function createServerPool(
   };
 }
 
-function createTimedSignal(
-  parentSignal: AbortSignal | undefined,
-  timeoutMs: number
-): { signal: AbortSignal; cleanup: () => void } {
+function createTimedSignal(parentSignal: AbortSignal | undefined): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
   const controller = new AbortController();
   const timer = setTimeout(
     () => controller.abort(new Error("Timeout")),
-    timeoutMs
+    REQUEST_TIMEOUT_MS
   );
 
   const onParentAbort = () => controller.abort(parentSignal?.reason);
@@ -186,10 +186,7 @@ export async function fetchDiscoveryServers(
   fetchImpl: typeof fetch = fetch,
   parentSignal?: AbortSignal
 ): Promise<string[]> {
-  const { signal, cleanup } = createTimedSignal(
-    parentSignal,
-    REQUEST_TIMEOUT_MS
-  );
+  const { signal, cleanup } = createTimedSignal(parentSignal);
   try {
     const response = await fetchImpl(DISCOVERY_INDEX_URL, { signal });
     if (!response.ok) return [];
@@ -227,10 +224,7 @@ export async function resolveTrackIdWithFailover({
     const resolveUrl = new URL(`${server}/v1/resolve`);
     resolveUrl.searchParams.set("url", normalizedUrl);
 
-    const { signal, cleanup } = createTimedSignal(
-      parentSignal,
-      REQUEST_TIMEOUT_MS
-    );
+    const { signal, cleanup } = createTimedSignal(parentSignal);
 
     try {
       const response = await fetchImpl(resolveUrl, { signal });

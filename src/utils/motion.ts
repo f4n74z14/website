@@ -36,10 +36,9 @@ export type FlipDelta = {
   sy: number;
 };
 
-export function computeCriticalDamping(stiffness: number, mass = 1): number {
+export function computeCriticalDamping(stiffness: number): number {
   const safeStiffness = Math.max(0, stiffness);
-  const safeMass = mass > 0 ? mass : 1;
-  return 2 * Math.sqrt(safeStiffness * safeMass);
+  return 2 * Math.sqrt(safeStiffness);
 }
 
 export const SPRING_PRESETS = {
@@ -119,8 +118,8 @@ export function getSpringTolerance(key: string): { pos: number; vel: number } {
 export function isSpringSettled(
   state: SpringState,
   target: number,
-  posEpsilon = 0.05,
-  velEpsilon = 0.05
+  posEpsilon: number,
+  velEpsilon: number
 ): boolean {
   return (
     Math.abs(state.position - target) <= posEpsilon &&
@@ -172,11 +171,8 @@ export function computeFlipDelta(first: RectLike, last: RectLike): FlipDelta {
   return delta;
 }
 
-export function parseCssDurationMs(
-  raw: string | null | undefined,
-  fallbackMs: number
-): number {
-  const trimmed = raw?.trim();
+export function parseCssDurationMs(raw: string, fallbackMs: number): number {
+  const trimmed = raw.trim();
   if (!trimmed) return fallbackMs;
   const match = /^(-?\d+(?:\.\d+)?|\.\d+)\s*(ms|s)?$/i.exec(trimmed);
   if (!match) return fallbackMs;
@@ -218,14 +214,12 @@ const MAX_SPRING_DURATION_MS = 1500;
 export function bakeSpringTrajectory<K extends string>(
   initial: Record<K, SpringState | number>,
   targets: Record<K, number>,
-  config: SpringConfig = SPRING_PRESETS.spatialFast,
-  sampleIntervalMs = DEFAULT_SAMPLE_INTERVAL_MS,
-  maxDurationMs = MAX_SPRING_DURATION_MS
+  config: SpringConfig = SPRING_PRESETS.spatialFast
 ): BakedTrajectory<K> {
   const keys = Object.keys(targets) as K[];
-  const intervalMs = Math.max(4, sampleIntervalMs);
+  const intervalMs = Math.max(4, DEFAULT_SAMPLE_INTERVAL_MS);
   const dtSeconds = intervalMs / 1000;
-  const maxSteps = Math.max(1, Math.ceil(maxDurationMs / intervalMs));
+  const maxSteps = Math.max(1, Math.ceil(MAX_SPRING_DURATION_MS / intervalMs));
 
   const states = {} as Record<K, SpringState>;
   const firstSample = {} as Record<K, number>;
@@ -341,7 +335,7 @@ export function bakeCloseTrajectory(
   return { durationMs: asMilliseconds(safeDuration), offsets, samples };
 }
 
-export function parseMatrixTransform(matrixStr: string | null | undefined): {
+export function parseMatrixTransform(matrixStr: string): {
   x: number;
   y: number;
   sx: number;
@@ -380,8 +374,8 @@ export function parseMatrixTransform(matrixStr: string | null | undefined): {
   return fallback;
 }
 
-export function parseScaleValue(raw: string | null | undefined): number {
-  const trimmed = raw?.trim();
+export function parseScaleValue(raw: string): number {
+  const trimmed = raw.trim();
   if (!trimmed || trimmed === "none") return 1;
   const first = trimmed.split(/\s+/)[0];
   const parsed = Number.parseFloat(first);

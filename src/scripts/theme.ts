@@ -1,5 +1,4 @@
 import {
-  EASE_DRAWER,
   prefersReducedMotion,
   readCssDurationMs,
   readCssMotionVar,
@@ -112,7 +111,7 @@ function clearThemeTransition(): void {
 
 function toggleThemeWithWipe(btn: HTMLElement): void {
   const nextTheme: Theme = themeValue === LIGHT ? DARK : LIGHT;
-  triggerHapticTick(8);
+  triggerHapticTick();
 
   const startVt = document.startViewTransition?.bind(document);
   if (prefersReducedMotion() || !startVt) {
@@ -156,7 +155,7 @@ function toggleThemeWithWipe(btn: HTMLElement): void {
         460,
         root
       );
-      const easing = readCssMotionVar("--ease-out-expo", EASE_DRAWER, root);
+      const easing = readCssMotionVar("--ease-out-expo", root);
       activeWipeAnim = runWaapi(
         root,
         {

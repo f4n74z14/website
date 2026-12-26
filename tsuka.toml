@@ -1,0 +1,8 @@
+# Whole-program anti-slop and cross-file contract configuration for @pfaulabs/tsuka
+exclude_paths = [
+  ".astro/**",
+  ".stryker-tmp/**",
+  "dist/**",
+  "public/pagefind/**",
+  "reports/**",
+]

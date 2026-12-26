@@ -2,15 +2,15 @@ import { parseCssDurationMs } from "./motion";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-export const EASE_DRAWER = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const EASE_DRAWER = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const HAPTIC_TICK_MS = 8;
 
 export function readCssMotionVar(
   name: string,
-  fallback: string,
   el: Element = document.documentElement
 ): string {
   const value = getComputedStyle(el).getPropertyValue(name).trim();
-  return value || fallback;
+  return value || EASE_DRAWER;
 }
 
 export function readCssDurationMs(
@@ -60,7 +60,7 @@ export function prefersReducedMotion(): boolean {
 
 let lastHapticTimeMs = -Infinity;
 
-export function triggerHapticTick(durationMs = 8): boolean {
+export function triggerHapticTick(): boolean {
   if (
     prefersReducedMotion() ||
     typeof navigator === "undefined" ||
@@ -72,7 +72,7 @@ export function triggerHapticTick(durationMs = 8): boolean {
   if (now - lastHapticTimeMs < 45) return false;
   lastHapticTimeMs = now;
   try {
-    return Boolean(navigator.vibrate(durationMs));
+    return Boolean(navigator.vibrate(HAPTIC_TICK_MS));
   } catch {
     return false;
   }

@@ -19,10 +19,10 @@ export function stripLocale(pathname: string, locale: string): string {
 export function getLogicalPath(
   pathname: string,
   locale: string,
-  defaultLocale?: string
+  defaultLocale: string
 ): string {
   const pathWithoutBase = stripBase(pathname || "/").replace(/\/+$/, "") || "/";
-  if (defaultLocale && locale === defaultLocale) return pathWithoutBase;
+  if (locale === defaultLocale) return pathWithoutBase;
   return stripLocale(pathWithoutBase, locale);
 }
 

@@ -1,5 +1,4 @@
 import {
-  EASE_DRAWER,
   createSvgIcon,
   prefersReducedMotion,
   readCssDurationMs,
@@ -108,26 +107,37 @@ export function initLightbox(
     image.draggable = false;
     image.className = "lightbox-image";
 
-    const closeButton = document.createElement(
-      "m3e-icon-button"
-    ) as HTMLElement & { disabled: boolean };
-    closeButton.setAttribute("variant", "standard");
-    closeButton.setAttribute("size", "small");
-    closeButton.className = "lightbox-controls lightbox-close";
-    closeButton.setAttribute("aria-label", strings.closeImagePreview);
-    closeButton.appendChild(createSvgIcon(["M18 6 6 18M6 6l12 12"]));
+    function createIconButton(
+      size: "small" | "extra-small",
+      ariaLabel: string,
+      paths: readonly string[],
+      className?: string
+    ): HTMLElement & { disabled: boolean } {
+      const btn = document.createElement("m3e-icon-button") as HTMLElement & {
+        disabled: boolean;
+      };
+      btn.setAttribute("variant", "standard");
+      btn.setAttribute("size", size);
+      if (className) btn.className = className;
+      btn.setAttribute("aria-label", ariaLabel);
+      btn.appendChild(createSvgIcon(paths));
+      return btn;
+    }
+
+    const closeButton = createIconButton(
+      "small",
+      strings.closeImagePreview,
+      ["M18 6 6 18M6 6l12 12"],
+      "lightbox-controls lightbox-close"
+    );
 
     const toolbar = document.createElement("div");
     toolbar.className = "lightbox-controls lightbox-toolbar";
     toolbar.setAttribute("data-md3-squeeze-group", "");
 
-    const zoomOutBtn = document.createElement(
-      "m3e-icon-button"
-    ) as HTMLElement & { disabled: boolean };
-    zoomOutBtn.setAttribute("variant", "standard");
-    zoomOutBtn.setAttribute("size", "extra-small");
-    zoomOutBtn.setAttribute("aria-label", strings.zoomOut);
-    zoomOutBtn.appendChild(createSvgIcon(["M5 12h14"]));
+    const zoomOutBtn = createIconButton("extra-small", strings.zoomOut, [
+      "M5 12h14",
+    ]);
 
     const zoomResetBtn = document.createElement("m3e-button") as HTMLElement & {
       disabled: boolean;
@@ -137,13 +147,9 @@ export function initLightbox(
     zoomResetBtn.className = "lightbox-zoom-reset min-w-14";
     zoomResetBtn.setAttribute("aria-label", strings.resetZoom);
 
-    const zoomInBtn = document.createElement(
-      "m3e-icon-button"
-    ) as HTMLElement & { disabled: boolean };
-    zoomInBtn.setAttribute("variant", "standard");
-    zoomInBtn.setAttribute("size", "extra-small");
-    zoomInBtn.setAttribute("aria-label", strings.zoomIn);
-    zoomInBtn.appendChild(createSvgIcon(["M12 5v14M5 12h14"]));
+    const zoomInBtn = createIconButton("extra-small", strings.zoomIn, [
+      "M12 5v14M5 12h14",
+    ]);
 
     toolbar.append(zoomOutBtn, zoomResetBtn, zoomInBtn);
     dialog.append(backdrop, image, closeButton, toolbar);
@@ -186,14 +192,11 @@ export function initLightbox(
       "--duration-effects-fast",
       DEFAULT_PAN_MS
     );
-    const openEase = readCssMotionVar("--spring-spatial-fast", EASE_DRAWER);
-    const closeFlyEase = readCssMotionVar("--ease-emphasized", EASE_DRAWER);
-    const closeFallbackEase = readCssMotionVar(
-      "--spring-sheet-close",
-      EASE_DRAWER
-    );
-    const zoomEase = readCssMotionVar("--spring-spatial-default", EASE_DRAWER);
-    const effectsEase = readCssMotionVar("--spring-effects-fast", EASE_DRAWER);
+    const openEase = readCssMotionVar("--spring-spatial-fast");
+    const closeFlyEase = readCssMotionVar("--ease-emphasized");
+    const closeFallbackEase = readCssMotionVar("--spring-sheet-close");
+    const zoomEase = readCssMotionVar("--spring-spatial-default");
+    const effectsEase = readCssMotionVar("--spring-effects-fast");
 
     function computeAndApplyTargetSize() {
       const vw = window.innerWidth;
@@ -239,7 +242,7 @@ export function initLightbox(
       image.style.transition = `transform ${durationMs}ms ${easing}, border-radius ${durationMs}ms ${easing}, opacity ${durationMs}ms ${effectsEase}`;
     }
 
-    function applyState(durationMs: number | null = null, easing = zoomEase) {
+    function applyState(durationMs: number | null, easing = zoomEase) {
       setImageTransition(durationMs, easing);
       backdrop.style.transition = "";
       image.style.transform = toTransformCss(state);
@@ -434,21 +437,25 @@ export function initLightbox(
         state = { scale: state.scale, x: clamped.x, y: clamped.y };
         applyState(null);
       } else if (fsm.isSwiping() && didDrag) {
-        const now = performance.now();
-        const dt = Math.max(8, now - lastMoveTime);
-        swipeVelocityY = (e.clientY - lastMoveY) / dt;
-        lastMoveY = e.clientY;
-        lastMoveTime = now;
-
-        const feedback = computeSwipeDismissState(dy);
-        setImageTransition(null);
-        backdrop.style.transition = "none";
-        image.style.transform = `translate3d(${dx * 0.25}px, ${dy}px, 0) scale(${feedback.scale})`;
-        dialog.style.setProperty(
-          "--lightbox-backdrop-opacity",
-          String(feedback.backdropOpacity)
-        );
+        applySwipeDrag(dx, dy, e.clientY);
       }
+    }
+
+    function applySwipeDrag(dx: number, dy: number, clientY: number) {
+      const now = performance.now();
+      const dt = Math.max(8, now - lastMoveTime);
+      swipeVelocityY = (clientY - lastMoveY) / dt;
+      lastMoveY = clientY;
+      lastMoveTime = now;
+
+      const feedback = computeSwipeDismissState(dy);
+      setImageTransition(null);
+      backdrop.style.transition = "none";
+      image.style.transform = `translate3d(${dx * 0.25}px, ${dy}px, 0) scale(${feedback.scale})`;
+      dialog.style.setProperty(
+        "--lightbox-backdrop-opacity",
+        String(feedback.backdropOpacity)
+      );
     }
 
     function onPointerUp(e: PointerEvent) {
@@ -574,20 +581,7 @@ export function initLightbox(
         applyState(null);
       } else if (fsm.isSwiping() && didDrag) {
         e.preventDefault();
-        const now = performance.now();
-        const dt = Math.max(8, now - lastMoveTime);
-        swipeVelocityY = (t[0].clientY - lastMoveY) / dt;
-        lastMoveY = t[0].clientY;
-        lastMoveTime = now;
-
-        const feedback = computeSwipeDismissState(dy);
-        setImageTransition(null);
-        backdrop.style.transition = "none";
-        image.style.transform = `translate3d(${dx * 0.25}px, ${dy}px, 0) scale(${feedback.scale})`;
-        dialog.style.setProperty(
-          "--lightbox-backdrop-opacity",
-          String(feedback.backdropOpacity)
-        );
+        applySwipeDrag(dx, dy, t[0].clientY);
       }
     }
 

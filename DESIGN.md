@@ -142,6 +142,7 @@ This runs, in parallel:
 5. `bun run lint:deadcode` — `knip` dead-code and unused export check.
 6. `bun run lint:ast` — `@ast-grep/cli` structural rules (`sgconfig.yml`, `rules/*.yml`) plus `scripts/check-astro-guardrails.mjs` enforcing zero non-determinism in pure `src/utils/**`, centralized `.showPopover()`/`.hidePopover()` (`src/scripts/menus.ts`) and `.animate()` (`src/scripts/motion.ts`), zero arbitrary Tailwind brackets (prefer `text-label-small`, `rounded-(--md-sys-shape-corner-*)`), zero static inline `style="..."` attributes, and separate SVG files (`src/assets/icons/*.svg`) for all new vector graphics.
 7. `src/utils/componentContracts.test.ts` — enforces `<LinkButton>` usage for all `href`-bearing buttons, `rel="noopener noreferrer"` on `target="_blank"`, `:global()` scoping for parent styles, and `thanks.astro` CTA parity.
+8. `bun run lint:tsuka` — `@pfaulabs/tsuka` whole-program TypeScript anti-slop analysis (`tsuka.toml`), catching overwide contracts, semantic clones, repeated logic, write-only/unread state, and blocking I/O in async paths.
 
 Run headless browser verification against a running local server (`http://localhost:3000`):
 
@@ -151,7 +152,7 @@ bun run verify:ui
 
 `scripts/verify-ui.mjs` drives the global `playwright-cli` binary (headless Chromium) to validate light/dark modes, root `<html>` surface parity, responsive horizontal overflow (`320px..1440px`), header no-overlap, card/hero/callout/code radii, rounded open collapsible headers, prose link spring press, concentric `MusicButton`/`MusicPlayer` geometry (`|R_inner - (R_outer - pad)| <= 0.5px`), tooltip first-click close & mid-exit re-hover consistency, rapid track-switch morph stability, zero stuck state after chaos interaction, and console health (including zero `[DbC:*]` errors).
 
-Run the full self-enforcing gate (typecheck, Prettier, design/static lint, `dependency-cruiser` purity boundaries, `lint:ast`, unit + `fast-check` + DST/trace snapshot tests, incremental Stryker mutation tests across pure FSMs, production build, and live browser verification):
+Run the full self-enforcing gate (typecheck, Prettier, design/static lint, `dependency-cruiser` purity boundaries, `lint:ast`, `lint:tsuka`, unit + `fast-check` + DST/trace snapshot tests, incremental Stryker mutation tests across pure FSMs, production build, and live browser verification):
 
 ```bash
 bun run verify:all

@@ -94,7 +94,7 @@ function spawnSparkles(
   }
 }
 
-function clearOverlay(withCooldown = false, expectedGen?: number): void {
+function clearOverlay(withCooldown: boolean, expectedGen?: number): void {
   if (expectedGen !== undefined && !streakFsm.isCurrent(expectedGen)) return;
   clearTimers();
   activeOverlay?.remove();

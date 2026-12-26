@@ -40,7 +40,8 @@ Or run stages individually when iterating:
 3. `bun run lint:design` (`designspec`, `eslint`, `stylelint`, `jscpd`, `knip` in parallel).
 4. `bun run lint:arch` (`depcruise src --config .dependency-cruiser.cjs`).
 5. `bun run lint:ast` (`ast-grep scan && bun scripts/check-astro-guardrails.mjs`).
-6. `bun test src/utils` (`bun test` across `src/utils/*.test.ts`).
-7. `bun run test:mutation` (`stryker run`, incremental cache in `.stryker-tmp/incremental.json`).
-8. `bun run build` (`bun --bun ./node_modules/.bin/astro build`, `pagefind`, `bun copy-pagefind.mjs`; confirm zero `DbC:` strings remain in `dist/` and SVG IDs used by scripts are preserved).
-9. `bun run verify:ui` (live Chromium checks against `http://localhost:3000`).
+6. `bun run lint:tsuka` (`tsuka check` whole-program cross-file analysis via `tsuka.toml`).
+7. `bun test src/utils` (`bun test` across `src/utils/*.test.ts`).
+8. `bun run test:mutation` (`stryker run`, incremental cache in `.stryker-tmp/incremental.json`).
+9. `bun run build` (`bun --bun ./node_modules/.bin/astro build`, `pagefind`, `bun copy-pagefind.mjs`; confirm zero `DbC:` strings remain in `dist/` and SVG IDs used by scripts are preserved).
+10. `bun run verify:ui` (live Chromium checks against `http://localhost:3000`).

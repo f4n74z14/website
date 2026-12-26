@@ -304,7 +304,7 @@ function createMusicPlayer(
     }
   };
 
-  const showPlayer = (originRect?: DOMRect) => {
+  const showPlayer = (originRect: DOMRect) => {
     void ensureMusicPlayerM3e().then(() => {
       bindMediaSpringGuard();
     });
@@ -312,7 +312,7 @@ function createMusicPlayer(
     player.inert = false;
     player.setAttribute("aria-hidden", "false");
     player.dataset.open = "true";
-    if (wasClosed && originRect && dock) {
+    if (wasClosed && dock) {
       stopFlip?.();
       stopFlip = playFlipEntrance(dock, originRect);
     }
@@ -381,21 +381,9 @@ function createMusicPlayer(
     syncTrackButtons(state);
   };
 
-  const setBuffering = (value: boolean) => {
-    if (value) {
-      if (playbackFsm.isBuffering()) return;
-      playbackFsm.transition("WAIT_BUFFER");
-    } else if (playbackFsm.isBuffering()) {
-      if (!audio.paused) {
-        playbackFsm.transition("PLAYING");
-      } else if (!shouldAutoPlay) {
-        playbackFsm.transition("CAN_PLAY");
-      } else {
-        return;
-      }
-    } else {
-      return;
-    }
+  const enterBuffering = () => {
+    if (playbackFsm.isBuffering()) return;
+    playbackFsm.transition("WAIT_BUFFER");
     updatePlayerUI();
   };
 
@@ -895,10 +883,10 @@ function createMusicPlayer(
     updatePlayerUI();
   });
   audio.addEventListener("waiting", () => {
-    if (!audio.paused) setBuffering(true);
+    if (!audio.paused) enterBuffering();
   });
   audio.addEventListener("stalled", () => {
-    if (!audio.paused) setBuffering(true);
+    if (!audio.paused) enterBuffering();
   });
   audio.addEventListener("error", () => {
     if (!audio.hasAttribute("src")) return;

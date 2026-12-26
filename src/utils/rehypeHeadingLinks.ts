@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n/locales";
+import { hasClass } from "./rehypeCalloutLabels";
 import {
   resolveContentFileLocale,
   type HastNode,
@@ -13,13 +14,7 @@ function extractText(node: HastNode): string {
 }
 
 function hasHeadingLink(node: HastNode): boolean {
-  return (node.children ?? []).some(child => {
-    const cls = child.properties?.className;
-    if (Array.isArray(cls)) return cls.includes("heading-link");
-    if (typeof cls === "string")
-      return cls.split(/\s+/).includes("heading-link");
-    return false;
-  });
+  return (node.children ?? []).some(child => hasClass(child, "heading-link"));
 }
 
 export function rehypeHeadingLinks(labelsByLocale: Record<Locale, string>) {

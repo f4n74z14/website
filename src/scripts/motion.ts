@@ -170,6 +170,26 @@ function toSpringTrack<K extends string>(
   return initial;
 }
 
+function toSpatialFrames(spatial: {
+  samples: Array<{ x: number; y: number; sx: number; sy: number }>;
+  offsets: number[];
+}): Keyframe[] {
+  return spatial.samples.map((s, idx) => ({
+    transform: formatGpuTransform(s.x, s.y, s.sx, s.sy),
+    offset: spatial.offsets[idx],
+  }));
+}
+
+function toOpacityFrames(effects: {
+  samples: Array<{ o: number }>;
+  offsets: number[];
+}): Keyframe[] {
+  return effects.samples.map((s, idx) => ({
+    opacity: clampOpacity(s.o),
+    offset: effects.offsets[idx],
+  }));
+}
+
 export function playGpuSpring(
   el: HTMLElement,
   initial: Record<keyof GpuVisualState, SpringState | number>,
@@ -195,11 +215,14 @@ export function playGpuSpring(
     { x: target.x, y: target.y, sx: target.sx, sy: target.sy },
     config
   );
-  const spatialFrames: Keyframe[] = spatial.samples.map((s, idx) => ({
-    transform: formatGpuTransform(s.x, s.y, s.sx, s.sy),
-    offset: spatial.offsets[idx],
-  }));
-  const spatialAnim = runWaapi(el, spatialFrames, spatial.durationMs, { fill });
+  const spatialAnim = runWaapi(
+    el,
+    toSpatialFrames(spatial),
+    spatial.durationMs,
+    {
+      fill,
+    }
+  );
   if (spatialAnim) anims.push(spatialAnim);
 
   if (options?.includeOpacity ?? true) {
@@ -208,13 +231,12 @@ export function playGpuSpring(
       { o: target.o },
       options?.effectsConfig ?? SPRING_PRESETS.effectsFast
     );
-    const effectsFrames: Keyframe[] = effects.samples.map((s, idx) => ({
-      opacity: clampOpacity(s.o),
-      offset: effects.offsets[idx],
-    }));
-    const effectsAnim = runWaapi(el, effectsFrames, effects.durationMs, {
-      fill,
-    });
+    const effectsAnim = runWaapi(
+      el,
+      toOpacityFrames(effects),
+      effects.durationMs,
+      { fill }
+    );
     if (effectsAnim) anims.push(effectsAnim);
   }
 
@@ -233,13 +255,14 @@ export function playGpuClose(
 ): WaapiGroup | null {
   const anims: Animation[] = [];
   const spatial = bakeCloseTrajectory(start, target, durationMs);
-  const spatialFrames: Keyframe[] = spatial.samples.map((s, idx) => ({
-    transform: formatGpuTransform(s.x, s.y, s.sx, s.sy),
-    offset: spatial.offsets[idx],
-  }));
-  const spatialAnim = runWaapi(el, spatialFrames, spatial.durationMs, {
-    fill: "forwards",
-  });
+  const spatialAnim = runWaapi(
+    el,
+    toSpatialFrames(spatial),
+    spatial.durationMs,
+    {
+      fill: "forwards",
+    }
+  );
   if (spatialAnim) anims.push(spatialAnim);
 
   const effects = bakeSpringTrajectory(
@@ -251,11 +274,7 @@ export function playGpuClose(
     durationMs > 0
       ? Math.min(effects.durationMs, Math.max(durationMs, 140))
       : effects.durationMs;
-  const effectsFrames: Keyframe[] = effects.samples.map((s, idx) => ({
-    opacity: clampOpacity(s.o),
-    offset: effects.offsets[idx],
-  }));
-  const effectsAnim = runWaapi(el, effectsFrames, effectsDuration, {
+  const effectsAnim = runWaapi(el, toOpacityFrames(effects), effectsDuration, {
     fill: "forwards",
   });
   if (effectsAnim) anims.push(effectsAnim);
@@ -489,7 +508,7 @@ export function bindSwipeToDismiss(
       if (!preserveTransformOnDismiss) surface.style.willChange = "";
       currentOffset = 0;
       pendingVisualY = 0;
-      triggerHapticTick(8);
+      triggerHapticTick();
       onDismiss();
       return;
     }
@@ -702,6 +721,25 @@ const activePressEntries = new WeakMap<HTMLElement, WaapiEntry>();
 const activeSqueezeEntries = new WeakMap<HTMLElement, WaapiEntry>();
 const activeSqueezeElements = new Set<HTMLElement>();
 
+function resetWaapiEntry(
+  entries: WeakMap<HTMLElement, WaapiEntry>,
+  el: HTMLElement,
+  clearStyle: "scale" | "transform"
+): void {
+  const existing = entries.get(el);
+  if (existing) {
+    existing.token += 1;
+    existing.anim?.cancel();
+    existing.anim = null;
+  }
+  if (clearStyle === "scale") {
+    el.style.scale = "";
+  } else {
+    el.style.transform = "";
+  }
+  el.style.willChange = "";
+}
+
 function animatePress(
   el: HTMLElement,
   target: number,
@@ -713,13 +751,7 @@ function animatePress(
   );
   const existing = activePressEntries.get(el);
   if (prefersReducedMotion()) {
-    if (existing) {
-      existing.token += 1;
-      existing.anim?.cancel();
-      existing.anim = null;
-    }
-    el.style.scale = "";
-    el.style.willChange = "";
+    resetWaapiEntry(activePressEntries, el, "scale");
     onSettled?.();
     return;
   }
@@ -781,13 +813,7 @@ function animateSqueeze(
 ): void {
   const existing = activeSqueezeEntries.get(el);
   if (prefersReducedMotion()) {
-    if (existing) {
-      existing.token += 1;
-      existing.anim?.cancel();
-      existing.anim = null;
-    }
-    el.style.transform = "";
-    el.style.willChange = "";
+    resetWaapiEntry(activeSqueezeEntries, el, "transform");
     return;
   }
 
@@ -925,14 +951,7 @@ const releasePress = (immediate = false) => {
   delete el.dataset.pressed;
 
   if (immediate) {
-    const existing = activePressEntries.get(el);
-    if (existing) {
-      existing.token += 1;
-      existing.anim?.cancel();
-      existing.anim = null;
-    }
-    el.style.scale = "";
-    el.style.willChange = "";
+    resetWaapiEntry(activePressEntries, el, "scale");
     pressFsm.transition("FORCE_IDLE");
     return;
   }
@@ -1033,6 +1052,21 @@ function resolveMorphTargetProgress(state: string): number {
   return 0;
 }
 
+function sampleClampedMorphProgress(
+  samples: number[],
+  fallback: number,
+  ratio: number
+): number {
+  const idx = Math.min(
+    samples.length - 1,
+    Math.round(ratio * (samples.length - 1))
+  );
+  const sample = samples[idx];
+  return Number.isFinite(sample)
+    ? Math.max(-0.15, Math.min(1.15, sample))
+    : fallback;
+}
+
 function readLiveMorphProgress(entry: MorphEntry | undefined): number {
   if (!entry) return 0;
   if (!entry.morphAnim || entry.durationMs <= 0 || entry.samples.length === 0) {
@@ -1051,14 +1085,7 @@ function readLiveMorphProgress(entry: MorphEntry | undefined): number {
       : elapsedFallback;
   if (!Number.isFinite(t)) return entry.morphStartProgress;
   const ratio = Math.max(0, Math.min(1, t / entry.durationMs));
-  const idx = Math.min(
-    entry.samples.length - 1,
-    Math.round(ratio * (entry.samples.length - 1))
-  );
-  const sample = entry.samples[idx];
-  return Number.isFinite(sample)
-    ? Math.max(-0.15, Math.min(1.15, sample))
-    : entry.targetProgress;
+  return sampleClampedMorphProgress(entry.samples, entry.targetProgress, ratio);
 }
 
 function readTimelineProgress(
@@ -1072,14 +1099,11 @@ function readTimelineProgress(
     0,
     Math.min(1, (nowMs - timeline.startTimeMs) / timeline.durationMs)
   );
-  const idx = Math.min(
-    timeline.samples.length - 1,
-    Math.round(ratio * (timeline.samples.length - 1))
+  return sampleClampedMorphProgress(
+    timeline.samples,
+    timeline.targetProgress,
+    ratio
   );
-  const sample = timeline.samples[idx];
-  return Number.isFinite(sample)
-    ? Math.max(-0.15, Math.min(1.15, sample))
-    : timeline.targetProgress;
 }
 
 function readRotationDeg(el: HTMLElement): number {
@@ -1718,7 +1742,7 @@ function applyRevealState(
   return false;
 }
 
-function initScrollReveals(isSwap = false): void {
+function initScrollReveals(isSwap: boolean): void {
   disconnectReveals();
 
   const targets = Array.from(
@@ -1910,7 +1934,7 @@ function triggerBottomPulse(intensity = 1): void {
   const el = document.getElementById("bottom-pulse");
   if (!el) return;
 
-  triggerHapticTick(8);
+  triggerHapticTick();
   const live = bottomPulseAnim ? readLiveVisualState(el) : null;
   bottomPulseToken += 1;
   const token = bottomPulseToken;
@@ -2317,16 +2341,14 @@ let magnetLastX = 0;
 let magnetLastY = 0;
 let cleanupMagnet: (() => void) | undefined;
 
-function clearMagnet(el: HTMLElement | null): void {
+function clearMagnet(el: HTMLElement): void {
   magnetToken += 1;
   magnetAnim?.cancel();
   magnetAnim = null;
   magnetLastX = 0;
   magnetLastY = 0;
-  if (el) {
-    el.style.transform = "";
-    el.style.willChange = "";
-  }
+  el.style.transform = "";
+  el.style.willChange = "";
 }
 
 function springFabMagnet(

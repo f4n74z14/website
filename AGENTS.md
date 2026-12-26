@@ -41,6 +41,6 @@ Before writing or changing UI:
 bun run verify:all
 ```
 
-This executes `typecheck`, `format:check`, parallel `lint:design` (`designspec`, `eslint`, `stylelint`, `jscpd`, `knip`), `lint:arch` (`dependency-cruiser`), `lint:ast` (`ast-grep` + `check-astro-guardrails.mjs`), `test` (`bun test` + `fast-check` + DST/trace snapshots), `test:mutation` (`stryker`, incremental across pure FSMs with `BlockStatement` enabled), `build` (`bun --bun astro build`), and `verify:ui` (headless Playwright checks).
+This executes `typecheck`, `format:check`, parallel `lint:design` (`designspec`, `eslint`, `stylelint`, `jscpd`, `knip`), `lint:arch` (`dependency-cruiser`), `lint:ast` (`ast-grep` + `check-astro-guardrails.mjs`), `lint:tsuka` (`@pfaulabs/tsuka` whole-program linter configured via `tsuka.toml`), `test` (`bun test` + `fast-check` + DST/trace snapshots), `test:mutation` (`stryker`, incremental across pure FSMs with `BlockStatement` enabled), `build` (`bun --bun astro build`), and `verify:ui` (headless Playwright checks).
 
 Project-specific verification workflow lives in `.claude/skills/md3e-verify/SKILL.md` (symlinked at `.agents/skills`).

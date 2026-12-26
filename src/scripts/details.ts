@@ -1,5 +1,4 @@
 import {
-  EASE_DRAWER,
   prefersReducedMotion,
   readCssDurationMs,
   readCssMotionVar,
@@ -53,7 +52,7 @@ function toggleDetails(
   details: HTMLDetailsElement,
   summary: HTMLElement
 ): void {
-  triggerHapticTick(8);
+  triggerHapticTick();
   const fsm = getDetailsFsm(details);
   const opening =
     !details.open || fsm.isClosing() || details.dataset.animating === "close";
@@ -110,11 +109,11 @@ function toggleDetails(
     : readCssDurationMs("--duration-details-close", 220, details);
   const duration = Math.max(110, Math.round(baseDuration * ratio));
   const spatialEasing = opening
-    ? readCssMotionVar("--spring-spatial-fast", EASE_DRAWER, details)
-    : readCssMotionVar("--spring-sheet-close", EASE_DRAWER, details);
+    ? readCssMotionVar("--spring-spatial-fast", details)
+    : readCssMotionVar("--spring-sheet-close", details);
   const effectsEasing = opening
-    ? readCssMotionVar("--spring-effects-fast", EASE_DRAWER, details)
-    : readCssMotionVar("--ease-emphasized-accel", EASE_DRAWER, details);
+    ? readCssMotionVar("--spring-effects-fast", details)
+    : readCssMotionVar("--ease-emphasized-accel", details);
 
   const heightAnim = runWaapi(
     details,

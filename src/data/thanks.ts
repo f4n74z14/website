@@ -35,9 +35,11 @@ export interface ThanksCreditItem {
 }
 
 interface ThanksSection {
+  // tsuka-ignore[unread-data-field]: read by src/pages/[...locale]/thanks.astro template
   number: string;
   title: string;
   description: string;
+  // tsuka-ignore[unread-data-field]: read by src/pages/[...locale]/thanks.astro template
   items: ThanksCreditItem[];
 }
 

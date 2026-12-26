@@ -45,6 +45,9 @@ jobs:
       - name: "🏛️ Check architectural boundaries"
         run: bun run lint:arch
 
+      - name: "🔎 Whole-program anti-slop lint"
+        run: bun run lint:tsuka
+
       - name: "🧪 Run unit & property tests"
         run: bun test src/utils
 

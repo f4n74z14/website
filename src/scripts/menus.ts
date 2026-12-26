@@ -109,13 +109,15 @@ export function getSheetExitDurationMs(): number {
   );
 }
 
-function holdInlineState(el: HTMLElement, state: PopoverVisualState): void {
+export function holdInlineState(
+  el: HTMLElement,
+  state: PopoverVisualState
+): void {
   el.style.transform = formatGpuTransform(state.x, state.y, state.sx, state.sy);
   el.style.opacity = Math.max(0, Math.min(1, state.o)).toFixed(3);
 }
 
-export function clearPopoverVisual(el: HTMLElement | null): void {
-  if (!el) return;
+export function clearPopoverVisual(el: HTMLElement): void {
   el.style.transform = "";
   el.style.transformOrigin = "";
   el.style.opacity = "";
@@ -164,7 +166,7 @@ export function flushPopoverExit(el: HTMLElement): boolean {
 export function animatePopoverEnter(
   el: HTMLElement,
   initial: PopoverVisualState,
-  origin?: string,
+  origin: string,
   options?: { generation?: number }
 ): void {
   const fsm = getOrCreateOverlayFsm(el);

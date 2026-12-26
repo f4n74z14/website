@@ -5,7 +5,7 @@ import {
   type VFileLike,
 } from "./rehypeFootnoteLabel";
 
-function hasClass(node: HastNode, className: string): boolean {
+export function hasClass(node: HastNode, className: string): boolean {
   const cls = node.properties?.className;
   if (Array.isArray(cls)) return cls.includes(className);
   if (typeof cls === "string") return cls.split(/\s+/).includes(className);

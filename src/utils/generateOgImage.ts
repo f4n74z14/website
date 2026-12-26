@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import satori from "satori";
 import sharp from "sharp";
@@ -39,29 +39,42 @@ type CachedMaskot = {
 let cachedFonts: FontSet | undefined;
 let cachedMaskot: CachedMaskot | undefined;
 
-function readFontBuffer(fontPath: string): ArrayBuffer {
-  const buf = fs.readFileSync(fontPath);
+async function readFontBuffer(fontPath: string): Promise<ArrayBuffer> {
+  const buf = await fs.readFile(fontPath);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 }
 
-function getFonts(): FontSet {
+async function fileExists(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function getFonts(): Promise<FontSet> {
   if (cachedFonts) return cachedFonts;
 
   const regularPath = path.resolve("./src/assets/fonts/Inter-Regular.woff2");
   const boldPath = path.resolve("./src/assets/fonts/Inter-Bold.woff2");
   const monoPath = path.resolve("./src/assets/fonts/UbuntuMono-Regular.woff2");
 
-  if (!fs.existsSync(regularPath) || !fs.existsSync(boldPath)) {
+  const [hasRegular, hasBold, hasMono] = await Promise.all([
+    fileExists(regularPath),
+    fileExists(boldPath),
+    fileExists(monoPath),
+  ]);
+  if (!hasRegular || !hasBold) {
     throw new Error("Font files are missing in src/assets/fonts/");
   }
 
-  cachedFonts = {
-    regular: readFontBuffer(regularPath),
-    bold: readFontBuffer(boldPath),
-    mono: fs.existsSync(monoPath)
-      ? readFontBuffer(monoPath)
-      : readFontBuffer(regularPath),
-  };
+  const [regular, bold] = await Promise.all([
+    readFontBuffer(regularPath),
+    readFontBuffer(boldPath),
+  ]);
+  const mono = hasMono ? await readFontBuffer(monoPath) : regular;
+  cachedFonts = { regular, bold, mono };
   return cachedFonts;
 }
 
@@ -69,7 +82,7 @@ async function getMaskotData(): Promise<CachedMaskot> {
   if (cachedMaskot) return cachedMaskot;
 
   const maskotPath = path.resolve("./src/assets/images/maskot.webp");
-  if (!fs.existsSync(maskotPath)) {
+  if (!(await fileExists(maskotPath))) {
     throw new Error("Mascot image is missing at src/assets/images/maskot.webp");
   }
 
@@ -166,7 +179,7 @@ function el(
 async function generateOgImage(
   markup: Parameters<typeof satori>[0]
 ): Promise<Response> {
-  const { regular, bold, mono } = getFonts();
+  const { regular, bold, mono } = await getFonts();
 
   const svg = await satori(markup, {
     width: OG_IMAGE_WIDTH,
