@@ -533,10 +533,11 @@
       @apply border-0;
     }
 
-    /* drop-shadow follows the alpha contour of transparent images and rounded corners of opaque ones. */
+    /* Opaque rounded media uses cheap box-shadow instead of full-bitmap alpha drop-shadow shaders. */
     img {
       @apply mx-auto rounded-2xl;
-      filter: var(--image-tone) var(--image-drop-shadow);
+      filter: var(--image-tone);
+      box-shadow: var(--image-box-shadow);
     }
 
     img-auto-parallax {
@@ -548,7 +549,8 @@
       height: auto;
       aspect-ratio: var(--iap-aspect, auto);
       border-radius: var(--md-sys-shape-corner-large);
-      filter: var(--image-tone) var(--image-drop-shadow);
+      filter: var(--image-tone);
+      box-shadow: var(--image-box-shadow);
       --img-auto-parallax-fade: var(--duration-effects-slow);
     }
 
@@ -563,6 +565,7 @@
       margin: 0;
       border-radius: inherit;
       filter: none;
+      box-shadow: none;
     }
 
     > img-auto-parallax:first-child,
@@ -602,6 +605,8 @@
 
     img-auto-parallax[data-parallax-transparent="true"] {
       border-radius: var(--md-sys-shape-corner-none);
+      box-shadow: none;
+      filter: var(--image-tone) var(--image-drop-shadow);
     }
 
     /* Hide the fallback <img> behind the live <canvas> once faded in so cutouts never ghost. */
@@ -642,6 +647,7 @@
       cursor: default;
       opacity: 0;
       filter: none;
+      box-shadow: none;
       transform: scale(1.012);
       transition:
         opacity var(--duration-effects-slow) var(--ease-drawer),
@@ -659,6 +665,13 @@
       > :is(img, img-auto-parallax) {
       opacity: 1;
       transform: scale(1);
+      filter: var(--image-tone);
+      box-shadow: var(--image-box-shadow);
+    }
+
+    .image-skeleton-wrap[data-image-state="loaded"]
+      > img-auto-parallax[data-parallax-transparent="true"] {
+      box-shadow: none;
       filter: var(--image-tone) var(--image-drop-shadow);
     }
 
@@ -754,7 +767,8 @@
       @apply cursor-zoom-in;
       transition:
         transform var(--duration-spatial-fast) var(--spring-spatial-fast),
-        filter var(--duration-effects-default) var(--spring-effects-default);
+        filter var(--duration-effects-default) var(--spring-effects-default),
+        box-shadow var(--duration-effects-default) var(--spring-effects-default);
 
       &:focus-visible {
         @apply focus-outline;
@@ -767,6 +781,15 @@
         :is(img, img-auto-parallax)[role="button"]:hover,
       :is(img, img-auto-parallax)[role="button"][data-super-hover-active] {
         transform: scale(1.008);
+        filter: var(--image-tone-hover);
+        box-shadow: var(--image-box-shadow-hover);
+      }
+
+      html:not([data-super-hover-ready])
+        &
+        img-auto-parallax[data-parallax-transparent="true"][role="button"]:hover,
+      img-auto-parallax[data-parallax-transparent="true"][role="button"][data-super-hover-active] {
+        box-shadow: none;
         filter: var(--image-tone-hover) var(--image-drop-shadow-hover);
       }
     }

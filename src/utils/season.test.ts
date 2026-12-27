@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getOrthodoxEaster,
+  getSeasonalParticleCount,
   getWesternEaster,
   isSeasonId,
   resolveSeason,
@@ -48,4 +49,17 @@ test("resolveSeason honors explicit overrides and ignores invalid values", () =>
   assert.equal(resolveSeason(ordinary, "ru", "unknown-id"), null);
   assert.equal(isSeasonId("easter"), true);
   assert.equal(isSeasonId("invalid"), false);
+});
+
+test("getSeasonalParticleCount scales down cleanly on mobile viewports", () => {
+  assert.equal(getSeasonalParticleCount("new-year", false), 24);
+  assert.equal(getSeasonalParticleCount("new-year", true), 14);
+  assert.ok(
+    getSeasonalParticleCount("halloween", true) <
+      getSeasonalParticleCount("halloween", false)
+  );
+  assert.ok(
+    getSeasonalParticleCount("spark", true) <
+      getSeasonalParticleCount("spark", false)
+  );
 });

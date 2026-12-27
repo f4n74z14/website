@@ -121,3 +121,27 @@ export function resolveSeason(
 
   return null;
 }
+
+const SEASONAL_PARTICLE_COUNTS: Record<
+  SeasonId,
+  { desktop: number; mobile: number }
+> = {
+  "new-year": { desktop: 24, mobile: 14 },
+  valentine: { desktop: 18, mobile: 11 },
+  spring: { desktop: 20, mobile: 12 },
+  easter: { desktop: 18, mobile: 11 },
+  halloween: { desktop: 18, mobile: 11 },
+  spark: { desktop: 24, mobile: 14 },
+};
+
+/**
+ * Returns the CSS-composited ambient particle count for the active season and
+ * viewport class.
+ */
+export function getSeasonalParticleCount(
+  season: SeasonId,
+  isMobile: boolean
+): number {
+  const counts = SEASONAL_PARTICLE_COUNTS[season];
+  return isMobile ? counts.mobile : counts.desktop;
+}

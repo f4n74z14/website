@@ -130,16 +130,15 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
     overflow-y: visible;
     background-color: color-mix(
       in srgb,
-      var(--md-sys-color-outline-variant) 30%,
+      var(--md-sys-color-surface-container-highest) 42%,
       transparent
     );
-    backdrop-filter: blur(8px);
   }
 
   :global([data-theme="dark"]) .reading-progress-track {
     background-color: color-mix(
       in srgb,
-      var(--md-sys-color-surface-container-highest) 52%,
+      var(--md-sys-color-surface-container-highest) 62%,
       transparent
     );
   }
@@ -163,10 +162,13 @@ const structuredDataJson = JSON.stringify(structuredData).replace(
       color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
     transform-origin: left center;
     transform: scaleX(var(--progress, 0));
-    will-change: transform;
     transition:
       background var(--duration-effects-slow) var(--ease-standard),
       box-shadow var(--duration-effects-slow) var(--ease-standard);
+  }
+
+  .reading-progress[data-active] .reading-progress-fill {
+    will-change: transform;
   }
 
   :global([data-theme="dark"]) .reading-progress-fill {

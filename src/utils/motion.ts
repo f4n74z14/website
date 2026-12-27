@@ -462,7 +462,7 @@ export function buildMorphPolygonString(
   options?: { cornerRatio?: number; points?: number }
 ): string {
   const cornerRatio = options?.cornerRatio ?? 1 / 3;
-  const points = Math.max(16, Math.round(options?.points ?? 64));
+  const points = Math.max(16, Math.round(options?.points ?? 48));
   const t = Math.max(-0.15, Math.min(1.15, morphProgress));
   const coords: string[] = [];
 

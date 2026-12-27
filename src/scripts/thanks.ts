@@ -101,8 +101,26 @@ function initThanksSwatches(): void {
     });
   };
 
-  const applyColors = (primary: string, secondary: string) => {
+  let lastPrimaryColor = "";
+  let lastSecondaryColor = "";
+  let lastThemeDark = isDarkTheme();
+  let lastOriginCx = "";
+  let lastBloomOpacity = "";
+
+  const applyColors = (primary: string, secondary: string, force = false) => {
     const dark = isDarkTheme();
+    if (
+      !force &&
+      primary === lastPrimaryColor &&
+      secondary === lastSecondaryColor &&
+      dark === lastThemeDark
+    ) {
+      return;
+    }
+    lastPrimaryColor = primary;
+    lastSecondaryColor = secondary;
+    lastThemeDark = dark;
+
     const primaryStroke = computeWaveStrokeColor(primary, dark);
     const secondaryStroke = computeWaveStrokeColor(secondary, dark);
 
@@ -120,14 +138,15 @@ function initThanksSwatches(): void {
     stage.dataset.waveColor = primary;
   };
 
-  const renderRibbon = (primary: string, secondary: string) => {
+  const renderRibbon = (primary: string, secondary: string, stepPx = 6) => {
     applyColors(primary, secondary);
     const latestPulse = simulation.pulses[simulation.pulses.length - 1];
     if (latestPulse && originGrad) {
-      originGrad.setAttribute(
-        "cx",
-        `${(latestPulse.ribbonX * 100).toFixed(1)}%`
-      );
+      const nextCx = `${(latestPulse.ribbonX * 100).toFixed(1)}%`;
+      if (nextCx !== lastOriginCx) {
+        lastOriginCx = nextCx;
+        originGrad.setAttribute("cx", nextCx);
+      }
     }
     const paths = buildNordRibbonPaths({
       width: stageWidth,
@@ -135,9 +154,14 @@ function initThanksSwatches(): void {
       time: simulation.time,
       pulses: simulation.pulses,
       active: activeColorSelected,
+      step: stepPx,
     });
     if (originBloom) {
-      originBloom.setAttribute("opacity", (paths.energy * 0.95).toFixed(3));
+      const nextOpacity = (paths.energy * 0.95).toFixed(3);
+      if (nextOpacity !== lastBloomOpacity) {
+        lastBloomOpacity = nextOpacity;
+        originBloom.setAttribute("opacity", nextOpacity);
+      }
     }
     backFillPath?.setAttribute("d", paths.backFillPath);
     backStrokePath?.setAttribute("d", paths.backStrokePath);
@@ -153,27 +177,83 @@ function initThanksSwatches(): void {
     }
   };
 
+  const IDLE_DRAW_INTERVAL_MS = 50;
   let rafId = 0;
+  let idleTimerId = 0;
   let lastTs = 0;
+  let lastIdleDrawTs = 0;
   let isVisible = true;
+  let hasActiveInteraction = false;
+
+  const isModalPaused = () =>
+    Boolean(
+      document.querySelector(
+        '.lightbox-dialog[data-open="true"], .limit-overlay'
+      )
+    );
 
   const stopLoop = () => {
+    if (idleTimerId) {
+      globalThis.clearTimeout(idleTimerId);
+      idleTimerId = 0;
+    }
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
     lastTs = 0;
+    lastIdleDrawTs = 0;
+  };
+
+  const scheduleIdleFrame = (delayMs: number) => {
+    if (idleTimerId || rafId) return;
+    idleTimerId = window.setTimeout(() => {
+      idleTimerId = 0;
+      if (
+        document.hidden ||
+        !isVisible ||
+        prefersReducedMotion() ||
+        isModalPaused()
+      ) {
+        return;
+      }
+      rafId = requestAnimationFrame(stepFrame);
+    }, delayMs);
   };
 
   const stepFrame = (ts: number) => {
     rafId = 0;
-    if (document.hidden || !isVisible || prefersReducedMotion()) {
+    if (
+      document.hidden ||
+      !isVisible ||
+      prefersReducedMotion() ||
+      isModalPaused()
+    ) {
       lastTs = 0;
       return;
     }
 
-    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    const activeInteraction =
+      hasActiveInteraction ||
+      simulation.pulses.length > 0 ||
+      simulation.colorBlend < 1;
+
+    if (
+      !activeInteraction &&
+      lastIdleDrawTs > 0 &&
+      ts - lastIdleDrawTs < IDLE_DRAW_INTERVAL_MS
+    ) {
+      const remainingMs = Math.max(
+        1,
+        Math.ceil(IDLE_DRAW_INTERVAL_MS - (ts - lastIdleDrawTs))
+      );
+      scheduleIdleFrame(remainingMs);
+      return;
+    }
+
+    const dt = lastTs ? Math.min(0.08, (ts - lastTs) / 1000) : 0.016;
     lastTs = ts;
+    if (!activeInteraction) lastIdleDrawTs = ts;
 
     const targets: SwatchTargetInput[] = swatches.map((_, i) => ({
       normX: normalizedCoords[i].normX,
@@ -183,6 +263,7 @@ function initThanksSwatches(): void {
     }));
 
     const res = stepNordSimulation(simulation, targets, dt);
+    hasActiveInteraction = !res.settled;
 
     for (let i = 0; i < swatches.length; i++) {
       const sw = simulation.swatches[i];
@@ -197,15 +278,20 @@ function initThanksSwatches(): void {
         if (sw.crestGlow > 0.015) {
           sheen.style.backgroundColor = sw.crestColor;
           sheen.style.opacity = (sw.crestGlow * 0.48).toFixed(3);
-        } else {
+        } else if (sheen.style.opacity !== "0") {
           sheen.style.opacity = "0";
         }
       }
     }
 
-    renderRibbon(res.displayPrimary, res.displaySecondary);
+    const isIdle = res.settled && simulation.pulses.length === 0;
+    renderRibbon(res.displayPrimary, res.displaySecondary, isIdle ? 10 : 6);
 
-    rafId = requestAnimationFrame(stepFrame);
+    if (isIdle && !hasActiveInteraction) {
+      scheduleIdleFrame(IDLE_DRAW_INTERVAL_MS);
+    } else {
+      rafId = requestAnimationFrame(stepFrame);
+    }
   };
 
   const ensureLoopRunning = () => {
@@ -217,8 +303,13 @@ function initThanksSwatches(): void {
       );
       return;
     }
-    if (!rafId && isVisible && !document.hidden) {
+    if (idleTimerId) {
+      globalThis.clearTimeout(idleTimerId);
+      idleTimerId = 0;
+    }
+    if (!rafId && isVisible && !document.hidden && !isModalPaused()) {
       lastTs = 0;
+      lastIdleDrawTs = 0;
       rafId = requestAnimationFrame(stepFrame);
     }
   };
@@ -252,7 +343,11 @@ function initThanksSwatches(): void {
   intersectionObserver?.observe(palette);
 
   const themeObserver = new MutationObserver(() => {
-    applyColors(simulation.targetPrimaryColor, simulation.targetSecondaryColor);
+    applyColors(
+      simulation.targetPrimaryColor,
+      simulation.targetSecondaryColor,
+      true
+    );
   });
   themeObserver.observe(document.documentElement, {
     attributes: true,
@@ -260,13 +355,14 @@ function initThanksSwatches(): void {
   });
 
   const onVisibilityChange = () => {
-    if (document.hidden) {
+    if (document.hidden || isModalPaused()) {
       stopLoop();
     } else {
       ensureLoopRunning();
     }
   };
   document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("app:modal-state", onVisibilityChange);
 
   const cleanups: Array<() => void> = [];
 
@@ -276,18 +372,22 @@ function initThanksSwatches(): void {
 
     const onPointerEnter = () => {
       interaction.hovered = true;
+      hasActiveInteraction = true;
       ensureLoopRunning();
     };
     const onPointerLeave = () => {
       interaction.hovered = false;
       interaction.pressed = false;
+      hasActiveInteraction = true;
     };
     const onPointerDown = () => {
       interaction.pressed = true;
+      hasActiveInteraction = true;
       ensureLoopRunning();
     };
     const onPointerUp = () => {
       interaction.pressed = false;
+      hasActiveInteraction = true;
     };
     const onClick = () => {
       const hex = swatch.dataset.nordHex;
@@ -302,6 +402,7 @@ function initThanksSwatches(): void {
       swatch.dataset.active = "true";
 
       activeColorSelected = true;
+      hasActiveInteraction = true;
 
       triggerNordWavePulse(
         simulation,
@@ -334,7 +435,7 @@ function initThanksSwatches(): void {
   }
 
   measureGeometry();
-  renderRibbon(simulation.primaryColor, simulation.secondaryColor);
+  renderRibbon(simulation.primaryColor, simulation.secondaryColor, 10);
   ensureLoopRunning();
 
   cleanupActive = () => {
@@ -343,6 +444,7 @@ function initThanksSwatches(): void {
     intersectionObserver?.disconnect();
     themeObserver.disconnect();
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("app:modal-state", onVisibilityChange);
     for (const fn of cleanups) fn();
     resetTransformsForReducedMotion();
   };

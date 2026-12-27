@@ -207,8 +207,6 @@
     --duration-ambient-canvas: 1100ms;
     --duration-ambient-in: 1200ms;
     --duration-ambient-ribbon-a: 22s;
-    --duration-ambient-ribbon-b: 26s;
-    --duration-ambient-ribbon-c: 18s;
     --duration-bottom-pulse: 580ms;
     --duration-limit-sparkle: 760ms;
     --duration-limit-sequence: 3800ms;
@@ -498,6 +496,11 @@
 
     --image-tone: saturate(0.82) contrast(0.95);
     --image-tone-hover: saturate(0.92) contrast(0.98);
+    --image-box-shadow:
+      0 6px 16px rgb(46 52 64 / 0.14), 0 2px 4px rgb(46 52 64 / 0.08);
+    --image-box-shadow-hover:
+      0 10px 24px rgb(46 52 64 / 0.18), 0 3px 6px rgb(46 52 64 / 0.11);
+    --lightbox-box-shadow: 0 16px 36px rgb(10 14 22 / 0.45);
     --image-drop-shadow: drop-shadow(0 6px 16px rgb(46 52 64 / 0.14))
       drop-shadow(0 2px 4px rgb(46 52 64 / 0.08));
     --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(46 52 64 / 0.18))
@@ -615,6 +618,11 @@
 
     --image-tone: brightness(0.87) saturate(0.8) contrast(0.96);
     --image-tone-hover: brightness(0.94) saturate(0.9) contrast(0.98);
+    --image-box-shadow:
+      0 6px 16px rgb(0 0 0 / 0.32), 0 2px 4px rgb(0 0 0 / 0.2);
+    --image-box-shadow-hover:
+      0 10px 24px rgb(0 0 0 / 0.4), 0 3px 6px rgb(0 0 0 / 0.24);
+    --lightbox-box-shadow: 0 18px 40px rgb(0 0 0 / 0.52);
     --image-drop-shadow: drop-shadow(0 6px 16px rgb(0 0 0 / 0.32))
       drop-shadow(0 2px 4px rgb(0 0 0 / 0.2));
     --image-drop-shadow-hover: drop-shadow(0 10px 24px rgb(0 0 0 / 0.4))

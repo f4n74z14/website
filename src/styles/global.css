@@ -757,9 +757,14 @@
     max-height: none;
     object-fit: contain;
     transform-origin: center center;
-    will-change: transform, opacity;
-    filter: brightness(0.94) saturate(0.92) var(--lightbox-drop-shadow);
+    filter: brightness(0.94) saturate(0.92);
+    box-shadow: var(--lightbox-box-shadow);
     cursor: zoom-in;
+  }
+
+  .lightbox-image[data-transparent="true"] {
+    box-shadow: none;
+    filter: brightness(0.94) saturate(0.92) var(--lightbox-drop-shadow);
   }
 
   .lightbox-image[data-zoom="in"] {
@@ -785,8 +790,6 @@
     border: 1px solid var(--lightbox-control-border);
     background-color: var(--lightbox-control-surface);
     box-shadow: var(--md-sys-elevation-level3);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     --m3e-standard-icon-button-icon-color: var(--nord-6);
     --m3e-standard-icon-button-hover-icon-color: var(--nord-6);
     --m3e-standard-icon-button-hover-state-layer-color: var(--nord-6);
@@ -914,47 +917,58 @@
     background-size: 100% 1px;
   }
 
-  .season-canvas {
+  .season-layer {
     position: fixed;
     inset: 0;
-    z-index: 25;
-    width: 100%;
-    height: 100%;
+    z-index: -1;
     pointer-events: none;
+    overflow: hidden;
+    contain: strict;
     opacity: 0;
     transition: opacity var(--duration-ambient-canvas)
       var(--ease-emphasized-decel);
   }
 
-  .season-canvas[data-season-visible="true"] {
+  .season-layer[data-season-visible="true"] {
     opacity: 1;
   }
 
-  /* Fluent, low-motion braided string-light ribbon along the top edge for New Year. */
+  .season-track {
+    position: absolute;
+    inset: 0;
+    height: 200%;
+    pointer-events: none;
+    animation: season-track-fall var(--duration-ambient-ribbon-a) linear
+      infinite;
+  }
+
+  .season-track[data-dir="rise"] {
+    animation-direction: reverse;
+  }
+
+  .season-tile {
+    display: block;
+    width: 100%;
+    height: 50%;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Single GPU-cached SVG aurora ribbon along the top edge (fluent ease-in-out, zero blur/mask/scale). */
   .season-aurora {
     position: fixed;
     inset: 0 0 auto;
-    height: 5.5rem;
+    height: 7.5rem;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
+    contain: layout paint style;
     opacity: 0;
     transform: translate3d(0, -6px, 0);
     transition:
       opacity var(--duration-ambient-in) var(--ease-emphasized-decel),
       transform var(--duration-ambient-in) var(--ease-emphasized-decel);
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      var(--md-sys-color-scrim) 0%,
-      color-mix(in srgb, var(--md-sys-color-scrim) 55%, transparent) 45%,
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      var(--md-sys-color-scrim) 0%,
-      color-mix(in srgb, var(--md-sys-color-scrim) 55%, transparent) 45%,
-      transparent 100%
-    );
   }
 
   .season-aurora[data-season-visible="true"] {
@@ -964,77 +978,17 @@
 
   .season-aurora-band {
     position: absolute;
-    inset-block-start: -1.75rem;
-    inset-inline: -18%;
-    height: 3.1rem;
-    border-radius: var(--md-sys-shape-corner-full);
-    opacity: 0.42;
-    filter: blur(18px);
-    will-change: transform, opacity;
-  }
-
-  html[data-theme="dark"] .season-aurora-band {
-    opacity: 0.46;
-    filter: blur(20px);
-  }
-
-  .season-aurora-band:nth-child(1) {
-    background: linear-gradient(
-      90deg,
-      transparent 4%,
-      var(--nord-8) 22%,
-      var(--nord-14) 44%,
-      var(--nord-13) 64%,
-      var(--nord-15) 82%,
-      transparent 96%
-    );
+    inset: 0 -10%;
+    height: 100%;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
     animation: season-ribbon-drift-a var(--duration-ambient-ribbon-a)
       ease-in-out infinite alternate;
   }
 
-  .season-aurora-band:nth-child(2) {
-    inset-block-start: -1.3rem;
-    height: 2.25rem;
-    opacity: 0.34;
-    filter: blur(12px);
-    background: linear-gradient(
-      90deg,
-      transparent 8%,
-      var(--nord-13) 26%,
-      var(--nord-15) 48%,
-      var(--nord-8) 70%,
-      var(--nord-7) 86%,
-      transparent 98%
-    );
-    animation: season-ribbon-drift-b var(--duration-ambient-ribbon-b)
-      ease-in-out infinite alternate;
-  }
-
-  .season-aurora-band:nth-child(3) {
-    inset-block-start: -0.65rem;
-    inset-inline: -8%;
-    height: 0.85rem;
-    opacity: 0.36;
-    filter: blur(5px);
-    background: linear-gradient(
-      90deg,
-      transparent 6%,
-      var(--nord-8) 24%,
-      var(--nord-13) 50%,
-      var(--nord-15) 74%,
-      var(--nord-14) 88%,
-      transparent 96%
-    );
-    animation: season-ribbon-drift-c var(--duration-ambient-ribbon-c)
-      ease-in-out infinite alternate;
-  }
-
-  html[data-theme="dark"] .season-aurora-band:nth-child(2) {
-    opacity: 0.38;
-  }
-
-  html[data-theme="dark"] .season-aurora-band:nth-child(3) {
-    opacity: 0.42;
+  html:has(.lightbox-dialog[data-open="true"], .limit-overlay)
+    :is(.season-aurora-band, .season-track) {
+    animation-play-state: paused;
   }
 
   html[data-season="new-year"] {
@@ -1254,10 +1208,9 @@
     align-items: center;
     justify-content: center;
     padding: 1.5rem;
+    overflow: hidden;
     pointer-events: none;
-    background-color: color-mix(in srgb, var(--nord-0) 62%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: color-mix(in srgb, var(--nord-6) 78%, transparent);
     animation: limit-sequence var(--duration-limit-sequence)
       var(--ease-emphasized) forwards;
   }
@@ -1265,7 +1218,7 @@
   html[data-theme="dark"] .limit-overlay {
     background-color: color-mix(
       in srgb,
-      var(--md-sys-color-scrim) 80%,
+      var(--md-sys-color-scrim) 84%,
       transparent
     );
   }
@@ -1336,16 +1289,20 @@
   #main-content,
   .stagger-item,
   .season-aurora-band,
+  .season-track,
   html[data-season] body::before,
   .callout,
   .callout .callout-title-icon {
     animation: none !important;
     animation-delay: 0ms !important;
   }
+  .season-track {
+    transform: translate3d(0, -50%, 0);
+  }
   .bottom-pulse-layer {
     display: none !important;
   }
-  .season-canvas,
+  .season-layer,
   .season-aurora {
     transition: none !important;
     transform: none !important;
@@ -1380,7 +1337,7 @@
 }
 
 @media print {
-  .season-canvas,
+  .season-layer,
   .season-aurora,
   .limit-overlay,
   .limit-sparkle,

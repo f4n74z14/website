@@ -1,14 +1,14 @@
-import { navigate } from "astro:transitions/client";
 import { createSvgIcon, prefersReducedMotion } from "@/utils/client";
 import { createStreakFsm } from "@/utils/streakFsm";
 
 const LIMIT_CLICKS = 7;
 const SPARKLE_START = 3;
 const CLICK_WINDOW_MS = 950;
-const REDIRECT_DEBOUNCE_MS = 350;
 const POST_LIMIT_COOLDOWN_MS = 1200;
 const SEQUENCE_MS = 3800;
 const REDUCED_SEQUENCE_MS = 2000;
+const SEQUENCE_FALLBACK_PAD_MS = 150;
+const SPARKLE_CLEANUP_MS = 900;
 
 const SPARKLE_PATH = [
   "M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z",
@@ -28,16 +28,37 @@ const streakFsm = createStreakFsm({
   clickWindowMs: CLICK_WINDOW_MS,
   cooldownMs: POST_LIMIT_COOLDOWN_MS,
 });
-let redirectTimer = 0;
+
 let streakResetTimer = 0;
 let cleanupTimer = 0;
+let pendingNavTimer = 0;
+let pendingBrandUrl: URL | null = null;
 let activeOverlay: HTMLDivElement | null = null;
+let activeSequenceGen: number | null = null;
+let preserveOverlayOnSwap = false;
+const activeSparkles = new Set<HTMLSpanElement>();
+const sparkleTimers = new Set<number>();
+
+function clearPendingNav(): void {
+  pendingBrandUrl = null;
+  if (pendingNavTimer) {
+    window.clearTimeout(pendingNavTimer);
+    pendingNavTimer = 0;
+  }
+}
+
+function clearSparkles(): void {
+  for (const timer of sparkleTimers) {
+    window.clearTimeout(timer);
+  }
+  sparkleTimers.clear();
+  for (const star of activeSparkles) {
+    star.remove();
+  }
+  activeSparkles.clear();
+}
 
 function clearTimers(): void {
-  if (redirectTimer) {
-    window.clearTimeout(redirectTimer);
-    redirectTimer = 0;
-  }
   if (streakResetTimer) {
     window.clearTimeout(streakResetTimer);
     streakResetTimer = 0;
@@ -56,13 +77,43 @@ function resetStreak(): void {
   }
 }
 
+function parseBrandUrl(link: HTMLAnchorElement): URL | null {
+  try {
+    return new URL(link.href, window.location.href);
+  } catch {
+    return null;
+  }
+}
+
+function isSameTarget(a: URL | null, b: URL): boolean {
+  if (!a) return false;
+  return a.origin === b.origin && a.pathname === b.pathname && !a.search;
+}
+
+function isSamePageLink(link: HTMLAnchorElement): boolean {
+  const target = parseBrandUrl(link);
+  if (!target) return false;
+  return (
+    target.origin === window.location.origin &&
+    target.pathname === window.location.pathname &&
+    !target.search
+  );
+}
+
 function spawnSparkles(
   anchor: HTMLElement,
   count: number,
   spread: number
 ): void {
   if (prefersReducedMotion()) return;
-  const rect = anchor.getBoundingClientRect();
+  const target = anchor.isConnected
+    ? anchor
+    : document.querySelector<HTMLElement>("[data-site-brand]");
+  if (!target) return;
+
+  const rect = target.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
   const originX = rect.left + rect.width / 2;
   const originY = rect.top + rect.height / 2;
 
@@ -88,17 +139,38 @@ function spawnSparkles(
     );
     star.appendChild(createSvgIcon(SPARKLE_PATH, { size, strokeWidth: 1.5 }));
     document.body.appendChild(star);
+    activeSparkles.add(star);
 
-    star.addEventListener("animationend", () => star.remove(), { once: true });
-    window.setTimeout(() => star.remove(), 900);
+    let timer = 0;
+    const cleanup = () => {
+      if (timer) {
+        window.clearTimeout(timer);
+        sparkleTimers.delete(timer);
+        timer = 0;
+      }
+      activeSparkles.delete(star);
+      star.remove();
+    };
+
+    star.addEventListener("animationend", cleanup, { once: true });
+    timer = window.setTimeout(cleanup, SPARKLE_CLEANUP_MS);
+    sparkleTimers.add(timer);
   }
 }
 
 function clearOverlay(withCooldown: boolean, expectedGen?: number): void {
   if (expectedGen !== undefined && !streakFsm.isCurrent(expectedGen)) return;
   clearTimers();
-  activeOverlay?.remove();
+  clearSparkles();
+  clearPendingNav();
+  preserveOverlayOnSwap = false;
+  activeSequenceGen = null;
+
+  const overlay = activeOverlay;
   activeOverlay = null;
+  overlay?.remove();
+  window.dispatchEvent(new CustomEvent("app:modal-state"));
+
   if (withCooldown) {
     streakFsm.finishSequence(performance.now(), expectedGen);
   } else {
@@ -111,6 +183,10 @@ function triggerLimitSequence(
   sequenceGen: number
 ): void {
   clearTimers();
+  activeOverlay?.remove();
+  activeOverlay = null;
+  activeSequenceGen = sequenceGen;
+
   const reduced = prefersReducedMotion();
   const messageText = brand.dataset.limitMessage || "Вы достигли предела";
 
@@ -134,38 +210,31 @@ function triggerLimitSequence(
   overlay.append(light, message);
   document.body.appendChild(overlay);
   activeOverlay = overlay;
+  window.dispatchEvent(new CustomEvent("app:modal-state"));
+
+  overlay.addEventListener(
+    "animationend",
+    event => {
+      if (event.target === overlay) {
+        clearOverlay(true, sequenceGen);
+      }
+    },
+    { once: true }
+  );
 
   cleanupTimer = window.setTimeout(
     () => clearOverlay(true, sequenceGen),
-    reduced ? REDUCED_SEQUENCE_MS : SEQUENCE_MS
+    (reduced ? REDUCED_SEQUENCE_MS : SEQUENCE_MS) + SEQUENCE_FALLBACK_PAD_MS
   );
 }
 
-function isSamePageLink(link: HTMLAnchorElement): boolean {
-  try {
-    const target = new URL(link.href, window.location.href);
-    return (
-      target.origin === window.location.origin &&
-      target.pathname === window.location.pathname &&
-      !target.search
-    );
-  } catch {
-    return false;
-  }
-}
-
-function scheduleRedirect(brand: HTMLAnchorElement): void {
-  if (redirectTimer) window.clearTimeout(redirectTimer);
-  if (isSamePageLink(brand) || streakFsm.isLocked()) return;
-
-  const targetHref = brand.href;
-  const scheduledGen = streakFsm.getGeneration();
-  redirectTimer = window.setTimeout(() => {
-    redirectTimer = 0;
-    if (!streakFsm.isCurrent(scheduledGen) || streakFsm.isLocked()) return;
-    resetStreak();
-    void navigate(targetHref);
-  }, REDIRECT_DEBOUNCE_MS);
+function markPendingBrandNav(targetUrl: URL): void {
+  pendingBrandUrl = targetUrl;
+  if (pendingNavTimer) window.clearTimeout(pendingNavTimer);
+  pendingNavTimer = window.setTimeout(() => {
+    pendingBrandUrl = null;
+    pendingNavTimer = 0;
+  }, CLICK_WINDOW_MS);
 }
 
 function onBrandClick(e: MouseEvent): void {
@@ -176,27 +245,31 @@ function onBrandClick(e: MouseEvent): void {
     return;
   }
 
-  // Always intercept in capture phase so ClientRouter waits on our debounce/sparkle lock.
-  e.preventDefault();
+  const samePage = isSamePageLink(brand);
+  const targetUrl = parseBrandUrl(brand);
+  const isDuplicateInFlight =
+    !samePage &&
+    pendingBrandUrl !== null &&
+    isSameTarget(targetUrl, pendingBrandUrl);
 
   const outcome = streakFsm.registerClick(performance.now());
   if (outcome.ignored) {
-    if (redirectTimer) {
-      window.clearTimeout(redirectTimer);
-      redirectTimer = 0;
+    // Only swallow clicks while the overlay is actively playing, or when already on this page.
+    if (outcome.phase === "LOCKED" || samePage) {
+      e.preventDefault();
     }
     return;
   }
 
+  if (samePage || isDuplicateInFlight || outcome.triggeredLimit) {
+    e.preventDefault();
+  } else if (targetUrl) {
+    // Let the very first cross-page click navigate immediately with zero delay.
+    markPendingBrandNav(targetUrl);
+  }
+
   if (streakResetTimer) window.clearTimeout(streakResetTimer);
   streakResetTimer = window.setTimeout(resetStreak, CLICK_WINDOW_MS);
-
-  if (outcome.shouldScheduleRedirect) {
-    scheduleRedirect(brand);
-  } else if (redirectTimer) {
-    window.clearTimeout(redirectTimer);
-    redirectTimer = 0;
-  }
 
   if (outcome.sparkleIntensity > 0) {
     spawnSparkles(
@@ -211,7 +284,35 @@ function onBrandClick(e: MouseEvent): void {
   }
 }
 
+function onKeyDown(e: KeyboardEvent): void {
+  if (e.key === "Escape" && activeOverlay && activeSequenceGen !== null) {
+    clearOverlay(true, activeSequenceGen);
+  }
+}
+
 document.addEventListener("click", onBrandClick, { capture: true });
-document.addEventListener("astro:before-swap", () => {
+document.addEventListener("keydown", onKeyDown);
+
+document.addEventListener("astro:before-swap", event => {
+  clearSparkles();
+  const swapEvent = event as Event & { to?: URL };
+  const matchesBrandNav =
+    pendingBrandUrl !== null &&
+    isSameTarget(swapEvent.to ?? null, pendingBrandUrl);
+
+  if (matchesBrandNav) {
+    preserveOverlayOnSwap = activeOverlay !== null;
+    return;
+  }
+
   clearOverlay(false);
+});
+
+document.addEventListener("astro:after-swap", () => {
+  clearPendingNav();
+  if (preserveOverlayOnSwap && activeOverlay && !activeOverlay.isConnected) {
+    document.body.appendChild(activeOverlay);
+    window.dispatchEvent(new CustomEvent("app:modal-state"));
+  }
+  preserveOverlayOnSwap = false;
 });

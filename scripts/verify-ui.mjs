@@ -265,22 +265,84 @@ function verifyScrollProgressAndBottomPulse() {
     await sleep(45);
     const mediumAnims = pulseEl ? pulseEl.getAnimations({ subtree: true }).length : -1;
 
-    // 6. Re-arm >= 260px up, wait to reset, then fast MANUAL flick down (>= 2.4 px/ms).
-    window.scrollTo({ top: Math.max(0, total - 260), behavior: "instant" });
-    await sleep(300);
-    window.dispatchEvent(new WheelEvent("wheel", { deltaY: 180 }));
-    window.scrollTo({ top: Math.max(0, total - 140), behavior: "instant" });
-    await sleep(24);
-    window.scrollTo({ top: Math.max(0, total - 40), behavior: "instant" });
-    await sleep(24);
-    window.scrollTo({ top: total, behavior: "instant" });
-    await sleep(50);
+    // 6. Re-arm >= 420px up, wait to reset, then fast MANUAL flick down (>= 2.4 px/ms).
+    const raf = () => new Promise(r => requestAnimationFrame(r));
+    const waitScroll = (targetY, timeoutMs = 400) =>
+      new Promise(resolve => {
+        if (Math.abs(scroller.scrollTop - targetY) <= 1) {
+          resolve(true);
+          return;
+        }
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          window.removeEventListener("scroll", onEv);
+          resolve(true);
+        };
+        const onEv = () => {
+          if (Math.abs(scroller.scrollTop - targetY) <= 1) finish();
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        window.addEventListener("scroll", onEv, { passive: true });
+      });
+    const scrollStep = async (y, pauseMs = 0) => {
+      const targetY = Math.max(0, y);
+      const pending = waitScroll(targetY);
+      window.scrollTo({ top: targetY, behavior: "instant" });
+      await pending;
+      if (pauseMs > 0) await sleep(pauseMs);
+    };
 
-    const fastAnims = pulseEl ? pulseEl.getAnimations({ subtree: true }) : [];
-    const fastAnimCount = fastAnims.length;
-    const footerRippleAnims = footerEl ? footerEl.getAnimations().length : 0;
+    let fastAnimCount = 0;
+    let footerRippleAnims = 0;
+    let peakStepVelocity = 0;
+    const origAnimate = Element.prototype.animate;
+    let spyPulseAnims = 0;
+    let spyFooterAnims = 0;
+    Element.prototype.animate = function (...args) {
+      if (this === pulseEl) spyPulseAnims += 1;
+      if (this === footerEl) spyFooterAnims += 1;
+      return origAnimate.apply(this, args);
+    };
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        spyPulseAnims = 0;
+        spyFooterAnims = 0;
+        await scrollStep(total - 420, 300);
+        await raf();
+        window.dispatchEvent(new WheelEvent("wheel", { deltaY: 180 }));
+        const t0 = performance.now();
+        await scrollStep(total - 400, 12);
+        const t1 = performance.now();
+        await scrollStep(total - 200, 12);
+        const t2 = performance.now();
+        await scrollStep(total, 0);
+        const t3 = performance.now();
+        const v1 = 200 / Math.max(1, t2 - t1);
+        const v2 = 200 / Math.max(1, t3 - t2);
+        peakStepVelocity = Math.max(v1, v2, 20 / Math.max(1, t1 - t0));
+        await raf();
+        await raf();
+        await sleep(50);
+
+        const fastAnims = pulseEl ? pulseEl.getAnimations({ subtree: true }) : [];
+        fastAnimCount = Math.max(fastAnims.length, spyPulseAnims);
+        footerRippleAnims = Math.max(
+          footerEl ? footerEl.getAnimations().length : 0,
+          spyFooterAnims
+        );
+        for (const anim of fastAnims) anim.cancel();
+        if (fastAnimCount >= 3 && footerRippleAnims > 0) break;
+        if (Math.max(v1, v2) >= 2.6) break;
+      }
+    } finally {
+      Element.prototype.animate = origAnimate;
+    }
+
     const pulseZIndex = pulseEl ? getComputedStyle(pulseEl).zIndex : null;
-    for (const anim of fastAnims) anim.cancel();
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: "instant" });
 
     return {
@@ -300,6 +362,8 @@ function verifyScrollProgressAndBottomPulse() {
       fastAnimCount,
       footerRippleAnims,
       pulseZIndex,
+      prefersReduced,
+      peakStepVelocity: Number(peakStepVelocity.toFixed(2)),
     };
   }`);
 
@@ -345,7 +409,7 @@ function verifyScrollProgressAndBottomPulse() {
     progressCheck.fastAnimCount >= 3 &&
       progressCheck.footerRippleAnims > 0 &&
       progressCheck.pulseZIndex === "-1",
-    `Expected fast manual arrival to run aura + dual shockwave rings + footer physical ripple on z-index:-1, got pulseAnims=${progressCheck.fastAnimCount}, footerAnims=${progressCheck.footerRippleAnims}, z=${progressCheck.pulseZIndex}`
+    `Expected fast manual arrival to run aura + dual shockwave rings + footer physical ripple on z-index:-1, got pulseAnims=${progressCheck.fastAnimCount}, footerAnims=${progressCheck.footerRippleAnims}, z=${progressCheck.pulseZIndex}, reduced=${progressCheck.prefersReduced}, v=${progressCheck.peakStepVelocity}`
   );
 
   pw("goto", `${BASE_URL}/search/`);
@@ -1364,6 +1428,84 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
   );
 }
 
+function verifyGpuOptimizationBudgets() {
+  pw("goto", `${BASE_URL}/posts/difficulty-level-in-games/`);
+  const postGpu = pwEval(`async () => {
+    await new Promise(r => setTimeout(r, 150));
+    const navPill = document.querySelector(".nav-flip-indicator");
+    const progressFill = document.querySelector(".reading-progress-fill");
+    const progressActive = document.querySelector(".reading-progress")?.hasAttribute("data-active") ?? false;
+    const parallax = document.querySelector("img-auto-parallax");
+    const parallaxStyle = parallax ? getComputedStyle(parallax) : null;
+    const auroraBands = Array.from(document.querySelectorAll(".season-aurora-band"));
+    const auroraFilters = auroraBands.map(b => getComputedStyle(b).filter);
+    const auroraTimings = auroraBands.map(b => getComputedStyle(b).animationTimingFunction);
+    const seasonCanvas = document.querySelector(".season-canvas");
+    const seasonLayer = document.querySelector(".season-layer");
+    const seasonTrack = document.querySelector(".season-track");
+    const seasonTrackAnim = seasonTrack ? getComputedStyle(seasonTrack).animationName : null;
+    return {
+      navPillWillChange: navPill ? getComputedStyle(navPill).willChange : null,
+      progressActive,
+      progressWillChange: progressFill ? getComputedStyle(progressFill).willChange : null,
+      parallaxFilter: parallaxStyle?.filter ?? null,
+      parallaxShadow: parallaxStyle?.boxShadow ?? null,
+      auroraCount: auroraBands.length,
+      auroraBlurCount: auroraFilters.filter(f => f && f !== "none").length,
+      auroraFluent: auroraTimings.every(t => t === "ease-in-out"),
+      hasSeasonCanvas: Boolean(seasonCanvas),
+      hasSeasonLayer: Boolean(seasonLayer),
+      seasonTrackAnim,
+    };
+  }`);
+  assert(
+    (postGpu.navPillWillChange === null || postGpu.navPillWillChange === "auto") &&
+      (postGpu.progressActive || postGpu.progressWillChange === "auto") &&
+      postGpu.parallaxShadow &&
+      postGpu.parallaxShadow !== "none" &&
+      !String(postGpu.parallaxFilter ?? "").includes("drop-shadow") &&
+      postGpu.auroraCount <= 2 &&
+      postGpu.auroraBlurCount === 0 &&
+      postGpu.auroraFluent &&
+      !postGpu.hasSeasonCanvas &&
+      (!postGpu.hasSeasonLayer || postGpu.seasonTrackAnim === "season-track-fall"),
+    `GPU budget check failed on post page: ${JSON.stringify(postGpu)}`
+  );
+
+  pw("goto", `${BASE_URL}/about/`);
+  const aboutLightboxGpu = pwEval(`async () => {
+    await new Promise(r => setTimeout(r, 120));
+    const maskot = document.querySelector('img-auto-parallax[data-parallax-transparent="true"]');
+    const maskotFilter = maskot ? getComputedStyle(maskot).filter : "";
+    const maskotShadow = maskot ? getComputedStyle(maskot).boxShadow : "";
+    if (maskot) maskot.click();
+    await new Promise(r => setTimeout(r, 450));
+    const lbImg = document.querySelector(".lightbox-image");
+    const lbToolbar = document.querySelector(".lightbox-toolbar");
+    const lbFilter = lbImg ? getComputedStyle(lbImg).filter : "";
+    const lbWillChange = lbImg ? getComputedStyle(lbImg).willChange : "";
+    const lbToolbarBlur = lbToolbar
+      ? getComputedStyle(lbToolbar).backdropFilter
+      : "none";
+    return {
+      maskotHasDropShadow: maskotFilter.includes("drop-shadow") && maskotShadow === "none",
+      lbTransparent: lbImg?.dataset.transparent === "true",
+      lbHasDropShadow: lbFilter.includes("drop-shadow"),
+      lbWillChange,
+      lbToolbarBlur,
+    };
+  }`);
+  pw("press", "Escape");
+  assert(
+    aboutLightboxGpu.maskotHasDropShadow &&
+      aboutLightboxGpu.lbTransparent &&
+      aboutLightboxGpu.lbHasDropShadow &&
+      aboutLightboxGpu.lbWillChange === "auto" &&
+      aboutLightboxGpu.lbToolbarBlur === "none",
+    `GPU budget check failed on transparent cutout / lightbox: ${JSON.stringify(aboutLightboxGpu)}`
+  );
+}
+
 function main() {
   mkdirSync(OUT_DIR, { recursive: true });
   const results = [];
@@ -1403,6 +1545,7 @@ function main() {
     verifyLinkButtonParity();
     verifySuperHoverScrollAndToc(postPath);
     verifyParallaxImagesAndLightbox(skipScreenshots);
+    verifyGpuOptimizationBudgets();
     verifyScrollProgressAndBottomPulse();
 
     if (postPath) {

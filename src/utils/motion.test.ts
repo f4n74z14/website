@@ -272,6 +272,11 @@ test("shape morphing polygon preserves vertex count and Cookie_8 scalloped geome
     computeCookie8RadiusAtAngle(0) > computeCookie8RadiusAtAngle(Math.PI / 8)
   );
 
+  const defaultRest = buildMorphPolygonString(0);
+  const defaultCookie = buildMorphPolygonString(1);
+  assert.equal(defaultRest.split(",").length, 48);
+  assert.equal(defaultCookie.split(",").length, 48);
+
   const rest = buildMorphPolygonString(0, { points: 64 });
   const cookie = buildMorphPolygonString(1, { points: 64 });
   assert.equal(rest.split(",").length, 64);

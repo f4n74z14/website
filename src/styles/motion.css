@@ -411,46 +411,19 @@
 /* Seasonal ambient aurora and Easter-egg limit sequence */
 @keyframes season-ribbon-drift-a {
   0% {
-    transform: translate3d(-4%, 0, 0) scaleX(0.98) scaleY(0.92);
-    opacity: 0.36;
-  }
-  50% {
-    transform: translate3d(2%, 0.45rem, 0) scaleX(1.04) scaleY(1.08);
-    opacity: 0.48;
+    transform: translate3d(-4%, 0, 0);
   }
   100% {
-    transform: translate3d(5%, -0.2rem, 0) scaleX(0.96) scaleY(0.95);
-    opacity: 0.38;
+    transform: translate3d(4%, 0.25rem, 0);
   }
 }
 
-@keyframes season-ribbon-drift-b {
-  0% {
-    transform: translate3d(4%, 0.25rem, 0) scaleX(1.02) scaleY(0.95);
-    opacity: 0.28;
+@keyframes season-track-fall {
+  from {
+    transform: translate3d(0, -50%, 0);
   }
-  50% {
-    transform: translate3d(-3%, -0.15rem, 0) scaleX(0.97) scaleY(1.1);
-    opacity: 0.4;
-  }
-  100% {
-    transform: translate3d(-5%, 0.4rem, 0) scaleX(1.05) scaleY(0.9);
-    opacity: 0.32;
-  }
-}
-
-@keyframes season-ribbon-drift-c {
-  0% {
-    transform: translate3d(-2%, 0, 0) scaleX(0.99);
-    opacity: 0.28;
-  }
-  50% {
-    transform: translate3d(3%, 0.2rem, 0) scaleX(1.03);
-    opacity: 0.44;
-  }
-  100% {
-    transform: translate3d(-1%, 0.1rem, 0) scaleX(0.98);
-    opacity: 0.32;
+  to {
+    transform: translate3d(0, 0, 0);
   }
 }
 

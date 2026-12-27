@@ -1228,6 +1228,20 @@ function ensureSharedMorphTimeline(
   return sharedMorphTimeline;
 }
 
+function syncMorphWillChange(el: HTMLElement, entry: MorphEntry): void {
+  const morphing = Boolean(entry.morphAnim);
+  const spinning = Boolean(entry.spinAnim);
+  if (morphing && spinning) {
+    el.style.willChange = "clip-path, transform";
+  } else if (morphing) {
+    el.style.willChange = "clip-path";
+  } else if (spinning) {
+    el.style.willChange = "transform";
+  } else {
+    el.style.willChange = "";
+  }
+}
+
 function startInfiniteMorphSpin(
   el: HTMLElement,
   entry: MorphEntry,
@@ -1248,17 +1262,21 @@ function startInfiniteMorphSpin(
     MORPH_SPIN_PERIOD_MS,
     { fill: "none", iterations: Infinity }
   );
-  entry.counterSpinAnim = counterEl
-    ? runWaapi(
-        counterEl,
-        [
-          { transform: `rotate(${(-startDeg).toFixed(1)}deg)` },
-          { transform: `rotate(${(-(startDeg + 360)).toFixed(1)}deg)` },
-        ],
-        MORPH_SPIN_PERIOD_MS,
-        { fill: "none", iterations: Infinity }
-      )
-    : null;
+  syncMorphWillChange(el, entry);
+  if (counterEl) {
+    counterEl.style.willChange = "transform";
+    entry.counterSpinAnim = runWaapi(
+      counterEl,
+      [
+        { transform: `rotate(${(-startDeg).toFixed(1)}deg)` },
+        { transform: `rotate(${(-(startDeg + 360)).toFixed(1)}deg)` },
+      ],
+      MORPH_SPIN_PERIOD_MS,
+      { fill: "none", iterations: Infinity }
+    );
+  } else {
+    entry.counterSpinAnim = null;
+  }
   if (!sharedSpin) return;
   const phaseMs =
     Math.max(0, performance.now() - sharedSpin.startTimeMs) %
@@ -1282,7 +1300,11 @@ function syncMorphSpin(
     entry.spinAnim = null;
     entry.counterSpinAnim = null;
     el.style.transform = "";
-    if (counterEl) counterEl.style.transform = "";
+    syncMorphWillChange(el, entry);
+    if (counterEl) {
+      counterEl.style.transform = "";
+      counterEl.style.willChange = "";
+    }
     return;
   }
 
@@ -1308,7 +1330,11 @@ function syncMorphSpin(
   );
   if (trajectory.durationMs === 0) {
     el.style.transform = "";
-    if (counterEl) counterEl.style.transform = "";
+    syncMorphWillChange(el, entry);
+    if (counterEl) {
+      counterEl.style.transform = "";
+      counterEl.style.willChange = "";
+    }
     return;
   }
 
@@ -1323,10 +1349,13 @@ function syncMorphSpin(
       entry.spinAnim?.cancel();
       entry.spinAnim = null;
       el.style.transform = "";
+      syncMorphWillChange(el, entry);
     },
   });
+  syncMorphWillChange(el, entry);
 
   if (counterEl) {
+    counterEl.style.willChange = "transform";
     const counterFrames = trajectory.samples.map((s, idx) => ({
       transform: `rotate(${(-s.r).toFixed(2)}deg)`,
       offset: trajectory.offsets[idx],
@@ -1342,6 +1371,7 @@ function syncMorphSpin(
           entry.counterSpinAnim?.cancel();
           entry.counterSpinAnim = null;
           counterEl.style.transform = "";
+          counterEl.style.willChange = "";
         },
       }
     );
@@ -1419,7 +1449,6 @@ function runMorphClipAnimation(
     plan.clipPaths.length >= 2 &&
     elapsedMs < plan.durationMs
   ) {
-    el.style.willChange = "clip-path, transform";
     const frames: Keyframe[] = plan.clipPaths.map((clipPath, idx) => ({
       clipPath,
       offset: plan.offsets[idx],
@@ -1428,31 +1457,28 @@ function runMorphClipAnimation(
       fill: "forwards",
       onFinished: () => {
         if (entry.morphToken !== morphToken) return;
+        entry.morphAnim?.cancel();
+        entry.morphAnim = null;
         if (nextTarget === 0 && entry.targetProgress === 0) {
-          entry.morphAnim?.cancel();
-          entry.morphAnim = null;
           el.style.clipPath = "";
-          el.style.willChange = "";
         } else if (nextTarget > 0) {
           el.style.clipPath = buildMorphPolygonString(nextTarget, {
             cornerRatio,
           });
         }
+        syncMorphWillChange(el, entry);
       },
     });
+    syncMorphWillChange(el, entry);
     if (entry.morphAnim && elapsedMs > 0) {
       entry.morphAnim.currentTime = Math.min(plan.durationMs, elapsedMs);
     }
     return;
   }
 
-  if (nextTarget > 0) {
-    el.style.clipPath = buildMorphPolygonString(nextTarget, { cornerRatio });
-    el.style.willChange = "clip-path, transform";
-  } else {
-    el.style.clipPath = "";
-    el.style.willChange = "";
-  }
+  el.style.clipPath =
+    nextTarget > 0 ? buildMorphPolygonString(nextTarget, { cornerRatio }) : "";
+  syncMorphWillChange(el, entry);
 }
 
 function applyShapeMorph(

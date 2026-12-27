@@ -1,83 +1,97 @@
 import { prefersReducedMotion } from "@/utils/client";
-import { resolveSeason, type SeasonId } from "@/utils/season";
-
-type Particle = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  rotation: number;
-  spin: number;
-  swayPhase: number;
-  swaySpeed: number;
-  swayAmp: number;
-  alpha: number;
-  colorIndex: number;
-  variant: number;
-};
+import {
+  getSeasonalParticleCount,
+  resolveSeason,
+  type SeasonId,
+} from "@/utils/season";
 
 type PaletteConfig = {
   light: string[];
   dark: string[];
-  countDesktop: number;
-  countMobile: number;
 };
 
-const SEASON_CONFIG: Record<SeasonId, PaletteConfig> = {
+const SEASON_PALETTES: Record<SeasonId, PaletteConfig> = {
   "new-year": {
     light: ["#81a1c1", "#5e81ac", "#9bb4cc"],
     dark: ["#eceff4", "#d8dee9", "#88c0d0"],
-    countDesktop: 34,
-    countMobile: 20,
   },
   valentine: {
     light: ["#b05a65", "#9f6c96", "#c47d86"],
     dark: ["#bf616a", "#b48ead", "#d08a96"],
-    countDesktop: 22,
-    countMobile: 14,
   },
   spring: {
     light: ["#b88b3a", "#9f6c96", "#c6929e"],
     dark: ["#ebcb8b", "#b48ead", "#d8a6b8"],
-    countDesktop: 24,
-    countMobile: 14,
   },
   easter: {
     light: ["#5e81ac", "#6b8f5c", "#b88b3a", "#9f6c96", "#b86b4b"],
     dark: ["#88c0d0", "#a3be8c", "#ebcb8b", "#b48ead", "#d08770"],
-    countDesktop: 22,
-    countMobile: 13,
   },
   halloween: {
     light: ["#b8633e", "#9f6c96", "#5e506b"],
     dark: ["#d08770", "#ebcb8b", "#b48ead"],
-    countDesktop: 24,
-    countMobile: 14,
   },
   spark: {
     light: ["#5e81ac", "#4c918e", "#b88b3a", "#6b8f5c", "#9f6c96", "#b86b4b"],
     dark: ["#88c0d0", "#8fbcbb", "#ebcb8b", "#a3be8c", "#b48ead", "#d08770"],
-    countDesktop: 32,
-    countMobile: 18,
   },
 };
 
-const CANVAS_CLASS = "season-canvas";
+type ShapeKind =
+  | "dot"
+  | "snowflake"
+  | "heart"
+  | "petal"
+  | "egg"
+  | "bat"
+  | "sparkle"
+  | "confetti";
+
+type ParticleSeed = {
+  x: number;
+  y: number;
+  size: number;
+  rot: number;
+  alpha: number;
+  colorIndex: number;
+  shape: ShapeKind;
+};
+
+const LAYER_CLASS = "season-layer";
+const TRACK_CLASS = "season-track";
+const TILE_CLASS = "season-tile";
 const RIBBON_CLASS = "season-aurora";
-const PARTICLE_ALPHA_SCALE = 0.78;
+const MOBILE_BREAKPOINT_PX = 640;
+const TILE_W = 1440;
+const TILE_H = 900;
+const PARTICLE_ALPHA_SCALE = 0.62;
+const AURORA_BAND_COUNT = 1;
 
 let activeSeason: SeasonId | null = null;
-let canvas: HTMLCanvasElement | null = null;
+let layer: HTMLDivElement | null = null;
+let track: HTMLDivElement | null = null;
+let tileA: HTMLImageElement | null = null;
+let tileB: HTMLImageElement | null = null;
 let ribbon: HTMLDivElement | null = null;
-let ctx: CanvasRenderingContext2D | null = null;
-let particles: Particle[] = [];
-let width = 0;
-let height = 0;
-let rafId = 0;
-let lastTs = 0;
+let auroraBand: HTMLSpanElement | null = null;
+let seeds: ParticleSeed[] = [];
+let tileUrls: { light: string; dark: string } | null = null;
+let lastIsMobile: boolean | null = null;
 let isDark = false;
 let themeObserver: MutationObserver | null = null;
+const urlCache = new Map<string, string>();
+
+function rand(min: number, max: number): number {
+  return min + Math.random() * (max - min);
+}
+
+function readIsDark(): boolean {
+  return document.documentElement.getAttribute("data-theme") === "dark";
+}
+
+function readIsMobile(): boolean {
+  return window.innerWidth < MOBILE_BREAKPOINT_PX;
+}
 
 function revealSeasonalElement(el: HTMLElement): void {
   if (prefersReducedMotion()) {
@@ -91,378 +105,208 @@ function revealSeasonalElement(el: HTMLElement): void {
   });
 }
 
+function getAuroraUrl(dark: boolean): string {
+  const key = dark ? "aurora|dark" : "aurora|light";
+  const cached = urlCache.get(key);
+  if (cached) return cached;
+  const colors = dark
+    ? ["#88c0d0", "#a3be8c", "#ebcb8b", "#b48ead"]
+    : ["#5e81ac", "#6b8f5c", "#b88b3a", "#9f6c96"];
+  const op = dark
+    ? ["0.48", "0.42", "0.38", "0.38"]
+    : ["0.34", "0.28", "0.26", "0.26"];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none"><defs><radialGradient id="g1" cx="20%" cy="0%" r="30%"><stop offset="0%" stop-color="${colors[0]}" stop-opacity="${op[0]}"/><stop offset="100%" stop-color="${colors[0]}" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="46%" cy="0%" r="32%"><stop offset="0%" stop-color="${colors[1]}" stop-opacity="${op[1]}"/><stop offset="100%" stop-color="${colors[1]}" stop-opacity="0"/></radialGradient><radialGradient id="g3" cx="70%" cy="0%" r="30%"><stop offset="0%" stop-color="${colors[2]}" stop-opacity="${op[2]}"/><stop offset="100%" stop-color="${colors[2]}" stop-opacity="0"/></radialGradient><radialGradient id="g4" cx="88%" cy="0%" r="26%"><stop offset="0%" stop-color="${colors[3]}" stop-opacity="${op[3]}"/><stop offset="100%" stop-color="${colors[3]}" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="120" fill="url(#g1)"/><rect width="1200" height="120" fill="url(#g2)"/><rect width="1200" height="120" fill="url(#g3)"/><rect width="1200" height="120" fill="url(#g4)"/></svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  urlCache.set(key, url);
+  return url;
+}
+
+function pickShape(season: SeasonId): ShapeKind {
+  switch (season) {
+    case "new-year":
+      return Math.random() < 0.34 ? "snowflake" : "dot";
+    case "valentine":
+      return Math.random() < 0.56 ? "heart" : "dot";
+    case "spring":
+      return "petal";
+    case "easter":
+      return Math.random() < 0.42 ? "egg" : "petal";
+    case "halloween":
+      return Math.random() < 0.24 ? "bat" : "dot";
+    case "spark":
+      return Math.random() < 0.36 ? "sparkle" : "confetti";
+  }
+}
+
+function renderSvgShape(
+  s: ParticleSeed,
+  color: string,
+  bandColor: string
+): string {
+  const tf = `translate(${s.x.toFixed(1)},${s.y.toFixed(1)})${s.rot ? ` rotate(${s.rot.toFixed(0)})` : ""}`;
+  const op = (s.alpha * PARTICLE_ALPHA_SCALE).toFixed(2);
+  const r = s.size;
+  switch (s.shape) {
+    case "dot":
+      return `<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${(r * 0.5).toFixed(1)}" fill="${color}" opacity="${op}"/>`;
+    case "snowflake": {
+      const dx = (r * 0.866).toFixed(1);
+      const dy = (r * 0.5).toFixed(1);
+      const rs = r.toFixed(1);
+      const sw = Math.max(0.85, r * 0.22).toFixed(2);
+      return `<g transform="${tf}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}"><line x1="0" y1="-${rs}" x2="0" y2="${rs}"/><line x1="-${dx}" y1="-${dy}" x2="${dx}" y2="${dy}"/><line x1="${dx}" y1="-${dy}" x2="-${dx}" y2="${dy}"/></g>`;
+    }
+    case "heart":
+      return `<path transform="${tf} scale(${(r / 9).toFixed(2)})" fill="${color}" opacity="${op}" d="M0 7 C-10 1 -7 -9 0 -3 C7 -9 10 1 0 7Z"/>`;
+    case "petal":
+      return `<ellipse transform="${tf}" rx="${(r * 0.45).toFixed(1)}" ry="${(r * 0.82).toFixed(1)}" fill="${color}" opacity="${op}"/>`;
+    case "egg":
+      return `<g transform="${tf} scale(${(r / 10).toFixed(2)})" opacity="${op}"><path fill="${color}" d="M0 -10 C6 -10 8 0.5 7 4.6 C6.3 9 3 10 0 10 C-3 10 -6.3 9 -7 4.6 C-8 0.5 -6 -10 0 -10Z"/><rect x="-7.2" y="-0.6" width="14.4" height="2.4" fill="${bandColor}"/></g>`;
+    case "bat":
+      return `<path transform="${tf} scale(${(r / 12).toFixed(2)})" fill="${color}" opacity="${op}" d="M0 -1.5 Q-6 -6 -12 -3 Q-7 1 -3 2 L0 5 L3 2 Q7 1 12 -3 Q6 -6 0 -1.5Z"/>`;
+    case "sparkle":
+      return `<path transform="${tf} scale(${(r / 9).toFixed(2)})" fill="${color}" opacity="${op}" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2Z"/>`;
+    case "confetti":
+      return `<rect transform="${tf}" x="${(-r * 0.7).toFixed(1)}" y="${(-r * 0.32).toFixed(1)}" width="${(r * 1.4).toFixed(1)}" height="${(r * 0.64).toFixed(1)}" rx="1.2" fill="${color}" opacity="${op}"/>`;
+  }
+}
+
+function buildSeeds(season: SeasonId, isMobile: boolean): ParticleSeed[] {
+  const count = getSeasonalParticleCount(season, isMobile);
+  const paletteLen = SEASON_PALETTES[season].light.length;
+  const list: ParticleSeed[] = [];
+  for (let i = 0; i < count; i++) {
+    const shape = pickShape(season);
+    const size =
+      shape === "dot"
+        ? rand(2, 3.6)
+        : shape === "snowflake"
+          ? rand(2.8, 4.4)
+          : shape === "bat"
+            ? rand(6.5, 9.5)
+            : shape === "egg"
+              ? rand(4.5, 6.5)
+              : rand(3.4, 5.4);
+    list.push({
+      x: rand(36, TILE_W - 36),
+      y: rand(24, TILE_H - 24),
+      size,
+      rot: shape === "dot" ? 0 : rand(-160, 160),
+      alpha: shape === "bat" ? rand(0.24, 0.38) : rand(0.34, 0.72),
+      colorIndex: Math.floor(rand(0, paletteLen)),
+      shape,
+    });
+  }
+  return list;
+}
+
+function buildTileUrl(season: SeasonId, dark: boolean): string {
+  const palette = dark
+    ? SEASON_PALETTES[season].dark
+    : SEASON_PALETTES[season].light;
+  const bandColor = dark
+    ? "rgba(46, 52, 64, 0.35)"
+    : "rgba(236, 239, 244, 0.55)";
+  const body = seeds
+    .map(s =>
+      renderSvgShape(s, palette[s.colorIndex % palette.length], bandColor)
+    )
+    .join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_W}" height="${TILE_H}" viewBox="0 0 ${TILE_W} ${TILE_H}">${body}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function applyTileSvg(): void {
+  if (!activeSeason || !tileA || !tileB) return;
+  if (!tileUrls) {
+    tileUrls = {
+      light: buildTileUrl(activeSeason, false),
+      dark: buildTileUrl(activeSeason, true),
+    };
+  }
+  const src = isDark ? tileUrls.dark : tileUrls.light;
+  if (tileA.getAttribute("src") !== src) tileA.src = src;
+  if (tileB.getAttribute("src") !== src) tileB.src = src;
+}
+
 function syncRibbon(season: SeasonId | null): void {
   if (season === "new-year") {
-    if (ribbon?.isConnected) return;
-    ribbon = document.createElement("div");
-    ribbon.className = RIBBON_CLASS;
-    ribbon.setAttribute("aria-hidden", "true");
-    ribbon.dataset.seasonVisible = "false";
-    for (let i = 0; i < 3; i++) {
-      const band = document.createElement("span");
-      band.className = `${RIBBON_CLASS}-band`;
-      ribbon.appendChild(band);
+    if (!ribbon?.isConnected) {
+      ribbon = document.createElement("div");
+      ribbon.className = RIBBON_CLASS;
+      ribbon.setAttribute("aria-hidden", "true");
+      ribbon.dataset.seasonVisible = "false";
+      for (let i = 0; i < AURORA_BAND_COUNT; i++) {
+        const band = document.createElement("span");
+        band.className = `${RIBBON_CLASS}-band`;
+        auroraBand = band;
+        ribbon.appendChild(band);
+      }
+      document.body.appendChild(ribbon);
+      revealSeasonalElement(ribbon);
     }
-    document.body.appendChild(ribbon);
-    revealSeasonalElement(ribbon);
+    if (auroraBand) {
+      auroraBand.style.backgroundImage = getAuroraUrl(isDark);
+    }
   } else {
     ribbon?.remove();
     ribbon = null;
+    auroraBand = null;
   }
 }
 
-function rand(min: number, max: number): number {
-  return min + Math.random() * (max - min);
+function createTileImage(): HTMLImageElement {
+  const img = document.createElement("img");
+  img.className = TILE_CLASS;
+  img.alt = "";
+  img.width = TILE_W;
+  img.height = TILE_H;
+  img.decoding = "async";
+  img.setAttribute("aria-hidden", "true");
+  return img;
 }
 
-function readIsDark(): boolean {
-  return document.documentElement.getAttribute("data-theme") === "dark";
-}
+function syncTrack(season: SeasonId): void {
+  if (!layer) return;
+  const isMobile = readIsMobile();
+  seeds = buildSeeds(season, isMobile);
+  tileUrls = null;
+  lastIsMobile = isMobile;
 
-type ParticleBuilder = (baseY: number, colorCount: number) => Particle;
-
-function makeParticle(
-  baseY: number,
-  colorCount: number,
-  overrides: Partial<Particle>
-): Particle {
-  return {
-    x: rand(0, width),
-    y: baseY,
-    vx: rand(-6, 6),
-    vy: rand(16, 40),
-    size: rand(2, 6),
-    rotation: rand(0, Math.PI * 2),
-    spin: rand(-0.6, 0.6),
-    swayPhase: rand(0, Math.PI * 2),
-    swaySpeed: rand(0.7, 1.5),
-    swayAmp: rand(8, 22),
-    alpha: rand(0.24, 0.58),
-    colorIndex: Math.floor(rand(0, colorCount)),
-    variant: 0,
-    ...overrides,
-  };
-}
-
-const PARTICLE_BUILDERS: Record<SeasonId, ParticleBuilder> = {
-  "new-year": (baseY, count) =>
-    makeParticle(baseY, count, {
-      size: rand(2, 6.2),
-      alpha: rand(0.28, 0.72),
-      variant: Math.random() < 0.28 ? 1 : 0,
-    }),
-  valentine: (baseY, count) =>
-    makeParticle(baseY, count, {
-      vx: rand(-4, 4),
-      vy: -rand(12, 26),
-      size: rand(4, 9),
-      rotation: rand(-0.35, 0.35),
-      spin: rand(-0.25, 0.25),
-      swaySpeed: rand(0.8, 1.4),
-      swayAmp: rand(8, 20),
-      alpha: rand(0.18, 0.42),
-      variant: Math.random() < 0.55 ? 1 : 0,
-    }),
-  spring: (baseY, count) =>
-    makeParticle(baseY, count, {
-      vx: rand(6, 18),
-      vy: rand(16, 32),
-      size: rand(4.5, 8.5),
-      spin: rand(-0.9, 0.9),
-      swaySpeed: rand(1, 1.8),
-      swayAmp: rand(12, 26),
-      alpha: rand(0.24, 0.52),
-    }),
-  easter: (baseY, count) => {
-    const isEgg = Math.random() < 0.38;
-    return makeParticle(baseY, count, {
-      vx: rand(-5, 9),
-      vy: isEgg ? rand(11, 20) : rand(16, 30),
-      size: isEgg ? rand(6, 9.5) : rand(4, 7.5),
-      rotation: isEgg ? rand(-0.25, 0.25) : rand(0, Math.PI * 2),
-      spin: isEgg ? rand(-0.3, 0.3) : rand(-0.9, 0.9),
-      swaySpeed: rand(0.7, 1.3),
-      alpha: isEgg ? rand(0.28, 0.5) : rand(0.22, 0.46),
-      variant: isEgg ? 1 : 0,
-    });
-  },
-  halloween: (baseY, count) => {
-    const isBat = Math.random() < 0.2;
-    return makeParticle(baseY, count, {
-      y: isBat ? rand(24, Math.min(220, height * 0.34)) : baseY,
-      vx: isBat ? rand(14, 28) * (Math.random() < 0.5 ? 1 : -1) : rand(-6, 6),
-      vy: isBat ? rand(-4, 4) : -rand(14, 32),
-      size: isBat ? rand(9, 13) : rand(2, 4.5),
-      rotation: 0,
-      spin: 0,
-      swaySpeed: isBat ? rand(3.2, 4.5) : rand(0.9, 1.8),
-      swayAmp: isBat ? rand(6, 12) : rand(8, 18),
-      alpha: isBat ? rand(0.18, 0.32) : rand(0.24, 0.58),
-      colorIndex: isBat ? 2 : Math.floor(rand(0, 2)),
-      variant: isBat ? 1 : 0,
-    });
-  },
-  spark: (baseY, count) => {
-    const isStar = Math.random() < 0.34;
-    return makeParticle(baseY, count, {
-      vx: rand(-10, 10),
-      vy: isStar ? rand(10, 22) : rand(22, 46),
-      size: isStar ? rand(4, 7.5) : rand(4.5, 8.5),
-      spin: rand(-2.2, 2.2),
-      swaySpeed: rand(1.1, 2.2),
-      swayAmp: rand(10, 24),
-      alpha: isStar ? rand(0.32, 0.72) : rand(0.3, 0.62),
-      variant: isStar ? 1 : 0,
-    });
-  },
-};
-
-function createParticle(season: SeasonId, initial: boolean): Particle {
-  const rising = season === "valentine" || season === "halloween";
-  const baseY = initial
-    ? rand(0, height)
-    : rising
-      ? height + rand(12, 48)
-      : -rand(12, 48);
-  return PARTICLE_BUILDERS[season](baseY, SEASON_CONFIG[season].light.length);
-}
-
-function drawSnowflake(c: CanvasRenderingContext2D, r: number): void {
-  c.beginPath();
-  for (let i = 0; i < 3; i++) {
-    const angle = (i * Math.PI) / 3;
-    const dx = Math.cos(angle) * r;
-    const dy = Math.sin(angle) * r;
-    c.moveTo(-dx, -dy);
-    c.lineTo(dx, dy);
+  if (!track?.isConnected) {
+    track = document.createElement("div");
+    track.className = TRACK_CLASS;
+    tileA = createTileImage();
+    tileB = createTileImage();
+    track.append(tileA, tileB);
+    layer.replaceChildren(track);
   }
-  c.lineWidth = Math.max(1, r * 0.2);
-  c.lineCap = "round";
-  c.stroke();
-}
-
-function drawHeart(c: CanvasRenderingContext2D, r: number): void {
-  c.beginPath();
-  c.moveTo(0, r * 0.42);
-  c.bezierCurveTo(-r * 1.15, -r * 0.2, -r * 0.6, -r * 1.05, 0, -r * 0.35);
-  c.bezierCurveTo(r * 0.6, -r * 1.05, r * 1.15, -r * 0.2, 0, r * 0.42);
-  c.fill();
-}
-
-function drawPetal(c: CanvasRenderingContext2D, r: number): void {
-  c.beginPath();
-  c.ellipse(0, 0, r * 0.55, r, 0, 0, Math.PI * 2);
-  c.fill();
-}
-
-function drawEgg(
-  c: CanvasRenderingContext2D,
-  r: number,
-  bandColor: string
-): void {
-  c.beginPath();
-  c.moveTo(0, -r);
-  c.bezierCurveTo(r * 0.62, -r, r * 0.78, r * 0.05, r * 0.72, r * 0.46);
-  c.bezierCurveTo(r * 0.65, r * 0.9, r * 0.32, r, 0, r);
-  c.bezierCurveTo(-r * 0.32, r, -r * 0.65, r * 0.9, -r * 0.72, r * 0.46);
-  c.bezierCurveTo(-r * 0.78, r * 0.05, -r * 0.62, -r, 0, -r);
-  c.fill();
-
-  c.save();
-  c.clip();
-  c.fillStyle = bandColor;
-  c.fillRect(-r, -r * 0.08, r * 2, r * 0.22);
-  c.restore();
-}
-
-function drawBat(c: CanvasRenderingContext2D, r: number, flap: number): void {
-  const wing = r * (0.45 + Math.sin(flap) * 0.28);
-  c.beginPath();
-  c.moveTo(0, -r * 0.12);
-  c.quadraticCurveTo(-r * 0.48, -wing, -r, -wing * 0.25);
-  c.quadraticCurveTo(-r * 0.58, r * 0.05, -r * 0.24, r * 0.12);
-  c.lineTo(0, r * 0.28);
-  c.lineTo(r * 0.24, r * 0.12);
-  c.quadraticCurveTo(r * 0.58, r * 0.05, r, -wing * 0.25);
-  c.quadraticCurveTo(r * 0.48, -wing, 0, -r * 0.12);
-  c.fill();
-}
-
-function drawSparkle(c: CanvasRenderingContext2D, r: number): void {
-  c.beginPath();
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2;
-    const mid = a + Math.PI / 4;
-    const ox = Math.cos(a) * r;
-    const oy = Math.sin(a) * r;
-    const ix = Math.cos(mid) * r * 0.26;
-    const iy = Math.sin(mid) * r * 0.26;
-    if (i === 0) c.moveTo(ox, oy);
-    else c.lineTo(ox, oy);
-    c.lineTo(ix, iy);
-  }
-  c.closePath();
-  c.fill();
-}
-
-function drawDot(c: CanvasRenderingContext2D, r: number): void {
-  c.beginPath();
-  c.arc(0, 0, r, 0, Math.PI * 2);
-  c.fill();
-}
-
-type ParticleDrawer = (
-  c: CanvasRenderingContext2D,
-  p: Particle,
-  eggBand: string
-) => void;
-
-const PARTICLE_DRAWERS: Record<SeasonId, ParticleDrawer> = {
-  "new-year": (c, p) => {
-    if (p.variant === 1) drawSnowflake(c, p.size);
-    else drawDot(c, p.size * 0.45);
-  },
-  valentine: (c, p) => {
-    if (p.variant === 1) drawHeart(c, p.size);
-    else drawDot(c, p.size * 0.42);
-  },
-  spring: (c, p) => drawPetal(c, p.size * 0.65),
-  easter: (c, p, eggBand) => {
-    if (p.variant === 1) drawEgg(c, p.size, eggBand);
-    else drawPetal(c, p.size * 0.6);
-  },
-  halloween: (c, p) => {
-    if (p.variant === 1) drawBat(c, p.size, p.swayPhase);
-    else drawDot(c, p.size * 0.55);
-  },
-  spark: (c, p) => {
-    if (p.variant === 1) {
-      drawSparkle(c, p.size);
-      return;
-    }
-    const tumble = Math.max(0.28, Math.abs(Math.cos(p.swayPhase * 1.6)));
-    c.fillRect(
-      -p.size * 0.55,
-      -p.size * 0.24 * tumble,
-      p.size * 1.1,
-      p.size * 0.48 * tumble
-    );
-  },
-};
-
-function renderFrame(): void {
-  if (!ctx || !activeSeason) return;
-  const c = ctx;
-  const palette = isDark
-    ? SEASON_CONFIG[activeSeason].dark
-    : SEASON_CONFIG[activeSeason].light;
-  const eggBand = isDark
-    ? "rgba(46, 52, 64, 0.35)"
-    : "rgba(236, 239, 244, 0.55)";
-  const drawParticle = PARTICLE_DRAWERS[activeSeason];
-
-  c.clearRect(0, 0, width, height);
-
-  for (const p of particles) {
-    const color = palette[p.colorIndex % palette.length];
-    c.save();
-    c.translate(p.x, p.y);
-    c.rotate(p.rotation);
-    const rawAlpha =
-      activeSeason === "spark" && p.variant === 1
-        ? p.alpha * (0.65 + 0.35 * Math.sin(p.swayPhase * 2.1))
-        : p.alpha;
-    c.globalAlpha = rawAlpha * PARTICLE_ALPHA_SCALE;
-    c.fillStyle = color;
-    c.strokeStyle = color;
-    drawParticle(c, p, eggBand);
-    c.restore();
-  }
-}
-
-function step(ts: number): void {
-  rafId = 0;
-  if (!activeSeason || document.hidden || prefersReducedMotion()) return;
-
-  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60;
-  lastTs = ts;
-
-  for (const p of particles) {
-    p.swayPhase += p.swaySpeed * dt;
-    p.x += (p.vx + Math.sin(p.swayPhase) * p.swayAmp * 0.35) * dt;
-    p.y += p.vy * dt;
-    p.rotation += p.spin * dt;
-
-    const outBottom = p.y > height + 36;
-    const outTop = p.y < -36;
-    const outSide = p.x > width + 36 || p.x < -36;
-
-    if (activeSeason === "halloween" && p.variant === 1) {
-      if (p.x > width + 36) p.x = -24;
-      if (p.x < -36) p.x = width + 24;
-      if (p.y < 16 || p.y > Math.min(260, height * 0.4)) p.vy *= -1;
-    } else if (activeSeason === "valentine" || activeSeason === "halloween") {
-      if (outTop || outSide)
-        Object.assign(p, createParticle(activeSeason, false));
-    } else if (outBottom || outSide) {
-      Object.assign(p, createParticle(activeSeason, false));
-    }
-  }
-
-  renderFrame();
-  rafId = requestAnimationFrame(step);
-}
-
-function startLoop(): void {
-  if (rafId || !activeSeason || document.hidden) return;
-  if (prefersReducedMotion()) {
-    renderFrame();
-    return;
-  }
-  lastTs = 0;
-  rafId = requestAnimationFrame(step);
-}
-
-function stopLoop(): void {
-  if (rafId) {
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-  }
-  lastTs = 0;
-}
-
-function resizeCanvas(): void {
-  if (!canvas || !ctx || !activeSeason) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  width = window.innerWidth;
-  height = window.innerHeight;
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  const cfg = SEASON_CONFIG[activeSeason];
-  const targetCount = width < 640 ? cfg.countMobile : cfg.countDesktop;
-  if (particles.length === 0) {
-    particles = Array.from({ length: targetCount }, () =>
-      createParticle(activeSeason!, true)
-    );
-  } else if (particles.length > targetCount) {
-    particles.length = targetCount;
+  if (season === "valentine" || season === "halloween") {
+    track.dataset.dir = "rise";
   } else {
-    while (particles.length < targetCount) {
-      particles.push(createParticle(activeSeason, true));
-    }
+    delete track.dataset.dir;
   }
-  renderFrame();
+  applyTileSvg();
+}
+
+function recolorLayer(): void {
+  if (!activeSeason) return;
+  if (auroraBand) {
+    auroraBand.style.backgroundImage = getAuroraUrl(isDark);
+  }
+  applyTileSvg();
 }
 
 function teardown(): void {
-  stopLoop();
   syncRibbon(null);
-  canvas?.remove();
-  canvas = null;
-  ctx = null;
-  particles = [];
+  layer?.remove();
+  layer = null;
+  track = null;
+  tileA = null;
+  tileB = null;
+  seeds = [];
+  tileUrls = null;
+  lastIsMobile = null;
   activeSeason = null;
   delete document.documentElement.dataset.season;
 }
@@ -481,27 +325,22 @@ function mountSeason(): void {
   isDark = readIsDark();
   syncRibbon(next);
 
-  if (activeSeason === next && canvas?.isConnected) {
-    startLoop();
+  if (activeSeason === next && layer?.isConnected) {
+    recolorLayer();
     return;
   }
 
-  stopLoop();
   activeSeason = next;
-  particles = [];
-
-  if (!canvas?.isConnected) {
-    canvas = document.createElement("canvas");
-    canvas.className = CANVAS_CLASS;
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.dataset.seasonVisible = "false";
-    document.body.appendChild(canvas);
-    ctx = canvas.getContext("2d");
+  if (!layer?.isConnected) {
+    layer = document.createElement("div");
+    layer.className = LAYER_CLASS;
+    layer.setAttribute("aria-hidden", "true");
+    layer.dataset.seasonVisible = "false";
+    document.body.appendChild(layer);
   }
 
-  resizeCanvas();
-  startLoop();
-  revealSeasonalElement(canvas);
+  syncTrack(next);
+  revealSeasonalElement(layer);
 }
 
 document.addEventListener("astro:before-swap", event => {
@@ -524,12 +363,12 @@ document.addEventListener("astro:after-swap", () => {
     ribbon.dataset.seasonVisible = "true";
     document.body.appendChild(ribbon);
   }
-  if (canvas && !canvas.isConnected) {
-    canvas.dataset.seasonVisible = "true";
-    document.body.appendChild(canvas);
+  if (layer && !layer.isConnected) {
+    layer.dataset.seasonVisible = "true";
+    document.body.appendChild(layer);
   }
   isDark = readIsDark();
-  startLoop();
+  recolorLayer();
 });
 
 document.addEventListener("astro:page-load", () => {
@@ -539,7 +378,7 @@ document.addEventListener("astro:page-load", () => {
     if (!themeObserver) {
       themeObserver = new MutationObserver(() => {
         isDark = readIsDark();
-        if (activeSeason) renderFrame();
+        recolorLayer();
       });
       themeObserver.observe(document.documentElement, {
         attributes: true,
@@ -555,8 +394,14 @@ document.addEventListener("astro:page-load", () => {
   }
 });
 
-window.addEventListener("resize", resizeCanvas, { passive: true });
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopLoop();
-  else startLoop();
-});
+window.addEventListener(
+  "resize",
+  () => {
+    if (!activeSeason || !layer?.isConnected) return;
+    const nextIsMobile = readIsMobile();
+    if (nextIsMobile !== lastIsMobile) {
+      syncTrack(activeSeason);
+    }
+  },
+  { passive: true }
+);

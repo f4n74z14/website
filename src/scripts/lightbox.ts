@@ -106,6 +106,9 @@ export function initLightbox(
     image.alt = alt;
     image.draggable = false;
     image.className = "lightbox-image";
+    if (trigger.dataset.parallaxTransparent === "true") {
+      image.dataset.transparent = "true";
+    }
 
     function createIconButton(
       size: "small" | "extra-small",
@@ -160,6 +163,10 @@ export function initLightbox(
     let targetRadius = 16;
     let state: LightboxTransform = { scale: 1, x: 0, y: 0 };
     let closeTimer = 0;
+    let willChangeTimer = 0;
+    let gestureRaf = 0;
+    let pendingPointer: { clientX: number; clientY: number } | null = null;
+    let pendingTouch: TouchEvent | null = null;
 
     let didDrag = false;
     let dragStartX = 0;
@@ -231,6 +238,34 @@ export function initLightbox(
       }
     }
 
+    function engageWillChange(idleClearMs?: number) {
+      clearTimeout(willChangeTimer);
+      image.style.willChange = "transform, opacity";
+      if (idleClearMs !== undefined) {
+        willChangeTimer = window.setTimeout(() => {
+          if (
+            !fsm.isPanning() &&
+            !fsm.isSwiping() &&
+            fsm.getPhase() !== "PINCHING"
+          ) {
+            image.style.willChange = "";
+          }
+        }, idleClearMs);
+      }
+    }
+
+    function releaseWillChange() {
+      clearTimeout(willChangeTimer);
+      willChangeTimer = 0;
+      if (
+        !fsm.isPanning() &&
+        !fsm.isSwiping() &&
+        fsm.getPhase() !== "PINCHING"
+      ) {
+        image.style.willChange = "";
+      }
+    }
+
     function setImageTransition(
       durationMs: number | null,
       easing: string = zoomEase
@@ -239,6 +274,7 @@ export function initLightbox(
         image.style.transition = "none";
         return;
       }
+      engageWillChange(durationMs + 60);
       image.style.transition = `transform ${durationMs}ms ${easing}, border-radius ${durationMs}ms ${easing}, opacity ${durationMs}ms ${effectsEase}`;
     }
 
@@ -382,11 +418,81 @@ export function initLightbox(
     function onWheel(e: WheelEvent) {
       e.preventDefault();
       if (fsm.isClosing()) return;
+      engageWillChange(180);
       const sensitivity = e.ctrlKey ? 0.008 : 0.0018;
       const factor = Math.exp(-e.deltaY * sensitivity);
       const next = state.scale * factor;
       const snapped = next < 1.04 && e.deltaY > 0 ? 1 : next;
       setScaleAt(snapped, e.clientX, e.clientY, null);
+    }
+
+    function applySingleDrag(clientX: number, clientY: number) {
+      const dx = clientX - dragStartX;
+      const dy = clientY - dragStartY;
+      if (Math.hypot(dx, dy) > 6) didDrag = true;
+
+      if (fsm.isPanning()) {
+        const clamped = clampPan(
+          state.scale,
+          dragOriginX + dx,
+          dragOriginY + dy,
+          targetRect.width,
+          targetRect.height,
+          window.innerWidth,
+          window.innerHeight
+        );
+        state = { scale: state.scale, x: clamped.x, y: clamped.y };
+        applyState(null);
+      } else if (fsm.isSwiping() && didDrag) {
+        applySwipeDrag(dx, dy, clientY);
+      }
+    }
+
+    function flushGestureFrame() {
+      gestureRaf = 0;
+      if (fsm.isClosing()) return;
+      if (pendingPointer) {
+        const pt = pendingPointer;
+        pendingPointer = null;
+        applySingleDrag(pt.clientX, pt.clientY);
+      }
+      if (pendingTouch) {
+        const te = pendingTouch;
+        pendingTouch = null;
+        const t = te.touches;
+        if (t.length === 2 && pinchStartDist > 0) {
+          const dist = Math.hypot(
+            t[1].clientX - t[0].clientX,
+            t[1].clientY - t[0].clientY
+          );
+          const midX = (t[0].clientX + t[1].clientX) / 2;
+          const midY = (t[0].clientY + t[1].clientY) / 2;
+          setScaleAt(
+            pinchStartScale * (dist / pinchStartDist),
+            midX,
+            midY,
+            null
+          );
+          return;
+        }
+        if (t.length !== 1) return;
+        applySingleDrag(t[0].clientX, t[0].clientY);
+      }
+    }
+
+    function scheduleGestureFrame() {
+      if (!gestureRaf) {
+        gestureRaf = requestAnimationFrame(flushGestureFrame);
+      }
+    }
+
+    function cancelPendingGestureFrame() {
+      if (gestureRaf) {
+        cancelAnimationFrame(gestureRaf);
+        gestureRaf = 0;
+      }
+      pendingPointer = null;
+      pendingTouch = null;
     }
 
     function onPointerDown(e: PointerEvent) {
@@ -408,11 +514,13 @@ export function initLightbox(
 
       if (state.scale > LIGHTBOX_MIN_SCALE + 0.01) {
         fsm.transition("PAN_START");
+        engageWillChange();
         image.setPointerCapture(e.pointerId);
         syncControls();
         e.preventDefault();
       } else if (e.target === image) {
         fsm.transition("SWIPE_START");
+        engageWillChange();
         image.setPointerCapture(e.pointerId);
         e.preventDefault();
       }
@@ -420,25 +528,8 @@ export function initLightbox(
 
     function onPointerMove(e: PointerEvent) {
       if (fsm.isClosing() || (!fsm.isPanning() && !fsm.isSwiping())) return;
-      const dx = e.clientX - dragStartX;
-      const dy = e.clientY - dragStartY;
-      if (Math.hypot(dx, dy) > 6) didDrag = true;
-
-      if (fsm.isPanning()) {
-        const clamped = clampPan(
-          state.scale,
-          dragOriginX + dx,
-          dragOriginY + dy,
-          targetRect.width,
-          targetRect.height,
-          window.innerWidth,
-          window.innerHeight
-        );
-        state = { scale: state.scale, x: clamped.x, y: clamped.y };
-        applyState(null);
-      } else if (fsm.isSwiping() && didDrag) {
-        applySwipeDrag(dx, dy, e.clientY);
-      }
+      pendingPointer = { clientX: e.clientX, clientY: e.clientY };
+      scheduleGestureFrame();
     }
 
     function applySwipeDrag(dx: number, dy: number, clientY: number) {
@@ -460,6 +551,8 @@ export function initLightbox(
 
     function onPointerUp(e: PointerEvent) {
       if (!fsm.isPanning() && !fsm.isSwiping()) return;
+      if (gestureRaf && pendingPointer) flushGestureFrame();
+      cancelPendingGestureFrame();
       if (image.hasPointerCapture(e.pointerId)) {
         image.releasePointerCapture(e.pointerId);
       }
@@ -474,6 +567,8 @@ export function initLightbox(
         } else {
           applyState(zoomDurationMs);
         }
+      } else {
+        releaseWillChange();
       }
     }
 
@@ -509,6 +604,7 @@ export function initLightbox(
       const t = e.touches;
       if (t.length === 2) {
         fsm.transition("PINCH_START");
+        engageWillChange();
         pinchStartDist = Math.hypot(
           t[1].clientX - t[0].clientX,
           t[1].clientY - t[0].clientY
@@ -540,9 +636,11 @@ export function initLightbox(
 
         if (state.scale > LIGHTBOX_MIN_SCALE + 0.01) {
           fsm.transition("PAN_START");
+          engageWillChange();
           syncControls();
         } else if (e.target === image) {
           fsm.transition("SWIPE_START");
+          engageWillChange();
         }
       }
     }
@@ -550,43 +648,20 @@ export function initLightbox(
     function onTouchMove(e: TouchEvent) {
       if (fsm.isClosing()) return;
       const t = e.touches;
-      if (t.length === 2 && pinchStartDist > 0) {
+      if (
+        (t.length === 2 && pinchStartDist > 0) ||
+        (t.length === 1 && (fsm.isPanning() || fsm.isSwiping()))
+      ) {
         e.preventDefault();
-        const dist = Math.hypot(
-          t[1].clientX - t[0].clientX,
-          t[1].clientY - t[0].clientY
-        );
-        const midX = (t[0].clientX + t[1].clientX) / 2;
-        const midY = (t[0].clientY + t[1].clientY) / 2;
-        setScaleAt(pinchStartScale * (dist / pinchStartDist), midX, midY, null);
-        return;
-      }
-      if (t.length !== 1) return;
-      const dx = t[0].clientX - dragStartX;
-      const dy = t[0].clientY - dragStartY;
-      if (Math.hypot(dx, dy) > 6) didDrag = true;
-
-      if (fsm.isPanning()) {
-        e.preventDefault();
-        const clamped = clampPan(
-          state.scale,
-          dragOriginX + dx,
-          dragOriginY + dy,
-          targetRect.width,
-          targetRect.height,
-          window.innerWidth,
-          window.innerHeight
-        );
-        state = { scale: state.scale, x: clamped.x, y: clamped.y };
-        applyState(null);
-      } else if (fsm.isSwiping() && didDrag) {
-        e.preventDefault();
-        applySwipeDrag(dx, dy, t[0].clientY);
+        pendingTouch = e;
+        scheduleGestureFrame();
       }
     }
 
     function onTouchEnd(e: TouchEvent) {
       if (e.touches.length > 0) return;
+      if (gestureRaf && pendingTouch) flushGestureFrame();
+      cancelPendingGestureFrame();
       const wasSwiping = fsm.isSwiping();
       const dy = lastMoveY - dragStartY;
       fsm.transition("GESTURE_END");
@@ -602,14 +677,19 @@ export function initLightbox(
         resetZoom(zoomDurationMs);
       } else {
         syncControls();
+        releaseWillChange();
       }
     }
 
     function finishClose(restoreFocus: boolean) {
       clearTimeout(closeTimer);
+      clearTimeout(willChangeTimer);
+      cancelPendingGestureFrame();
+      image.style.willChange = "";
       trigger.style.visibility = "";
       dialog.remove();
       document.documentElement.style.overflow = "";
+      window.dispatchEvent(new CustomEvent("app:modal-state"));
       if (restoreFocus && lastFocused.isConnected) {
         lastFocused.focus({ preventScroll: true });
       }
@@ -725,6 +805,7 @@ export function initLightbox(
       dialog.setAttribute("data-open", "true");
     } else {
       const flip = computeFlipTransform(sourceRect, targetRect);
+      engageWillChange(openDurationMs + 80);
       setImageTransition(null);
       image.style.transform = toTransformCss(flip);
       image.style.borderRadius = `${sourceRadius / flip.scale}px`;
@@ -737,6 +818,7 @@ export function initLightbox(
       dialog.setAttribute("data-open", "true");
     }
 
+    window.dispatchEvent(new CustomEvent("app:modal-state"));
     fsm.transition("OPEN_COMMIT");
     closeButton.focus();
   }
