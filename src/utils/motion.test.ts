@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   SPRING_PRESETS,
+  bakeCircularWipeTrajectory,
   bakeCloseTrajectory,
   bakeShapeMorphTrajectory,
   bakeSpringTrajectory,
@@ -248,6 +249,36 @@ test("computeCircularWipeRadius covers farthest viewport corner", () => {
   const radius = computeCircularWipeRadius(900, 32, 1000, 800);
   assert.ok(Math.abs(radius - Math.hypot(900, 768)) < 1e-6);
   assert.equal(computeCircularWipeRadius(0, 0, 0, 0), 0);
+});
+
+test("bakeCircularWipeTrajectory emits ~120Hz monotonic clip-path frames ending at endRadius", () => {
+  const endRadius = computeCircularWipeRadius(900, 32, 1000, 800);
+  const wipe = bakeCircularWipeTrajectory(900, 32, endRadius);
+  assert.ok(wipe.durationMs >= 400 && wipe.durationMs <= 550);
+  assert.equal(wipe.clipPaths.length, wipe.offsets.length);
+  assert.ok(wipe.clipPaths.length >= 40);
+  assert.equal(wipe.offsets[0], 0);
+  assert.equal(wipe.offsets[wipe.offsets.length - 1], 1);
+  assert.equal(wipe.clipPaths[0], "circle(0.0px at 900.0px 32.0px)");
+  assert.equal(
+    wipe.clipPaths[wipe.clipPaths.length - 1],
+    `circle(${endRadius.toFixed(1)}px at 900.0px 32.0px)`
+  );
+
+  let prevRadius = -1;
+  for (const frame of wipe.clipPaths) {
+    const match = /^circle\(([0-9.]+)px at 900\.0px 32\.0px\)$/.exec(frame);
+    assert.ok(match, `Unexpected clipPath frame: ${frame}`);
+    const r = Number.parseFloat(match[1]);
+    assert.ok(
+      r >= prevRadius,
+      `Expected non-decreasing radius: ${r} < ${prevRadius}`
+    );
+    prevRadius = r;
+  }
+
+  assert.throws(() => bakeCircularWipeTrajectory(Number.NaN, 0, 100));
+  assert.throws(() => bakeCircularWipeTrajectory(0, 0, 0));
 });
 
 test("computeMagneticPull clamps pointer pull safely and applies resting lift", () => {

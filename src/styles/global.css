@@ -694,6 +694,10 @@
     animation: none;
   }
 
+  html[data-theme-transition]::view-transition-group(*) {
+    animation-duration: 0ms;
+  }
+
   html[data-theme-transition]::view-transition-old(root),
   html[data-theme-transition]::view-transition-new(root) {
     animation: none;

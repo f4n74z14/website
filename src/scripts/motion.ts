@@ -1,6 +1,7 @@
 import { prefersReducedMotion, triggerHapticTick } from "@/utils/client";
 import {
   SPRING_PRESETS,
+  bakeCircularWipeTrajectory,
   bakeCloseTrajectory,
   bakeShapeMorphTrajectory,
   bakeSpringTrajectory,
@@ -132,6 +133,42 @@ export function runWaapi(
     });
   }
   return anim;
+}
+
+export function playRadialWipe(
+  el: HTMLElement,
+  originX: number,
+  originY: number,
+  endRadius: number,
+  options?: {
+    config?: SpringConfig;
+    pseudoElement?: string;
+    fill?: FillMode;
+    onFinished?: () => void;
+    onCancel?: () => void;
+  }
+): Animation | null {
+  if (endRadius <= 0) {
+    options?.onFinished?.();
+    return null;
+  }
+  const plan = bakeCircularWipeTrajectory(
+    originX,
+    originY,
+    endRadius,
+    options?.config ?? SPRING_PRESETS.effectsDefault
+  );
+  const frames: Keyframe[] = plan.clipPaths.map((clipPath, idx) => ({
+    clipPath,
+    offset: plan.offsets[idx],
+  }));
+  return runWaapi(el, frames, plan.durationMs, {
+    easing: "linear",
+    fill: options?.fill ?? "forwards",
+    pseudoElement: options?.pseudoElement,
+    onFinished: options?.onFinished,
+    onCancel: options?.onCancel,
+  });
 }
 
 function buildWaapiGroup(

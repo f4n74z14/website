@@ -1,13 +1,11 @@
 import {
   prefersReducedMotion,
-  readCssDurationMs,
-  readCssMotionVar,
   safeStorageGet,
   safeStorageRemove,
   safeStorageSet,
   triggerHapticTick,
 } from "@/utils/client";
-import { runWaapi } from "@/scripts/motion";
+import { playRadialWipe } from "@/scripts/motion";
 import { ensures, isPositiveFinite } from "@/utils/contract";
 import { computeCircularWipeRadius } from "@/utils/motion";
 import {
@@ -114,7 +112,11 @@ function toggleThemeWithWipe(btn: HTMLElement): void {
   triggerHapticTick();
 
   const startVt = document.startViewTransition?.bind(document);
-  if (prefersReducedMotion() || !startVt) {
+  if (
+    prefersReducedMotion() ||
+    !startVt ||
+    document.visibilityState === "hidden"
+  ) {
     themeValue = nextTheme;
     persist();
     return;
@@ -150,27 +152,10 @@ function toggleThemeWithWipe(btn: HTMLElement): void {
       if (gen !== wipeGeneration || activeThemeTransition !== transition) {
         return;
       }
-      const durationMs = readCssDurationMs(
-        "--duration-spatial-default",
-        460,
-        root
-      );
-      const easing = readCssMotionVar("--ease-out-expo", root);
-      activeWipeAnim = runWaapi(
-        root,
-        {
-          clipPath: [
-            `circle(0px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`,
-            `circle(${endRadius.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`,
-          ],
-        },
-        durationMs,
-        {
-          easing,
-          fill: "forwards",
-          pseudoElement: "::view-transition-new(root)",
-        }
-      );
+      activeWipeAnim = playRadialWipe(root, x, y, endRadius, {
+        pseudoElement: "::view-transition-new(root)",
+        fill: "forwards",
+      });
     },
     () => {}
   );

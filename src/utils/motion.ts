@@ -409,6 +409,44 @@ export function computeCircularWipeRadius(
   );
 }
 
+export type BakedCircularWipe = {
+  durationMs: Milliseconds;
+  offsets: number[];
+  clipPaths: string[];
+};
+
+export function bakeCircularWipeTrajectory(
+  originX: number,
+  originY: number,
+  endRadius: number,
+  config: SpringConfig = SPRING_PRESETS.effectsDefault
+): BakedCircularWipe {
+  requires(
+    isFiniteNumber(originX) && isFiniteNumber(originY),
+    "bakeCircularWipeTrajectory requires finite origin coordinates"
+  );
+  requires(
+    isPositiveFinite(endRadius),
+    `bakeCircularWipeTrajectory requires positive finite radius, got ${endRadius}`
+  );
+  const baked = bakeSpringTrajectory({ p: 0 }, { p: 1 }, config);
+  const ox = originX.toFixed(1);
+  const oy = originY.toFixed(1);
+  const clipPaths = baked.samples.map(sample => {
+    const r = Math.max(0, sample.p * endRadius);
+    return `circle(${r.toFixed(1)}px at ${ox}px ${oy}px)`;
+  });
+  ensures(
+    clipPaths.length === baked.offsets.length && clipPaths.length >= 2,
+    "bakeCircularWipeTrajectory must emit matching offsets and clipPaths"
+  );
+  return {
+    durationMs: baked.durationMs,
+    offsets: baked.offsets,
+    clipPaths,
+  };
+}
+
 export function computeMagneticPull(
   cursorX: number,
   cursorY: number,
