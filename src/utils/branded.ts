@@ -1,4 +1,10 @@
-import { isFiniteNumber, isPositiveFinite, requires } from "./contract";
+import {
+  isFiniteNumber,
+  isNonNegativeFinite,
+  isPositiveFinite,
+  isUnitInterval,
+  requires,
+} from "./contract";
 
 type Brand<T, Name extends string> = T & { readonly __brand: Name };
 
@@ -15,7 +21,7 @@ export function asPixels(value: number): Pixels {
 
 export function asMilliseconds(value: number): Milliseconds {
   requires(
-    isFiniteNumber(value) && value >= 0,
+    isNonNegativeFinite(value),
     `Milliseconds must be finite and >= 0, got ${value}`
   );
   return value as Milliseconds;
@@ -23,7 +29,7 @@ export function asMilliseconds(value: number): Milliseconds {
 
 export function asNormalizedProgress(value: number): NormalizedProgress {
   requires(
-    isFiniteNumber(value) && value >= 0 && value <= 1,
+    isUnitInterval(value),
     `NormalizedProgress must stay within [0, 1], got ${value}`
   );
   return value as NormalizedProgress;
@@ -39,6 +45,10 @@ export function asClampedScale(
   min = 0,
   max = Infinity
 ): ClampedScale {
+  requires(
+    isNonNegativeFinite(min) && !Number.isNaN(max) && min <= max,
+    `ClampedScale bounds must be valid [>= 0, <= max], got [${min}, ${max}]`
+  );
   requires(
     isPositiveFinite(value) && value >= min && value <= max,
     `ClampedScale must be positive finite within [${min}, ${max}], got ${value}`

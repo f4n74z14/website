@@ -52,7 +52,11 @@ let discoveryPromise: Promise<string[]> | null = null;
 function warmDiscovery(): Promise<string[]> {
   if (!discoveryPromise) {
     discoveryPromise = fetchDiscoveryServers().then(servers => {
-      serverPool.mergeServers(servers);
+      if (servers.length > 0) {
+        serverPool.mergeServers(servers);
+      } else {
+        discoveryPromise = null;
+      }
       return servers;
     });
   }
@@ -487,19 +491,28 @@ function createMusicPlayer(
     );
   }
 
-  function fadeOutAndPause(duration = 220): Promise<void> {
+  function fadeOutAndPause(
+    duration = 220,
+    options?: { transitionFsm?: boolean }
+  ): Promise<void> {
+    const shouldTransitionFsm = options?.transitionFsm !== false;
     if (audio.paused) {
       cancelFade();
       fadeProgress = 1;
       audio.volume = userVolume;
       return Promise.resolve();
     }
-    if (playbackFsm.isFadingOut() && fadePromise) return fadePromise;
+    if (fadePromise && (!shouldTransitionFsm || playbackFsm.isFadingOut())) {
+      return fadePromise;
+    }
 
     cancelFade();
     const fadeGen = playbackFsm.getGeneration();
-    playbackFsm.transition("FADE_OUT_START");
-    updatePlayerUI();
+    const enteredFadeState =
+      shouldTransitionFsm && playbackFsm.transition("FADE_OUT_START").accepted;
+    if (enteredFadeState) {
+      updatePlayerUI();
+    }
 
     const startFactor = fadeProgress;
 
@@ -515,12 +528,14 @@ function createMusicPlayer(
           return;
         }
         audio.pause();
-        playbackFsm.transition("FADE_OUT_DONE", fadeGen);
+        if (enteredFadeState) {
+          playbackFsm.transition("FADE_OUT_DONE", fadeGen);
+          updatePlayerUI();
+        }
         fadeProgress = 1;
         audio.volume = userVolume;
         fadePromise = null;
         fadeResolve = null;
-        updatePlayerUI();
         resolve();
       };
 
@@ -889,7 +904,10 @@ function createMusicPlayer(
     if (!audio.paused) enterBuffering();
   });
   audio.addEventListener("error", () => {
-    if (!audio.hasAttribute("src")) return;
+    const phase = playbackFsm.getPhase();
+    if (!audio.hasAttribute("src") || phase === "IDLE" || phase === "ERROR") {
+      return;
+    }
     void failoverStream(playbackFsm.getGeneration());
   });
   audio.addEventListener("ended", () => {
@@ -937,7 +955,7 @@ function createMusicPlayer(
     resetProgressUI();
     updatePlayerUI();
 
-    const fadeDone = fadeOutAndPause(180);
+    const fadeDone = fadeOutAndPause(180, { transitionFsm: false });
     void warmDiscovery();
 
     try {
@@ -1026,13 +1044,19 @@ function createMusicPlayer(
 
   const closePlayer = async () => {
     const closeRequest = clearTrackState();
+    resetProgressUI();
+    setTrackLabel();
 
-    await fadeOutAndPause(200);
+    if (audio.paused) {
+      resetAudioElement();
+      updatePlayerUI();
+      return;
+    }
+
+    await fadeOutAndPause(200, { transitionFsm: false });
     if (!playbackFsm.isCurrent(closeRequest)) return;
 
     resetAudioElement();
-    resetProgressUI();
-    setTrackLabel();
     updatePlayerUI();
   };
 
@@ -1063,7 +1087,7 @@ function createMusicPlayer(
     updatePlayerUI();
 
     if (!audio.paused) {
-      void fadeOutAndPause(200).then(() => {
+      void fadeOutAndPause(200, { transitionFsm: false }).then(() => {
         if (playbackFsm.isCurrent(swapRequest)) resetAudioElement();
       });
     } else {

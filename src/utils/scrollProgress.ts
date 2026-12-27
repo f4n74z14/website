@@ -8,7 +8,14 @@ import {
   type Pixels,
   type ScrollVelocity,
 } from "./branded";
-import { ensures, isFiniteNumber } from "./contract";
+import {
+  ensures,
+  isFiniteNumber,
+  isNonNegativeFinite,
+  isPositiveFinite,
+  isUnitInterval,
+  requires,
+} from "./contract";
 
 export type ScrollProgressInput = {
   scrollTop: number;
@@ -69,9 +76,7 @@ const MIN_PULSE_INTENSITY = 0.72;
 const MAX_PULSE_VELOCITY_SPAN = 2.6;
 
 function sanitizePositive(value: number | null | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : 0;
+  return typeof value === "number" && isPositiveFinite(value) ? value : 0;
 }
 
 /**
@@ -81,13 +86,28 @@ function sanitizePositive(value: number | null | undefined): number {
 export function computeScrollProgress(
   input: ScrollProgressInput
 ): ScrollProgressResult {
+  const activeThreshold = input.activeRatio ?? DEFAULT_ACTIVE_RATIO;
+  const completeThreshold = input.completeRatio ?? DEFAULT_COMPLETE_RATIO;
+  requires(
+    isUnitInterval(activeThreshold) &&
+      isUnitInterval(completeThreshold) &&
+      activeThreshold <= completeThreshold,
+    "computeScrollProgress ratios must satisfy 0 <= activeRatio <= completeRatio <= 1"
+  );
+  if (input.bottomTolerancePx !== undefined) {
+    requires(
+      isNonNegativeFinite(input.bottomTolerancePx),
+      "computeScrollProgress bottomTolerancePx must be non-negative finite"
+    );
+  }
+
   const scrollHeight = sanitizePositive(input.scrollHeight);
   const clientHeight = sanitizePositive(input.clientHeight);
   const innerHeight = sanitizePositive(input.innerHeight);
   const scale = input.visualViewportScale;
   const isPinchZoomed =
     typeof scale === "number" &&
-    Number.isFinite(scale) &&
+    isFiniteNumber(scale) &&
     scale > PINCH_ZOOM_SCALE_THRESHOLD;
   const vvHeight = isPinchZoomed
     ? 0
@@ -95,7 +115,7 @@ export function computeScrollProgress(
 
   const viewportHeight = Math.max(clientHeight, innerHeight, vvHeight);
   const scrollTotal = Math.max(0, scrollHeight - viewportHeight);
-  const rawScrollTop = Number.isFinite(input.scrollTop) ? input.scrollTop : 0;
+  const rawScrollTop = isFiniteNumber(input.scrollTop) ? input.scrollTop : 0;
   const clampedScrollTop = Math.max(0, Math.min(scrollTotal, rawScrollTop));
   const tolerance = sanitizePositive(
     input.bottomTolerancePx ?? DEFAULT_BOTTOM_TOLERANCE_PX
@@ -105,22 +125,32 @@ export function computeScrollProgress(
 
   const rawRatio = scrollTotal > 0 ? clampedScrollTop / scrollTotal : 0;
   const ratio = clampNormalizedProgress(atBottom ? 1 : rawRatio);
-  const activeThreshold = input.activeRatio ?? DEFAULT_ACTIVE_RATIO;
-  const completeThreshold = input.completeRatio ?? DEFAULT_COMPLETE_RATIO;
+  const isComplete = atBottom || ratio >= completeThreshold;
 
   ensures(
-    isFiniteNumber(ratio) && ratio >= 0 && ratio <= 1,
+    isUnitInterval(ratio),
     "computeScrollProgress ratio must stay strictly within [0, 1]"
   );
   ensures(
-    !atBottom || ratio === 1,
-    "computeScrollProgress ratio must equal 1 when atBottom is true"
+    clampedScrollTop >= 0 &&
+      clampedScrollTop <= scrollTotal &&
+      distanceFromBottom >= 0 &&
+      viewportHeight >= clientHeight,
+    "computeScrollProgress geometry must satisfy scroll bounds"
+  );
+  ensures(
+    !atBottom || (isComplete && ratio === 1),
+    "computeScrollProgress atBottom implies isComplete and ratio === 1"
+  );
+  ensures(
+    !(scrollTotal === 0 && atBottom),
+    "computeScrollProgress must never report atBottom when scrollTotal === 0"
   );
 
   return {
     ratio,
     isActive: ratio > activeThreshold,
-    isComplete: atBottom || ratio >= completeThreshold,
+    isComplete,
     atBottom,
     scrollTop: asPixels(clampedScrollTop),
     scrollHeight: asPixels(scrollHeight),
@@ -137,14 +167,14 @@ export function computeScrollProgress(
 export function createScrollVelocityTracker(
   options: ScrollVelocityTrackerOptions = {}
 ) {
-  const windowMs = sanitizePositive(
-    options.windowMs ?? DEFAULT_VELOCITY_WINDOW_MS
-  );
-  const minSampleDtMs = sanitizePositive(
-    options.minSampleDtMs ?? DEFAULT_MIN_SAMPLE_DT_MS
-  );
-  const maxSampleGapMs = sanitizePositive(
-    options.maxSampleGapMs ?? DEFAULT_MAX_SAMPLE_GAP_MS
+  const windowMs = options.windowMs ?? DEFAULT_VELOCITY_WINDOW_MS;
+  const minSampleDtMs = options.minSampleDtMs ?? DEFAULT_MIN_SAMPLE_DT_MS;
+  const maxSampleGapMs = options.maxSampleGapMs ?? DEFAULT_MAX_SAMPLE_GAP_MS;
+  requires(
+    isPositiveFinite(windowMs) &&
+      isPositiveFinite(minSampleDtMs) &&
+      isPositiveFinite(maxSampleGapMs),
+    "createScrollVelocityTracker options must be positive finite"
   );
 
   let hasBaseline = false;
@@ -161,13 +191,17 @@ export function createScrollVelocityTracker(
     );
   };
 
-  const getPeak = (nowMs: number): number => {
+  const getPeak = (nowMs: number): ScrollVelocity => {
     prune(nowMs);
     let peak = 0;
     for (const sample of samples) {
       if (sample.velocity > peak) peak = sample.velocity;
     }
-    return peak;
+    ensures(
+      isNonNegativeFinite(peak),
+      "Scroll velocity peak must remain non-negative finite"
+    );
+    return asScrollVelocity(peak);
   };
 
   return {
@@ -178,12 +212,14 @@ export function createScrollVelocityTracker(
       smoothedVelocity = 0;
       samples = [];
     },
-    getPeak(nowMs: number): number {
-      if (!Number.isFinite(nowMs)) return 0;
+    getPeak(nowMs: number): ScrollVelocity {
+      if (!isFiniteNumber(nowMs)) return asScrollVelocity(0);
       return getPeak(nowMs);
     },
-    record(scrollTop: number, nowMs: number): number {
-      if (!Number.isFinite(scrollTop) || !Number.isFinite(nowMs)) return 0;
+    record(scrollTop: number, nowMs: number): ScrollVelocity {
+      if (!isFiniteNumber(scrollTop) || !isFiniteNumber(nowMs)) {
+        return asScrollVelocity(0);
+      }
       prune(nowMs);
 
       if (!hasBaseline) {
@@ -191,7 +227,7 @@ export function createScrollVelocityTracker(
         lastScrollTop = scrollTop;
         lastTimeMs = nowMs;
         smoothedVelocity = 0;
-        return 0;
+        return asScrollVelocity(0);
       }
 
       const dtMs = nowMs - lastTimeMs;
@@ -213,7 +249,7 @@ export function createScrollVelocityTracker(
       if (dy < -1) {
         smoothedVelocity = 0;
         samples = [];
-        return 0;
+        return asScrollVelocity(0);
       }
 
       if (dy <= 0) {
@@ -236,8 +272,12 @@ export function computePulseIntensity(
   velocityPxPerMs: number,
   minVelocityPxPerMs: number = DEFAULT_MIN_PULSE_VELOCITY_PX_PER_MS
 ): NormalizedProgress {
+  requires(
+    isPositiveFinite(minVelocityPxPerMs),
+    `computePulseIntensity minVelocityPxPerMs must be positive finite, got ${minVelocityPxPerMs}`
+  );
   if (
-    !Number.isFinite(velocityPxPerMs) ||
+    !isFiniteNumber(velocityPxPerMs) ||
     velocityPxPerMs < minVelocityPxPerMs
   ) {
     return clampNormalizedProgress(0);
@@ -249,11 +289,16 @@ export function computePulseIntensity(
       (velocityPxPerMs - minVelocityPxPerMs) / MAX_PULSE_VELOCITY_SPAN
     )
   );
-  return clampNormalizedProgress(
+  const intensity = clampNormalizedProgress(
     Number(
       (MIN_PULSE_INTENSITY + normalized * (1 - MIN_PULSE_INTENSITY)).toFixed(3)
     )
   );
+  ensures(
+    intensity >= MIN_PULSE_INTENSITY && intensity <= 1,
+    "computePulseIntensity active result must stay within [MIN_PULSE_INTENSITY, 1]"
+  );
+  return intensity;
 }
 
 /**
@@ -263,17 +308,19 @@ export function computePulseIntensity(
 export function createBottomArrivalDetector(
   options: BottomArrivalDetectorOptions = {}
 ) {
-  const rearmDistancePx = sanitizePositive(
-    options.rearmDistancePx ?? DEFAULT_REARM_DISTANCE_PX
-  );
-  const minVelocityPxPerMs = sanitizePositive(
-    options.minVelocityPxPerMs ?? DEFAULT_MIN_PULSE_VELOCITY_PX_PER_MS
-  );
-  const minScrollDistancePx = sanitizePositive(
-    options.minScrollDistancePx ?? DEFAULT_MIN_PULSE_SCROLL_TOTAL_PX
-  );
-  const minViewportRatio = sanitizePositive(
-    options.minViewportRatio ?? DEFAULT_MIN_PULSE_VIEWPORT_RATIO
+  const rearmDistancePx = options.rearmDistancePx ?? DEFAULT_REARM_DISTANCE_PX;
+  const minVelocityPxPerMs =
+    options.minVelocityPxPerMs ?? DEFAULT_MIN_PULSE_VELOCITY_PX_PER_MS;
+  const minScrollDistancePx =
+    options.minScrollDistancePx ?? DEFAULT_MIN_PULSE_SCROLL_TOTAL_PX;
+  const minViewportRatio =
+    options.minViewportRatio ?? DEFAULT_MIN_PULSE_VIEWPORT_RATIO;
+  requires(
+    isPositiveFinite(rearmDistancePx) &&
+      isPositiveFinite(minVelocityPxPerMs) &&
+      isPositiveFinite(minScrollDistancePx) &&
+      isPositiveFinite(minViewportRatio),
+    "createBottomArrivalDetector options must be positive finite"
   );
   let armed = true;
 
@@ -290,38 +337,42 @@ export function createBottomArrivalDetector(
       },
       updateOptions?: { primeOnly?: boolean; velocityPxPerMs?: number }
     ): BottomArrivalResult {
+      const zero = { triggered: false, intensity: clampNormalizedProgress(0) };
       const requiredScrollTotal = Math.max(
         minScrollDistancePx,
         sanitizePositive(progress.viewportHeight) * minViewportRatio
       );
       if (
-        progress.scrollTotal <= 0 ||
+        !isPositiveFinite(progress.scrollTotal) ||
         progress.scrollTotal < requiredScrollTotal
       ) {
         armed = true;
-        return { triggered: false, intensity: clampNormalizedProgress(0) };
+        return zero;
       }
 
       if (progress.atBottom) {
-        if (!armed) {
-          return { triggered: false, intensity: clampNormalizedProgress(0) };
-        }
+        if (!armed) return zero;
         armed = false;
-        if (updateOptions?.primeOnly) {
-          return { triggered: false, intensity: clampNormalizedProgress(0) };
-        }
+        if (updateOptions?.primeOnly) return zero;
         const velocity = updateOptions?.velocityPxPerMs ?? 0;
         const intensity = computePulseIntensity(velocity, minVelocityPxPerMs);
-        return {
+        const result: BottomArrivalResult = {
           triggered: intensity > 0,
           intensity,
         };
+        ensures(
+          result.triggered
+            ? result.intensity >= MIN_PULSE_INTENSITY && result.intensity <= 1
+            : result.intensity === 0,
+          "Bottom arrival result must pair triggered=true with active pulse intensity"
+        );
+        return result;
       }
 
       if (progress.distanceFromBottom >= rearmDistancePx) {
         armed = true;
       }
-      return { triggered: false, intensity: clampNormalizedProgress(0) };
+      return zero;
     },
   };
 }
@@ -332,11 +383,17 @@ export const DEFAULT_PROGRAMMATIC_SUPPRESS_MS = 1000;
 export function createManualScrollGate(
   options: { manualWindowMs?: number } = {}
 ) {
-  const manualWindowMs = sanitizePositive(
-    options.manualWindowMs ?? DEFAULT_MANUAL_SCROLL_WINDOW_MS
+  const manualWindowMs =
+    options.manualWindowMs ?? DEFAULT_MANUAL_SCROLL_WINDOW_MS;
+  requires(
+    isPositiveFinite(manualWindowMs),
+    `createManualScrollGate manualWindowMs must be positive finite, got ${manualWindowMs}`
   );
   let lastManualAt = -Infinity;
   let suppressedUntil = -Infinity;
+
+  const isSuppressed = (nowMs: number): boolean =>
+    isFiniteNumber(nowMs) && nowMs < suppressedUntil;
 
   return {
     reset(): void {
@@ -344,7 +401,7 @@ export function createManualScrollGate(
       suppressedUntil = -Infinity;
     },
     recordManualIntent(nowMs: number): void {
-      if (!Number.isFinite(nowMs)) return;
+      if (!isFiniteNumber(nowMs)) return;
       lastManualAt = nowMs;
       // A fresh user scroll gesture ends any prior programmatic jump suppression.
       suppressedUntil = -Infinity;
@@ -353,17 +410,23 @@ export function createManualScrollGate(
       nowMs: number,
       durationMs = DEFAULT_PROGRAMMATIC_SUPPRESS_MS
     ): void {
-      if (!Number.isFinite(nowMs)) return;
+      if (!isFiniteNumber(nowMs)) return;
       const safeDuration = sanitizePositive(durationMs);
       lastManualAt = -Infinity;
       suppressedUntil = Math.max(suppressedUntil, nowMs + safeDuration);
     },
-    isSuppressed(nowMs: number): boolean {
-      return Number.isFinite(nowMs) && nowMs < suppressedUntil;
-    },
+    isSuppressed,
     isManualAllowed(nowMs: number): boolean {
-      if (!Number.isFinite(nowMs) || nowMs < suppressedUntil) return false;
-      return nowMs - lastManualAt <= manualWindowMs;
+      const suppressed = isSuppressed(nowMs);
+      const allowed =
+        isFiniteNumber(nowMs) &&
+        !suppressed &&
+        nowMs - lastManualAt <= manualWindowMs;
+      ensures(
+        !allowed || !suppressed,
+        "Manual scroll gate cannot allow manual arrival while suppressed"
+      );
+      return allowed;
     },
   };
 }

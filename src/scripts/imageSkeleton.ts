@@ -174,23 +174,28 @@ function attachSkeleton(media: MediaElement): void {
       return;
     }
     let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      unwrap();
-    };
+    let fallbackTimer = 0;
     const onMediaTransitionEnd = (e: Event) => {
       if (
         e.target === media &&
         "propertyName" in e &&
         e.propertyName === "opacity"
       ) {
-        media.removeEventListener("transitionend", onMediaTransitionEnd);
         finish();
       }
     };
+    const finish = () => {
+      if (done) return;
+      done = true;
+      media.removeEventListener("transitionend", onMediaTransitionEnd);
+      if (fallbackTimer) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = 0;
+      }
+      unwrap();
+    };
     media.addEventListener("transitionend", onMediaTransitionEnd);
-    window.setTimeout(finish, REVEAL_MS + 60);
+    fallbackTimer = window.setTimeout(finish, REVEAL_MS + 60);
   };
 
   const onError = () => {

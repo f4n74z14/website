@@ -10,11 +10,26 @@ import { createOverlayFsm, type OverlayFsm } from "@/utils/overlayFsm";
 const activeAnimations = new WeakMap<HTMLDetailsElement, Animation[]>();
 const detailsFsms = new WeakMap<HTMLDetailsElement, OverlayFsm>();
 
+function syncDetailsFsmState(
+  details: HTMLDetailsElement,
+  fsm: OverlayFsm
+): void {
+  if (details.dataset.animating) return;
+  const state = fsm.getState();
+  if (details.open && state === "CLOSED") {
+    fsm.transition("OPEN_START");
+    fsm.transition("OPEN_COMMIT");
+  } else if (!details.open && (state === "OPEN" || state === "OPENING")) {
+    fsm.transition("FORCE_CLOSE");
+  }
+}
+
 function getDetailsFsm(details: HTMLDetailsElement): OverlayFsm {
   let fsm = detailsFsms.get(details);
   if (!fsm) {
     fsm = createOverlayFsm("details");
     detailsFsms.set(details, fsm);
+    syncDetailsFsmState(details, fsm);
   }
   return fsm;
 }
@@ -54,6 +69,7 @@ function toggleDetails(
 ): void {
   triggerHapticTick();
   const fsm = getDetailsFsm(details);
+  syncDetailsFsmState(details, fsm);
   const opening =
     !details.open || fsm.isClosing() || details.dataset.animating === "close";
   const tx = fsm.transition(

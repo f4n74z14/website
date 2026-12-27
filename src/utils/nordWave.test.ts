@@ -11,6 +11,8 @@ import {
   stepNordSimulation,
   triggerNordWavePulse,
 } from "./nordWave";
+import { asNormalizedProgress } from "./branded";
+import { ContractError } from "./contract";
 
 test("classifies Nord hexes into semantic groups with distinct physics profiles", () => {
   assert.equal(getNordWaveGroup("#2e3440"), "polar");
@@ -129,9 +131,9 @@ test("buildNordRibbonPaths produces bounded dual-layer SVG paths for idle and ac
     time: 0.2,
     pulses: [
       {
-        gridX: 0.5,
-        gridY: 0.5,
-        ribbonX: 0.5,
+        gridX: asNormalizedProgress(0.5),
+        gridY: asNormalizedProgress(0.5),
+        ribbonX: asNormalizedProgress(0.5),
         colorHex: "#88c0d0",
         profile: getNordWaveProfile("#88c0d0"),
         age: 0.18,
@@ -143,4 +145,20 @@ test("buildNordRibbonPaths produces bounded dual-layer SVG paths for idle and ac
   assert.ok(active.energy > 0.1);
   assert.ok(active.backStrokePath.startsWith("M 0.0 "));
   assert.notEqual(active.frontStrokePath, idle.frontStrokePath);
+
+  assert.throws(() => createNordSimulation(-1), ContractError);
+  assert.throws(
+    () =>
+      triggerNordWavePulse(
+        createNordSimulation(2),
+        0,
+        { gridX: Number.NaN, gridY: 0.5, ribbonX: 0.5 },
+        "#88c0d0"
+      ),
+    ContractError
+  );
+  assert.throws(
+    () => stepNordSimulation(createNordSimulation(1), [], -0.02),
+    ContractError
+  );
 });

@@ -1,6 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import * as fc from "fast-check";
+import {
+  createSeededPrng,
+  createVirtualClock,
+  formatFsmTrace,
+} from "./simulation";
 import { createStreakFsm } from "./streakFsm";
 
 const CONFIG = {
@@ -78,8 +83,16 @@ describe("StreakFsm", () => {
     const postReset = fsm.registerClick(5000 + CONFIG.cooldownMs + 10);
     assert.equal(postReset.clickCount, 1);
 
+    const expiredClick = fsm.registerClick(
+      5000 + CONFIG.cooldownMs + 10 + CONFIG.clickWindowMs + 1
+    );
+    assert.equal(expiredClick.clickCount, 1);
+    assert.equal(expiredClick.phase, "BUILDING");
+
     fsm.forceIdle();
-    const afterForce = fsm.registerClick(5000 + CONFIG.cooldownMs + 20);
+    const afterForce = fsm.registerClick(
+      5000 + CONFIG.cooldownMs + CONFIG.clickWindowMs + 20
+    );
     assert.equal(afterForce.clickCount, 1);
   });
 
@@ -117,6 +130,58 @@ describe("StreakFsm", () => {
         }
       ),
       { numRuns: 200 }
+    );
+  });
+
+  it("locks streak execution trace snapshot and survives DST window boundary jitter", () => {
+    const traceFsm = createStreakFsm(CONFIG);
+    const start = traceFsm.getPhase();
+    const steps = [100, 300, 500, 700, 900, 1100, 1300].map((t, idx) => {
+      const out = traceFsm.registerClick(t);
+      return { event: `CLICK_${idx + 1}`, to: out.phase };
+    });
+    assert.equal(traceFsm.finishSequence(2500, traceFsm.getGeneration()), true);
+    steps.push({ event: "FINISH_SEQUENCE", to: traceFsm.getPhase() });
+
+    assert.equal(
+      formatFsmTrace(start, steps),
+      "IDLE -[CLICK_1]-> BUILDING -[CLICK_2]-> BUILDING -[CLICK_3]-> SPARKLING -[CLICK_4]-> SPARKLING -[CLICK_5]-> SPARKLING -[CLICK_6]-> SPARKLING -[CLICK_7]-> LOCKED -[FINISH_SEQUENCE]-> COOLDOWN"
+    );
+
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 0xffffffff }), seed => {
+        const prng = createSeededPrng(seed);
+        const clock = createVirtualClock(1000);
+        const fsm = createStreakFsm(CONFIG);
+        const count = prng.nextInt(5, 30);
+
+        for (let i = 0; i < count; i++) {
+          const dt = prng.pick([
+            CONFIG.clickWindowMs - 2,
+            CONFIG.clickWindowMs,
+            CONFIG.clickWindowMs + 2,
+            120,
+          ]);
+          clock.schedule(dt, () => {
+            const out = fsm.registerClick(clock.now());
+            if (out.triggeredLimit) {
+              const gen = out.generation;
+              clock.schedule(200, () => {
+                fsm.finishSequence(clock.now(), gen);
+              });
+            }
+          });
+          clock.advanceBy(dt);
+          assert.ok(
+            fsm.getCount() >= 0 && fsm.getCount() <= CONFIG.limitClicks
+          );
+        }
+        clock.flushAll();
+        fsm.forceIdle();
+        assert.equal(fsm.getPhase(), "IDLE");
+        assert.equal(fsm.getCount(), 0);
+      }),
+      { numRuns: 150 }
     );
   });
 });

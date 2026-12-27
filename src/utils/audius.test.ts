@@ -14,6 +14,7 @@ import {
   isValidAudiusServer,
   resolveTrackIdWithFailover,
 } from "./audius";
+import { ContractError } from "./contract";
 
 test("isValidAudiusServer enforces HTTPS and rejects local or IP hosts", () => {
   assert.equal(
@@ -160,6 +161,8 @@ test("clamp bounds values and handles non-finite inputs safely", () => {
   assert.equal(clamp(5, 0, 1), 1);
   assert.equal(clamp(NaN, 0.2, 1), 0.2);
   assert.equal(clamp(Infinity, 0, 1), 0);
+  assert.throws(() => clamp(0.5, 2, 1), ContractError);
+  assert.throws(() => clamp(0.5, Number.NaN, 1), ContractError);
 });
 
 test("property: isValidAudiusServer rejects non-HTTPS, IPv4, localhost, and userinfo URLs", () => {

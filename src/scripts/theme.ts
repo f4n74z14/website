@@ -52,10 +52,17 @@ function persist(): void {
 
 let themeColorRaf = 0;
 
+function cancelThemeColorMetaSync(): void {
+  if (!themeColorRaf) return;
+  cancelAnimationFrame(themeColorRaf);
+  themeColorRaf = 0;
+}
+
 function syncThemeColorMeta(): void {
   if (themeColorRaf) return;
   themeColorRaf = requestAnimationFrame(() => {
     themeColorRaf = 0;
+    if (!document.body) return;
     const bg = window.getComputedStyle(document.body).backgroundColor;
     document
       .querySelector("meta[name='theme-color']")
@@ -93,6 +100,7 @@ let activeWipeAnim: Animation | null = null;
 let wipeGeneration = 0;
 
 function clearThemeTransition(): void {
+  cancelThemeColorMetaSync();
   wipeGeneration += 1;
   activeWipeAnim?.cancel();
   activeWipeAnim = null;
@@ -199,6 +207,10 @@ document.addEventListener("astro:before-swap", event => {
       .querySelector("meta[name='theme-color']")
       ?.setAttribute("content", color);
   }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearThemeTransition();
 });
 
 colorSchemeQuery.addEventListener("change", ({ matches }) => {

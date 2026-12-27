@@ -1,11 +1,27 @@
 import {
   asClampedScale,
+  asPixels,
   clampNormalizedProgress,
   type ClampedScale,
   type NormalizedProgress,
+  type Pixels,
 } from "./branded";
+import {
+  ensures,
+  isFiniteNumber,
+  isNonNegativeFinite,
+  isPositiveFinite,
+  requires,
+} from "./contract";
 
 export type BoxRect = {
+  left: Pixels;
+  top: Pixels;
+  width: Pixels;
+  height: Pixels;
+};
+
+export type RectInput = {
   left: number;
   top: number;
   width: number;
@@ -13,6 +29,12 @@ export type BoxRect = {
 };
 
 export type LightboxTransform = {
+  scale: ClampedScale;
+  x: Pixels;
+  y: Pixels;
+};
+
+export type TransformInput = {
   scale: number;
   x: number;
   y: number;
@@ -27,6 +49,15 @@ const LIGHTBOX_SWIPE_VELOCITY_THRESHOLD = 0.45;
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
+function isValidRect(rect: RectInput): boolean {
+  return (
+    isFiniteNumber(rect.left) &&
+    isFiniteNumber(rect.top) &&
+    isNonNegativeFinite(rect.width) &&
+    isNonNegativeFinite(rect.height)
+  );
+}
+
 export function computeLightboxTargetRect(
   viewportW: number,
   viewportH: number,
@@ -37,10 +68,32 @@ export function computeLightboxTargetRect(
   maxWidthRatio = 0.92,
   maxHeightRatio = 0.86
 ): BoxRect {
+  requires(
+    isFiniteNumber(viewportW) &&
+      isFiniteNumber(viewportH) &&
+      isFiniteNumber(sourceW) &&
+      isFiniteNumber(sourceH) &&
+      isFiniteNumber(naturalW) &&
+      isFiniteNumber(naturalH),
+    "computeLightboxTargetRect requires finite dimensions"
+  );
+  requires(
+    isPositiveFinite(maxWidthRatio) &&
+      maxWidthRatio <= 1 &&
+      isPositiveFinite(maxHeightRatio) &&
+      maxHeightRatio <= 1,
+    "computeLightboxTargetRect max ratios must stay within (0, 1]"
+  );
+
   const safeW = naturalW > 0 ? naturalW : sourceW;
   const safeH = naturalH > 0 ? naturalH : sourceH;
   if (viewportW <= 0 || viewportH <= 0 || safeW <= 0 || safeH <= 0) {
-    return { left: viewportW / 2, top: viewportH / 2, width: 0, height: 0 };
+    return {
+      left: asPixels(viewportW / 2),
+      top: asPixels(viewportH / 2),
+      width: asPixels(0),
+      height: asPixels(0),
+    };
   }
 
   const maxW = viewportW * maxWidthRatio;
@@ -48,21 +101,33 @@ export function computeLightboxTargetRect(
   const fitScale = Math.min(maxW / safeW, maxH / safeH);
   const width = Math.round(safeW * fitScale);
   const height = Math.round(safeH * fitScale);
-
-  return {
-    left: (viewportW - width) / 2,
-    top: (viewportH - height) / 2,
-    width,
-    height,
+  const rect: BoxRect = {
+    left: asPixels((viewportW - width) / 2),
+    top: asPixels((viewportH - height) / 2),
+    width: asPixels(width),
+    height: asPixels(height),
   };
+
+  ensures(
+    rect.width >= 0 &&
+      rect.height >= 0 &&
+      rect.width <= maxW + 1 &&
+      rect.height <= maxH + 1,
+    "computeLightboxTargetRect must fit fitted dimensions within viewport bounds"
+  );
+  return rect;
 }
 
 export function computeFlipTransform(
-  sourceRect: BoxRect,
-  targetRect: BoxRect
+  sourceRect: RectInput,
+  targetRect: RectInput
 ): LightboxTransform {
+  requires(
+    isValidRect(sourceRect) && isValidRect(targetRect),
+    "computeFlipTransform requires finite non-negative rects"
+  );
   if (targetRect.width <= 0 || targetRect.height <= 0) {
-    return { scale: 1, x: 0, y: 0 };
+    return { scale: asClampedScale(1), x: asPixels(0), y: asPixels(0) };
   }
 
   const sourceCx = sourceRect.left + sourceRect.width / 2;
@@ -70,16 +135,23 @@ export function computeFlipTransform(
   const targetCx = targetRect.left + targetRect.width / 2;
   const targetCy = targetRect.top + targetRect.height / 2;
 
-  const scale = Math.min(
-    sourceRect.width / targetRect.width,
-    sourceRect.height / targetRect.height
-  );
-
-  return {
-    scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
-    x: sourceCx - targetCx,
-    y: sourceCy - targetCy,
+  const rawScale =
+    sourceRect.width > 0 && sourceRect.height > 0
+      ? Math.min(
+          sourceRect.width / targetRect.width,
+          sourceRect.height / targetRect.height
+        )
+      : 1;
+  const transform: LightboxTransform = {
+    scale: asClampedScale(isPositiveFinite(rawScale) ? rawScale : 1),
+    x: asPixels(sourceCx - targetCx),
+    y: asPixels(sourceCy - targetCy),
   };
+  ensures(
+    isPositiveFinite(transform.scale),
+    "computeFlipTransform must produce positive scale"
+  );
+  return transform;
 }
 
 export function clampPan(
@@ -90,18 +162,32 @@ export function clampPan(
   baseH: number,
   viewportW: number,
   viewportH: number
-): { x: number; y: number } {
+): { x: Pixels; y: Pixels } {
+  requires(
+    isPositiveFinite(scale) &&
+      isFiniteNumber(x) &&
+      isFiniteNumber(y) &&
+      isNonNegativeFinite(baseW) &&
+      isNonNegativeFinite(baseH) &&
+      isNonNegativeFinite(viewportW) &&
+      isNonNegativeFinite(viewportH),
+    "clampPan requires positive scale and finite non-negative dimensions"
+  );
   const maxX = Math.max(0, (baseW * scale - viewportW) / 2);
   const maxY = Math.max(0, (baseH * scale - viewportH) / 2);
-
-  return {
-    x: clamp(x, -maxX, maxX) || 0,
-    y: clamp(y, -maxY, maxY) || 0,
+  const out = {
+    x: asPixels(clamp(x, -maxX, maxX) || 0),
+    y: asPixels(clamp(y, -maxY, maxY) || 0),
   };
+  ensures(
+    Math.abs(out.x) <= maxX + 1e-9 && Math.abs(out.y) <= maxY + 1e-9,
+    "clampPan must constrain offset within half-overflow bounds"
+  );
+  return out;
 }
 
 export function zoomAroundPoint(
-  current: LightboxTransform,
+  current: TransformInput,
   nextScaleRaw: number,
   clientX: number,
   clientY: number,
@@ -109,12 +195,31 @@ export function zoomAroundPoint(
   baseH: number,
   viewportW: number,
   viewportH: number,
-  minScale = LIGHTBOX_MIN_SCALE,
-  maxScale = LIGHTBOX_MAX_SCALE
+  minScale: number = LIGHTBOX_MIN_SCALE,
+  maxScale: number = LIGHTBOX_MAX_SCALE
 ): LightboxTransform {
+  requires(
+    isPositiveFinite(minScale) &&
+      isPositiveFinite(maxScale) &&
+      minScale <= maxScale,
+    "zoomAroundPoint requires valid positive [minScale, maxScale] bounds"
+  );
+  requires(
+    isFiniteNumber(current.scale) &&
+      isFiniteNumber(current.x) &&
+      isFiniteNumber(current.y) &&
+      isFiniteNumber(nextScaleRaw) &&
+      isFiniteNumber(clientX) &&
+      isFiniteNumber(clientY),
+    "zoomAroundPoint requires finite transform and focal coordinates"
+  );
   const scale = clamp(nextScaleRaw, minScale, maxScale);
   if (scale <= minScale + 0.001 || current.scale <= 0) {
-    return { scale: minScale, x: 0, y: 0 };
+    return {
+      scale: asClampedScale(minScale, minScale, maxScale),
+      x: asPixels(0),
+      y: asPixels(0),
+    };
   }
 
   const cx = viewportW / 2;
@@ -133,25 +238,47 @@ export function zoomAroundPoint(
     viewportW,
     viewportH
   );
-  return { scale, x: clamped.x, y: clamped.y };
+  const result: LightboxTransform = {
+    scale: asClampedScale(scale, minScale, maxScale),
+    x: clamped.x,
+    y: clamped.y,
+  };
+  ensures(
+    result.scale >= minScale && result.scale <= maxScale,
+    "zoomAroundPoint scale must remain clamped within [minScale, maxScale]"
+  );
+  return result;
 }
 
 export function computeSwipeDismissState(offsetY: number): {
   scale: ClampedScale;
   backdropOpacity: NormalizedProgress;
 } {
+  requires(
+    isFiniteNumber(offsetY),
+    `computeSwipeDismissState requires finite offsetY, got ${offsetY}`
+  );
   const dist = Math.abs(offsetY);
   const progress = clampNormalizedProgress(dist / 320);
-  return {
-    scale: asClampedScale(1 - progress * 0.14),
+  const state = {
+    scale: asClampedScale(1 - progress * 0.14, 0.86, 1),
     backdropOpacity: clampNormalizedProgress(1 - progress * 0.58),
   };
+  ensures(
+    state.backdropOpacity >= 0.42 - 1e-9 && state.backdropOpacity <= 1,
+    "computeSwipeDismissState backdropOpacity must remain within [0.42, 1]"
+  );
+  return state;
 }
 
 export function shouldDismissSwipe(
   offsetY: number,
   velocityY: number
 ): boolean {
+  requires(
+    isFiniteNumber(offsetY) && isFiniteNumber(velocityY),
+    "shouldDismissSwipe requires finite offsetY and velocityY"
+  );
   return (
     Math.abs(offsetY) >= LIGHTBOX_SWIPE_DISMISS_PX ||
     Math.abs(velocityY) >= LIGHTBOX_SWIPE_VELOCITY_THRESHOLD
@@ -159,10 +286,14 @@ export function shouldDismissSwipe(
 }
 
 export function isRectInViewport(
-  rect: BoxRect,
+  rect: RectInput,
   viewportW: number,
   viewportH: number
 ): boolean {
+  requires(
+    isValidRect(rect) && isFiniteNumber(viewportW) && isFiniteNumber(viewportH),
+    "isRectInViewport requires finite rect and viewport bounds"
+  );
   return (
     rect.width > 0 &&
     rect.height > 0 &&
@@ -174,5 +305,9 @@ export function isRectInViewport(
 }
 
 export function formatZoomPercent(scale: number): string {
+  requires(
+    isPositiveFinite(scale),
+    `formatZoomPercent requires positive finite scale, got ${scale}`
+  );
   return `${Math.round(scale * 100)}%`;
 }

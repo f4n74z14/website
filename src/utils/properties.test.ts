@@ -3,10 +3,14 @@ import { describe, it } from "node:test";
 import * as fc from "fast-check";
 import {
   SPRING_PRESETS,
+  bakeCircularWipeTrajectory,
   bakeSpringTrajectory,
   buildMorphPolygonString,
+  computeCircularWipeRadius,
+  computeConcentricRadius,
   computeScrollRubberBand,
 } from "./motion";
+import { clampPan, computeLightboxTargetRect } from "./lightboxMath";
 import {
   DEFAULT_BOTTOM_TOLERANCE_PX,
   DEFAULT_MIN_PULSE_SCROLL_TOTAL_PX,
@@ -122,6 +126,89 @@ describe("Property-based motion invariants", () => {
         }
       ),
       { numRuns: 200 }
+    );
+  });
+
+  it("bakes monotonic finite circular-wipe frames covering the full viewport", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 2400, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0, max: 1600, noNaN: true, noDefaultInfinity: true }),
+        fc.double({
+          min: 320,
+          max: 2400,
+          noNaN: true,
+          noDefaultInfinity: true,
+        }),
+        fc.double({
+          min: 320,
+          max: 1600,
+          noNaN: true,
+          noDefaultInfinity: true,
+        }),
+        (ox, oy, vw, vh) => {
+          const endRadius = computeCircularWipeRadius(ox, oy, vw, vh);
+          assert.ok(Number.isFinite(endRadius) && endRadius > 0);
+          const wipe = bakeCircularWipeTrajectory(ox, oy, endRadius);
+          assert.equal(wipe.clipPaths.length, wipe.offsets.length);
+          assert.ok(wipe.clipPaths.length >= 2);
+          assert.equal(wipe.offsets[0], 0);
+          assert.equal(wipe.offsets[wipe.offsets.length - 1], 1);
+          assert.equal(
+            wipe.clipPaths[wipe.clipPaths.length - 1],
+            `circle(${endRadius.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`
+          );
+        }
+      ),
+      { numRuns: 120 }
+    );
+  });
+
+  it("enforces MD3E concentric radius and lightbox fit/pan invariants", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 64, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0, max: 40, noNaN: true, noDefaultInfinity: true }),
+        (outer, pad) => {
+          const inner = computeConcentricRadius(outer, pad);
+          assert.ok(inner >= 0);
+          assert.ok(Math.abs(inner - Math.max(0, outer - pad)) <= 0.5);
+        }
+      ),
+      { numRuns: 150 }
+    );
+
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 320, max: 2400 }),
+        fc.integer({ min: 320, max: 1600 }),
+        fc.integer({ min: 100, max: 3000 }),
+        fc.integer({ min: 100, max: 3000 }),
+        fc.double({ min: 1, max: 4, noNaN: true, noDefaultInfinity: true }),
+        (vw, vh, imgW, imgH, scale) => {
+          const fitted = computeLightboxTargetRect(vw, vh, imgW, imgH);
+          assert.ok(fitted.width <= vw * 0.92 + 1);
+          assert.ok(fitted.height <= vh * 0.86 + 1);
+          const pan = clampPan(
+            scale,
+            5000,
+            -5000,
+            fitted.width,
+            fitted.height,
+            vw,
+            vh
+          );
+          assert.ok(
+            Math.abs(pan.x) <=
+              Math.max(0, (fitted.width * scale - vw) / 2) + 1e-6
+          );
+          assert.ok(
+            Math.abs(pan.y) <=
+              Math.max(0, (fitted.height * scale - vh) / 2) + 1e-6
+          );
+        }
+      ),
+      { numRuns: 150 }
     );
   });
 });

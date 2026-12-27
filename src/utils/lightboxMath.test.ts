@@ -10,6 +10,7 @@ import {
   shouldDismissSwipe,
   zoomAroundPoint,
 } from "./lightboxMath";
+import { ContractError } from "./contract";
 
 test("computeLightboxTargetRect preserves aspect ratio and centers inside viewport", () => {
   const rect = computeLightboxTargetRect(1440, 900, 600, 400, 1200, 800);
@@ -106,4 +107,32 @@ test("isRectInViewport and formatZoomPercent handle edge cases", () => {
   );
   assert.equal(formatZoomPercent(1), "100%");
   assert.equal(formatZoomPercent(2.5), "250%");
+
+  assert.throws(
+    () => computeLightboxTargetRect(Number.NaN, 800, 400, 300),
+    ContractError
+  );
+  assert.throws(
+    () => computeLightboxTargetRect(1000, 800, 400, 300, 0, 0, 1.2, 0.8),
+    ContractError
+  );
+  assert.throws(() => clampPan(0, 0, 0, 100, 100, 500, 500), ContractError);
+  assert.throws(
+    () =>
+      zoomAroundPoint(
+        { scale: 1, x: 0, y: 0 },
+        2,
+        100,
+        100,
+        400,
+        300,
+        800,
+        600,
+        4,
+        2
+      ),
+    ContractError
+  );
+  assert.throws(() => computeSwipeDismissState(Infinity), ContractError);
+  assert.throws(() => formatZoomPercent(0), ContractError);
 });

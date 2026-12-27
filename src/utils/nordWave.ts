@@ -1,4 +1,19 @@
 import { nordPalette } from "../constants/nord";
+import {
+  asClampedScale,
+  asNormalizedProgress,
+  asPixels,
+  clampNormalizedProgress,
+  type NormalizedProgress,
+} from "./branded";
+import {
+  ensures,
+  isFiniteNumber,
+  isNonNegativeFinite,
+  isPositiveFinite,
+  isUnitInterval,
+  requires,
+} from "./contract";
 
 export type NordWaveGroup = "polar" | "snow" | "frost" | "aurora";
 
@@ -17,11 +32,11 @@ export type NordWaveProfile = {
 
 export type NordWavePulse = {
   /** Origin X normalized across the swatch grid [0, 1]. */
-  gridX: number;
+  gridX: NormalizedProgress;
   /** Origin Y normalized across the swatch grid [0, 1]. */
-  gridY: number;
+  gridY: NormalizedProgress;
   /** Origin X normalized across the ribbon width [0, 1]. */
-  ribbonX: number;
+  ribbonX: NormalizedProgress;
   colorHex: string;
   profile: NordWaveProfile;
   age: number;
@@ -128,9 +143,10 @@ const WAVE_PROFILES: Record<NordWaveGroup, NordWaveProfile> = {
 
 const MAX_ACTIVE_PULSES = 6;
 const PULSE_LIFETIME_SEC = 2.6;
+const HEX6_RE = /^#[0-9a-f]{6}$/i;
 
 function clamp(value: number, min: number, max: number): number {
-  if (!Number.isFinite(value)) return min;
+  if (!isFiniteNumber(value)) return min;
   return Math.max(min, Math.min(max, value));
 }
 
@@ -179,17 +195,22 @@ export function lerpHexColor(
   toHex: string,
   t: number
 ): string {
-  const mix = clamp(t, 0, 1);
+  const mix = clampNormalizedProgress(t);
   const [r1, g1, b1] = parseHexRgb(fromHex);
   const [r2, g2, b2] = parseHexRgb(toHex);
-  return rgbToHex(
+  const result = rgbToHex(
     r1 + (r2 - r1) * mix,
     g1 + (g2 - g1) * mix,
     b1 + (b2 - b1) * mix
   );
+  ensures(
+    HEX6_RE.test(result),
+    `lerpHexColor must emit #rrggbb hex string, got ${result}`
+  );
+  return result;
 }
 
-export function getRelativeLuminance(hex: string): number {
+export function getRelativeLuminance(hex: string): NormalizedProgress {
   const toLinear = (c: number) => {
     const srgb = c / 255;
     return srgb <= 0.03928
@@ -197,7 +218,13 @@ export function getRelativeLuminance(hex: string): number {
       : Math.pow((srgb + 0.055) / 1.055, 2.4);
   };
   const [r, g, b] = parseHexRgb(hex);
-  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  const luminance =
+    0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  ensures(
+    isUnitInterval(luminance),
+    `getRelativeLuminance must stay within [0, 1], got ${luminance}`
+  );
+  return asNormalizedProgress(luminance);
 }
 
 /**
@@ -206,14 +233,17 @@ export function getRelativeLuminance(hex: string): number {
  */
 export function computeWaveStrokeColor(hex: string, isDark: boolean): string {
   const lum = getRelativeLuminance(hex);
+  let out: string;
   if (!isDark && lum > 0.56) {
     const anchor = lum > 0.75 ? nordPalette[3] : nordPalette[10];
-    return lerpHexColor(hex, anchor, lum > 0.75 ? 0.36 : 0.28);
+    out = lerpHexColor(hex, anchor, lum > 0.75 ? 0.36 : 0.28);
+  } else if (isDark && lum < 0.08) {
+    out = lerpHexColor(hex, nordPalette[9], 0.38);
+  } else {
+    out = lerpHexColor(hex, hex, 1);
   }
-  if (isDark && lum < 0.08) {
-    return lerpHexColor(hex, nordPalette[9], 0.38);
-  }
-  return lerpHexColor(hex, hex, 1);
+  ensures(HEX6_RE.test(out), "computeWaveStrokeColor must emit valid 6-hex");
+  return out;
 }
 
 export function createNordSimulation(
@@ -221,15 +251,19 @@ export function createNordSimulation(
   initialColor: string = nordPalette[8],
   secondaryColor: string = nordPalette[10]
 ): NordSimulationState {
+  requires(
+    Number.isInteger(swatchCount) && swatchCount >= 0,
+    `createNordSimulation requires non-negative integer swatchCount, got ${swatchCount}`
+  );
   const swatches: SwatchSpringState[] = Array.from(
-    { length: Math.max(0, swatchCount) },
+    { length: swatchCount },
     () => ({
-      x: 0,
-      y: 0,
+      x: asPixels(0),
+      y: asPixels(0),
       vy: 0,
-      scale: 1,
+      scale: asClampedScale(1),
       vScale: 0,
-      crestGlow: 0,
+      crestGlow: asNormalizedProgress(0),
       crestColor: initialColor,
     })
   );
@@ -252,11 +286,19 @@ export function triggerNordWavePulse(
   coords: { gridX: number; gridY: number; ribbonX: number },
   colorHex: string
 ): void {
+  requires(
+    Number.isInteger(originIndex) &&
+      originIndex >= 0 &&
+      isFiniteNumber(coords.gridX) &&
+      isFiniteNumber(coords.gridY) &&
+      isFiniteNumber(coords.ribbonX),
+    "triggerNordWavePulse requires valid swatch index and finite coordinates"
+  );
   const profile = getNordWaveProfile(colorHex);
   const pulse: NordWavePulse = {
-    gridX: clamp(coords.gridX, 0, 1),
-    gridY: clamp(coords.gridY, 0, 1),
-    ribbonX: clamp(coords.ribbonX, 0, 1),
+    gridX: clampNormalizedProgress(coords.gridX),
+    gridY: clampNormalizedProgress(coords.gridY),
+    ribbonX: clampNormalizedProgress(coords.ribbonX),
     colorHex,
     profile,
     age: 0,
@@ -291,6 +333,11 @@ export function triggerNordWavePulse(
   state.targetSecondaryColor = state.primaryColor;
   state.targetPrimaryColor = colorHex;
   state.colorBlend = 0;
+
+  ensures(
+    state.pulses.length <= MAX_ACTIVE_PULSES && state.colorBlend === 0,
+    "triggerNordWavePulse must enforce MAX_ACTIVE_PULSES cap and reset colorBlend"
+  );
 }
 
 /**
@@ -391,12 +438,31 @@ function integrateSwatchSpring(
   }
 }
 
+function isSwatchSettled(
+  sw: SwatchSpringState,
+  target: SwatchTargetInput
+): boolean {
+  return (
+    !target.hovered &&
+    !target.pressed &&
+    Math.abs(sw.y) < 0.04 &&
+    Math.abs(sw.vy) < 0.15 &&
+    Math.abs(sw.scale - 1) < 0.001 &&
+    Math.abs(sw.vScale) < 0.01 &&
+    sw.crestGlow < 0.01
+  );
+}
+
 export function stepNordSimulation(
   state: NordSimulationState,
   targets: SwatchTargetInput[],
   dtSeconds: number
 ): { settled: boolean; displayPrimary: string; displaySecondary: string } {
-  const dt = Number.isFinite(dtSeconds) ? clamp(dtSeconds, 0, 0.05) : 0;
+  requires(
+    isNonNegativeFinite(state.time) && isNonNegativeFinite(dtSeconds),
+    "stepNordSimulation requires non-negative finite time and dtSeconds"
+  );
+  const dt = clamp(dtSeconds, 0, 0.05);
   state.time += dt;
 
   if (state.colorBlend < 1 && dt > 0) {
@@ -432,19 +498,10 @@ export function stepNordSimulation(
       dt
     );
 
-    sw.crestGlow = clamp(wave.crestGlow, 0, 1);
+    sw.crestGlow = clampNormalizedProgress(wave.crestGlow);
     sw.crestColor = wave.dominantColor;
 
-    const settledHere =
-      !target.hovered &&
-      !target.pressed &&
-      Math.abs(sw.y) < 0.04 &&
-      Math.abs(sw.vy) < 0.15 &&
-      Math.abs(sw.scale - 1) < 0.001 &&
-      Math.abs(sw.vScale) < 0.01 &&
-      sw.crestGlow < 0.01;
-
-    if (settledHere) {
+    if (isSwatchSettled(sw, target)) {
       sw.y = 0;
       sw.vy = 0;
       sw.scale = 1;
@@ -453,6 +510,13 @@ export function stepNordSimulation(
     } else {
       allSpringsAtRest = false;
     }
+
+    ensures(
+      isFiniteNumber(sw.y) &&
+        isPositiveFinite(sw.scale) &&
+        isUnitInterval(sw.crestGlow),
+      "stepNordSimulation swatch state must stay finite, positive scale, and [0, 1] crestGlow"
+    );
   }
 
   const displayPrimary = lerpHexColor(
@@ -478,7 +542,7 @@ export type NordRibbonPaths = {
   frontFillPath: string;
   backStrokePath: string;
   backFillPath: string;
-  energy: number;
+  energy: NormalizedProgress;
 };
 
 /**
@@ -494,13 +558,22 @@ export function buildNordRibbonPaths(opts: {
   step?: number;
 }): NordRibbonPaths {
   const { width, height, time, pulses, active, step = 6 } = opts;
-  if (!Number.isFinite(width) || width <= 8 || height <= 8) {
+  requires(
+    isFiniteNumber(time) && isPositiveFinite(step),
+    "buildNordRibbonPaths requires finite time and positive sample step"
+  );
+  if (
+    !isFiniteNumber(width) ||
+    !isFiniteNumber(height) ||
+    width <= 8 ||
+    height <= 8
+  ) {
     return {
       frontStrokePath: "",
       frontFillPath: "",
       backStrokePath: "",
       backFillPath: "",
-      energy: 0,
+      energy: asNormalizedProgress(0),
     };
   }
 
@@ -579,12 +652,17 @@ export function buildNordRibbonPaths(opts: {
   const backStrokePath = toLine(backPoints);
   const frontFillPath = `${frontStrokePath} L ${width.toFixed(1)} ${height.toFixed(1)} L 0 ${height.toFixed(1)} Z`;
   const backFillPath = `${backStrokePath} L ${width.toFixed(1)} ${height.toFixed(1)} L 0 ${height.toFixed(1)} Z`;
+  const energy = clampNormalizedProgress(maxEnergy);
 
+  ensures(
+    isUnitInterval(energy),
+    "buildNordRibbonPaths energy must stay within [0, 1]"
+  );
   return {
     frontStrokePath,
     frontFillPath,
     backStrokePath,
     backFillPath,
-    energy: clamp(maxEnergy, 0, 1),
+    energy,
   };
 }

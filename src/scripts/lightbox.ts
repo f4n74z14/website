@@ -4,6 +4,7 @@ import {
   readCssDurationMs,
   readCssMotionVar,
 } from "@/utils/client";
+import { asPixels } from "@/utils/branded";
 import { ensures, isFiniteNumber } from "@/utils/contract";
 import { createLightboxFsm } from "@/utils/lightboxFsm";
 import {
@@ -159,9 +160,25 @@ export function initLightbox(
 
     const fsm = createLightboxFsm();
     fsm.transition("OPEN_START");
-    let targetRect: BoxRect = { left: 0, top: 0, width: 0, height: 0 };
+    const zeroPx = asPixels(0);
+    let targetRect: BoxRect = {
+      left: zeroPx,
+      top: zeroPx,
+      width: zeroPx,
+      height: zeroPx,
+    };
     let targetRadius = 16;
-    let state: LightboxTransform = { scale: 1, x: 0, y: 0 };
+    const maxTargetRadius =
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--md-sys-shape-corner-large-increased"
+        )
+      ) || 20;
+    let state: LightboxTransform = {
+      scale: LIGHTBOX_MIN_SCALE,
+      x: zeroPx,
+      y: zeroPx,
+    };
     let closeTimer = 0;
     let willChangeTimer = 0;
     let gestureRaf = 0;
@@ -218,7 +235,8 @@ export function initLightbox(
       );
       image.style.width = `${targetRect.width}px`;
       image.style.height = `${targetRect.height}px`;
-      targetRadius = sourceRadius > 0 ? Math.min(20, sourceRadius) : 0;
+      targetRadius =
+        sourceRadius > 0 ? Math.min(maxTargetRadius, sourceRadius) : 0;
     }
 
     function syncControls() {
@@ -238,32 +256,29 @@ export function initLightbox(
       }
     }
 
-    function engageWillChange(idleClearMs?: number) {
-      clearTimeout(willChangeTimer);
-      image.style.willChange = "transform, opacity";
-      if (idleClearMs !== undefined) {
-        willChangeTimer = window.setTimeout(() => {
-          if (
-            !fsm.isPanning() &&
-            !fsm.isSwiping() &&
-            fsm.getPhase() !== "PINCHING"
-          ) {
-            image.style.willChange = "";
-          }
-        }, idleClearMs);
-      }
-    }
-
-    function releaseWillChange() {
-      clearTimeout(willChangeTimer);
-      willChangeTimer = 0;
+    function clearWillChangeIfIdle() {
       if (
+        !fsm.isClosing() &&
         !fsm.isPanning() &&
         !fsm.isSwiping() &&
         fsm.getPhase() !== "PINCHING"
       ) {
         image.style.willChange = "";
       }
+    }
+
+    function engageWillChange(idleClearMs?: number) {
+      clearTimeout(willChangeTimer);
+      image.style.willChange = "transform, opacity";
+      if (idleClearMs !== undefined) {
+        willChangeTimer = window.setTimeout(clearWillChangeIfIdle, idleClearMs);
+      }
+    }
+
+    function releaseWillChange() {
+      clearTimeout(willChangeTimer);
+      willChangeTimer = 0;
+      clearWillChangeIfIdle();
     }
 
     function setImageTransition(
@@ -313,7 +328,7 @@ export function initLightbox(
     }
 
     function resetZoom(durationMs: number | null = zoomDurationMs) {
-      state = { scale: 1, x: 0, y: 0 };
+      state = { scale: LIGHTBOX_MIN_SCALE, x: zeroPx, y: zeroPx };
       applyState(durationMs);
     }
 
@@ -495,6 +510,14 @@ export function initLightbox(
       pendingTouch = null;
     }
 
+    function tryCapturePointer(pointerId: number) {
+      try {
+        image.setPointerCapture(pointerId);
+      } catch {
+        // Ignore capture failures for synthetic or already-released pointer events.
+      }
+    }
+
     function onPointerDown(e: PointerEvent) {
       if (fsm.isClosing() || e.pointerType === "touch") return;
       if (
@@ -515,13 +538,13 @@ export function initLightbox(
       if (state.scale > LIGHTBOX_MIN_SCALE + 0.01) {
         fsm.transition("PAN_START");
         engageWillChange();
-        image.setPointerCapture(e.pointerId);
+        tryCapturePointer(e.pointerId);
         syncControls();
         e.preventDefault();
       } else if (e.target === image) {
         fsm.transition("SWIPE_START");
         engageWillChange();
-        image.setPointerCapture(e.pointerId);
+        tryCapturePointer(e.pointerId);
         e.preventDefault();
       }
     }
@@ -549,7 +572,7 @@ export function initLightbox(
       );
     }
 
-    function onPointerUp(e: PointerEvent) {
+    function endPointerGesture(e: PointerEvent, allowDismiss: boolean) {
       if (!fsm.isPanning() && !fsm.isSwiping()) return;
       if (gestureRaf && pendingPointer) flushGestureFrame();
       cancelPendingGestureFrame();
@@ -562,7 +585,7 @@ export function initLightbox(
       syncControls();
 
       if (wasSwiping && didDrag) {
-        if (shouldDismissSwipe(dy, swipeVelocityY)) {
+        if (allowDismiss && shouldDismissSwipe(dy, swipeVelocityY)) {
           close();
         } else {
           applyState(zoomDurationMs);
@@ -570,6 +593,32 @@ export function initLightbox(
       } else {
         releaseWillChange();
       }
+    }
+
+    function onPointerUp(e: PointerEvent) {
+      endPointerGesture(e, e.type === "pointerup");
+    }
+
+    function onVisibilityChange() {
+      if (!document.hidden || fsm.isClosing()) return;
+      cancelPendingGestureFrame();
+      if (
+        !fsm.isPanning() &&
+        !fsm.isSwiping() &&
+        fsm.getPhase() !== "PINCHING"
+      ) {
+        return;
+      }
+      const wasSwiping = fsm.isSwiping();
+      pinchStartDist = 0;
+      fsm.transition("GESTURE_END");
+      if (wasSwiping || state.scale < 1.04) {
+        if (state.scale < 1.04) resetZoom(null);
+        else applyState(null);
+      } else {
+        syncControls();
+      }
+      releaseWillChange();
     }
 
     function onDoubleClick(e: MouseEvent) {
@@ -659,7 +708,36 @@ export function initLightbox(
     }
 
     function onTouchEnd(e: TouchEvent) {
-      if (e.touches.length > 0) return;
+      if (e.touches.length >= 2) {
+        pinchStartDist = Math.hypot(
+          e.touches[1].clientX - e.touches[0].clientX,
+          e.touches[1].clientY - e.touches[0].clientY
+        );
+        pinchStartScale = state.scale;
+        return;
+      }
+      if (e.touches.length === 1) {
+        if (gestureRaf && pendingTouch) flushGestureFrame();
+        cancelPendingGestureFrame();
+        pinchStartDist = 0;
+        if (fsm.getPhase() === "PINCHING") {
+          fsm.transition("GESTURE_END");
+          const remaining = e.touches[0];
+          dragStartX = remaining.clientX;
+          dragStartY = remaining.clientY;
+          dragOriginX = state.x;
+          dragOriginY = state.y;
+          lastMoveY = remaining.clientY;
+          lastMoveTime = performance.now();
+          swipeVelocityY = 0;
+          if (state.scale > LIGHTBOX_MIN_SCALE + 0.01) {
+            fsm.transition("PAN_START");
+          }
+          syncControls();
+        }
+        return;
+      }
+
       if (gestureRaf && pendingTouch) flushGestureFrame();
       cancelPendingGestureFrame();
       const wasSwiping = fsm.isSwiping();
@@ -681,9 +759,15 @@ export function initLightbox(
       }
     }
 
+    let onCloseTransitionEnd: ((e: TransitionEvent) => void) | null = null;
+
     function finishClose(restoreFocus: boolean) {
       clearTimeout(closeTimer);
       clearTimeout(willChangeTimer);
+      if (onCloseTransitionEnd) {
+        image.removeEventListener("transitionend", onCloseTransitionEnd);
+        onCloseTransitionEnd = null;
+      }
       cancelPendingGestureFrame();
       image.style.willChange = "";
       trigger.style.visibility = "";
@@ -697,6 +781,7 @@ export function initLightbox(
 
     function detachListeners() {
       document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", onResize);
       dialog.removeEventListener("wheel", onWheel);
       dialog.removeEventListener("click", onDialogClick);
@@ -705,6 +790,7 @@ export function initLightbox(
       dialog.removeEventListener("pointermove", onPointerMove);
       dialog.removeEventListener("pointerup", onPointerUp);
       dialog.removeEventListener("pointercancel", onPointerUp);
+      dialog.removeEventListener("lostpointercapture", onPointerUp);
       dialog.removeEventListener("touchstart", onTouchStart);
       dialog.removeEventListener("touchmove", onTouchMove);
       dialog.removeEventListener("touchend", onTouchEnd);
@@ -760,11 +846,15 @@ export function initLightbox(
         fsm.transition("CLOSE_COMMIT", closeGen);
         finishClose(true);
       };
-      image.addEventListener("transitionend", e => {
-        if (e.propertyName === "transform" || e.propertyName === "opacity") {
+      onCloseTransitionEnd = e => {
+        if (
+          e.target === image &&
+          (e.propertyName === "transform" || e.propertyName === "opacity")
+        ) {
           cleanup();
         }
-      });
+      };
+      image.addEventListener("transitionend", onCloseTransitionEnd);
       closeTimer = window.setTimeout(cleanup, closeDurationMs + 80);
     }
 
@@ -780,6 +870,7 @@ export function initLightbox(
     );
 
     document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("resize", onResize, { passive: true });
     dialog.addEventListener("wheel", onWheel, { passive: false });
     dialog.addEventListener("click", onDialogClick);
@@ -788,6 +879,7 @@ export function initLightbox(
     dialog.addEventListener("pointermove", onPointerMove);
     dialog.addEventListener("pointerup", onPointerUp);
     dialog.addEventListener("pointercancel", onPointerUp);
+    dialog.addEventListener("lostpointercapture", onPointerUp);
     dialog.addEventListener("touchstart", onTouchStart, { passive: false });
     dialog.addEventListener("touchmove", onTouchMove, { passive: false });
     dialog.addEventListener("touchend", onTouchEnd);

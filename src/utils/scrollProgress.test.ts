@@ -10,8 +10,10 @@ import {
   computePulseIntensity,
   computeScrollProgress,
   createBottomArrivalDetector,
+  createManualScrollGate,
   createScrollVelocityTracker,
 } from "./scrollProgress";
+import { ContractError } from "./contract";
 
 test("computeScrollProgress completes when mobile browser hides panel and expands innerHeight", () => {
   const result = computeScrollProgress({
@@ -285,8 +287,7 @@ test("createBottomArrivalDetector gates on 2.4 px/ms velocity, sufficient page l
   );
 });
 
-test("createManualScrollGate allows only recent manual scrolls and suppresses footnote/hash jumps", async () => {
-  const { createManualScrollGate } = await import("./scrollProgress");
+test("createManualScrollGate allows only recent manual scrolls and suppresses footnote/hash jumps", () => {
   const gate = createManualScrollGate({ manualWindowMs: 1200 });
 
   assert.equal(gate.isManualAllowed(1000), false);
@@ -308,8 +309,7 @@ test("createManualScrollGate allows only recent manual scrolls and suppresses fo
   assert.equal(gate.isManualAllowed(5150), true);
 });
 
-test("regression: footnote/hash jump primes bottom latch without triggering wave even after recent manual flick", async () => {
-  const { createManualScrollGate } = await import("./scrollProgress");
+test("regression: footnote/hash jump primes bottom latch without triggering wave even after recent manual flick", () => {
   const gate = createManualScrollGate({ manualWindowMs: 1400 });
   const tracker = createScrollVelocityTracker();
   const detector = createBottomArrivalDetector();
@@ -336,4 +336,30 @@ test("regression: footnote/hash jump primes bottom latch without triggering wave
     }
   );
   assert.deepEqual(jumpResult, { triggered: false, intensity: 0 });
+
+  assert.throws(
+    () =>
+      computeScrollProgress({
+        scrollTop: 0,
+        scrollHeight: 1000,
+        clientHeight: 500,
+        innerHeight: 500,
+        activeRatio: 0.9,
+        completeRatio: 0.2,
+      }),
+    ContractError
+  );
+  assert.throws(() => computePulseIntensity(3, 0), ContractError);
+  assert.throws(
+    () => createScrollVelocityTracker({ windowMs: 0 }),
+    ContractError
+  );
+  assert.throws(
+    () => createBottomArrivalDetector({ rearmDistancePx: -10 }),
+    ContractError
+  );
+  assert.throws(
+    () => createManualScrollGate({ manualWindowMs: -5 }),
+    ContractError
+  );
 });

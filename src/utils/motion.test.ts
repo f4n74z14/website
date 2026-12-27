@@ -8,8 +8,10 @@ import {
   bakeSpringTrajectory,
   buildMorphPolygonString,
   computeCircularWipeRadius,
+  computeConcentricRadius,
   computeCookie8RadiusAtAngle,
   computeCriticalDamping,
+  computeDampingRatio,
   computeFlipDelta,
   computeMagneticPull,
   computeRoundedRectRadiusAtAngle,
@@ -25,6 +27,7 @@ import {
   shouldDismissGesture,
   stepSpring,
 } from "./motion";
+import { ContractError } from "./contract";
 
 test("stepSpring converges cleanly toward target and settles", () => {
   let state = { position: 0, velocity: 0 };
@@ -353,4 +356,59 @@ test("computeScrollRubberBand clamps micro-elasticity and matches scroll directi
   const up = computeScrollRubberBand(-4.2);
   assert.equal(up.origin, "bottom center");
   assert.ok(up.sy < 1 && up.sy >= 0.988);
+});
+
+test("MD3E spring presets, concentric radius formula, and DbC contracts enforce domain invariants", () => {
+  for (const key of [
+    "spatialFast",
+    "spatialDefault",
+    "press",
+    "sheet",
+  ] as const) {
+    const zeta = computeDampingRatio(SPRING_PRESETS[key]);
+    assert.ok(zeta > 0 && zeta < 1);
+  }
+  for (const key of ["effectsFast", "effectsDefault"] as const) {
+    assert.ok(Math.abs(computeDampingRatio(SPRING_PRESETS[key]) - 1) < 1e-6);
+  }
+
+  // Concentric MusicButton (16px, 4px -> 12px) and MusicPlayer (16px, 8px -> 8px)
+  assert.equal(computeConcentricRadius(16, 4), 12);
+  assert.equal(computeConcentricRadius(16, 8), 8);
+  assert.equal(computeConcentricRadius(8, 12), 0);
+
+  assert.throws(() => computeCriticalDamping(-1), ContractError);
+  assert.throws(
+    () =>
+      stepSpring(
+        { position: 0, velocity: 0 },
+        1,
+        { stiffness: 300, damping: 20, mass: 0 },
+        0.016
+      ),
+    ContractError
+  );
+  assert.throws(
+    () =>
+      stepSpring({ position: 0, velocity: 0 }, 1, SPRING_PRESETS.press, -0.01),
+    ContractError
+  );
+  assert.throws(() => rubberBand(10, 100, 0), ContractError);
+  assert.throws(() => rubberBand(10, 100, 1.2), ContractError);
+  assert.throws(
+    () =>
+      computeFlipDelta(
+        { left: 0, top: 0, width: -10, height: 10 },
+        { left: 0, top: 0, width: 10, height: 10 }
+      ),
+    ContractError
+  );
+  assert.throws(() => computeRoundedRectRadiusAtAngle(0, 0.8), ContractError);
+  assert.throws(() => computeCookie8RadiusAtAngle(0, 0.1, 0.2), ContractError);
+  assert.throws(() => buildMorphPolygonString(0, { points: 8 }), ContractError);
+  assert.throws(
+    () => computeScrollRubberBand(1, { minScale: 1.1, maxScale: 1.2 }),
+    ContractError
+  );
+  assert.throws(() => computeConcentricRadius(-4, 4), ContractError);
 });

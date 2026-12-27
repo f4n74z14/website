@@ -240,12 +240,27 @@ export function animatePopoverExit(
   }
 ): void {
   const fsm = getOrCreateOverlayFsm(el);
+  if (
+    fsm.getState() === "CLOSED" &&
+    !el.matches(":popover-open") &&
+    el.dataset.open !== "true"
+  ) {
+    onComplete();
+    clearPopoverVisual(el);
+    assertClosedDomInvariant(el);
+    return;
+  }
+
   // Sample live composited state strictly before cancelling any active animation.
   const prevState =
     options?.startState ??
     (activeMotions.has(el) ? readLiveVisualState(el) : { ...RESTING_STATE });
   cancelPopoverMotion(el, { preserveStyles: true });
 
+  if (fsm.getState() === "CLOSED") {
+    fsm.transition("OPEN_START");
+    fsm.transition("OPEN_COMMIT");
+  }
   const closeTx = fsm.transition("CLOSE_START");
   const generation = closeTx.generation;
   const baseDurationMs = options?.durationMs ?? getSheetExitDurationMs();
@@ -387,7 +402,7 @@ export function patchMenuMotion(): void {
     }
 
     const openTx = fsm.transition(
-      wasExiting && (!prevTrigger || prevTrigger === trigger)
+      fsm.isClosing() && (!prevTrigger || prevTrigger === trigger)
         ? "REOPEN_FROM_CLOSING"
         : "OPEN_START"
     );
@@ -517,6 +532,36 @@ export function patchMenuMotion(): void {
     return origToggle.call(this, trigger);
   };
 }
+
+document.addEventListener(
+  "toggle",
+  event => {
+    const toggleEvent = event as ToggleEvent;
+    const target = event.target;
+    if (
+      toggleEvent.newState === "closed" &&
+      target instanceof HTMLElement &&
+      target.tagName === "M3E-MENU"
+    ) {
+      const menu = target as MenuHost;
+      if (
+        !menu.matches(":popover-open") &&
+        !isPopoverExiting(menu) &&
+        getOverlayState(menu) !== "OPENING"
+      ) {
+        exitingMenus.delete(menu);
+        forceCloseOverlay(menu);
+        const trigger = menuTriggers.get(menu);
+        if (trigger) trigger.ariaExpanded = "false";
+      }
+    }
+  },
+  { capture: true }
+);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) flushAllExitingMenus();
+});
 
 document.addEventListener("astro:before-swap", () => {
   isSwapping = true;

@@ -35,6 +35,7 @@ let pendingNavTimer = 0;
 let pendingBrandUrl: URL | null = null;
 let activeOverlay: HTMLDivElement | null = null;
 let activeSequenceGen: number | null = null;
+let sequenceStartedAt = 0;
 let preserveOverlayOnSwap = false;
 const activeSparkles = new Set<HTMLSpanElement>();
 const sparkleTimers = new Set<number>();
@@ -186,6 +187,7 @@ function triggerLimitSequence(
   activeOverlay?.remove();
   activeOverlay = null;
   activeSequenceGen = sequenceGen;
+  sequenceStartedAt = performance.now();
 
   const reduced = prefersReducedMotion();
   const messageText = brand.dataset.limitMessage || "Вы достигли предела";
@@ -311,6 +313,12 @@ document.addEventListener("astro:before-swap", event => {
 document.addEventListener("astro:after-swap", () => {
   clearPendingNav();
   if (preserveOverlayOnSwap && activeOverlay && !activeOverlay.isConnected) {
+    const elapsedMs = Math.max(0, performance.now() - sequenceStartedAt);
+    activeOverlay.style.animationDelay = `-${elapsedMs.toFixed(0)}ms`;
+    const light = activeOverlay.querySelector<HTMLElement>(".limit-flashlight");
+    if (light) {
+      light.style.animationDelay = `-${elapsedMs.toFixed(0)}ms`;
+    }
     document.body.appendChild(activeOverlay);
     window.dispatchEvent(new CustomEvent("app:modal-state"));
   }

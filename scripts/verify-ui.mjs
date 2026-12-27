@@ -1209,7 +1209,12 @@ function verifyParallaxImagesAndLightbox(skipScreenshots) {
     if (!el) return { missing: true };
     const deadline = Date.now() + 4500;
     while (Date.now() < deadline) {
-      if (el.dataset.state === "ready" || el.dataset.state === "unsupported" || el.dataset.state === "error") {
+      if (
+        (el.dataset.state === "ready" ||
+          el.dataset.state === "unsupported" ||
+          el.dataset.state === "error") &&
+        !el.closest(".image-skeleton-wrap")
+      ) {
         break;
       }
       await new Promise(r => setTimeout(r, 80));

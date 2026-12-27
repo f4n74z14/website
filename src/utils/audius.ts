@@ -1,3 +1,12 @@
+import { clampNormalizedProgress, type NormalizedProgress } from "./branded";
+import {
+  ensures,
+  isFiniteNumber,
+  isNonNegativeFinite,
+  isUnitInterval,
+  requires,
+} from "./contract";
+
 const DEFAULT_AUDIUS_SERVERS = [
   "https://api.audius.co",
   "https://discoveryprovider.audius.co",
@@ -9,16 +18,33 @@ const AUDIUS_HOSTS = new Set(["audius.co", "www.audius.co"]);
 const DISCOVERY_INDEX_URL = "https://api.audius.co";
 const REQUEST_TIMEOUT_MS = 4500;
 
-export const clamp = (value: number, min = 0, max = 1): number =>
-  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
+export const clamp = (value: number, min = 0, max = 1): number => {
+  requires(
+    isFiniteNumber(min) && isFiniteNumber(max) && min <= max,
+    `clamp bounds must be finite with min <= max, got [${min}, ${max}]`
+  );
+  const clamped = isFiniteNumber(value)
+    ? Math.min(max, Math.max(min, value))
+    : min;
+  ensures(
+    clamped >= min && clamped <= max,
+    "clamp result must stay within [min, max]"
+  );
+  return clamped;
+};
 
 export function computeFadeFactor(
   progress: number,
   direction: "in" | "out"
-): number {
-  const t = clamp(progress);
+): NormalizedProgress {
+  const t = clampNormalizedProgress(progress);
   const inv = 1 - t;
-  return direction === "out" ? inv * inv : 1 - inv * inv;
+  const factor = direction === "out" ? inv * inv : 1 - inv * inv;
+  ensures(
+    isUnitInterval(factor),
+    "computeFadeFactor result must stay within [0, 1]"
+  );
+  return clampNormalizedProgress(factor);
 }
 
 export function computeProgressPercent(
@@ -26,24 +52,30 @@ export function computeProgressPercent(
   duration: number
 ): number {
   if (
-    !Number.isFinite(duration) ||
+    !isFiniteNumber(duration) ||
     duration <= 0 ||
-    !Number.isFinite(currentTime)
+    !isFiniteNumber(currentTime)
   ) {
     return 0;
   }
-  return clamp((currentTime / duration) * 100, 0, 100);
+  const pct = clamp((currentTime / duration) * 100, 0, 100);
+  ensures(
+    isNonNegativeFinite(pct) && pct <= 100,
+    "computeProgressPercent must stay within [0, 100]"
+  );
+  return pct;
 }
 
 export function computeSeekTime(percent: number, duration: number): number {
-  if (
-    !Number.isFinite(duration) ||
-    duration <= 0 ||
-    !Number.isFinite(percent)
-  ) {
+  if (!isFiniteNumber(duration) || duration <= 0 || !isFiniteNumber(percent)) {
     return 0;
   }
-  return (clamp(percent, 0, 100) / 100) * duration;
+  const seekTime = (clamp(percent, 0, 100) / 100) * duration;
+  ensures(
+    isNonNegativeFinite(seekTime) && seekTime <= duration,
+    "computeSeekTime must stay within [0, duration]"
+  );
+  return seekTime;
 }
 
 export function formatTime(seconds: number): string {

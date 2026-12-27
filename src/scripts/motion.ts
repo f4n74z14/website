@@ -892,13 +892,25 @@ function animateSqueeze(
         el.style.willChange = "";
       }
     },
+    onCancel: () => {
+      if (entry.token !== token) return;
+      if (isRelease) {
+        entry.anim = null;
+        el.style.transform = "";
+        el.style.willChange = "";
+      }
+    },
   });
 }
 
-function releaseSqueezeGroup(): void {
+function releaseSqueezeGroup(immediate = false): void {
   if (activeSqueezeElements.size === 0) return;
   for (const el of activeSqueezeElements) {
-    animateSqueeze(el, 0, 1, true);
+    if (immediate) {
+      resetWaapiEntry(activeSqueezeEntries, el, "transform");
+    } else {
+      animateSqueeze(el, 0, 1, true);
+    }
   }
   activeSqueezeElements.clear();
 }
@@ -977,7 +989,7 @@ let pressStartY = 0;
 let pressPointerId: number | null = null;
 
 const releasePress = (immediate = false) => {
-  releaseSqueezeGroup();
+  releaseSqueezeGroup(immediate);
   if (!pressedEl) {
     if (immediate) pressFsm.transition("FORCE_IDLE");
     return;
@@ -2515,7 +2527,21 @@ function initMagneticFab(): void {
   };
 }
 
+let headerFlipRaf = 0;
+
+function scheduleHeaderFlipSync(): void {
+  if (headerFlipRaf) cancelAnimationFrame(headerFlipRaf);
+  headerFlipRaf = requestAnimationFrame(() => {
+    headerFlipRaf = 0;
+    syncHeaderFlipNav();
+  });
+}
+
 document.addEventListener("astro:before-swap", () => {
+  if (headerFlipRaf) {
+    cancelAnimationFrame(headerFlipRaf);
+    headerFlipRaf = 0;
+  }
   const menu = document.getElementById("menu-items");
   const pill = menu?.querySelector<HTMLElement>(".nav-flip-indicator") ?? null;
   const active =
@@ -2528,7 +2554,7 @@ document.addEventListener("astro:before-swap", () => {
         : null;
   stopNavAnim();
   disconnectReveals();
-  releasePress();
+  releasePress(true);
   cleanupScrollMetrics?.();
   cleanupScrollMetrics = undefined;
   cleanupManualScrollIntents?.();
@@ -2550,9 +2576,7 @@ document.addEventListener("astro:page-load", () => {
   initScrollEffects();
   initMagneticFab();
   initMusicMorphObserver();
-  requestAnimationFrame(() => {
-    syncHeaderFlipNav();
-  });
+  scheduleHeaderFlipSync();
 });
 
 window.addEventListener("resize", () => {
@@ -2565,6 +2589,4 @@ initScrollReveals(false);
 initScrollEffects();
 initMagneticFab();
 initMusicMorphObserver();
-requestAnimationFrame(() => {
-  syncHeaderFlipNav();
-});
+scheduleHeaderFlipSync();

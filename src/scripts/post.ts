@@ -411,7 +411,9 @@ function initPostPage(): void {
       e.key === "Escape" &&
       !e.defaultPrevented &&
       isPopoverOpen() &&
-      !document.querySelector(".lightbox-dialog[open], m3e-menu:popover-open")
+      !document.querySelector(
+        '.lightbox-dialog[data-open="true"], .limit-overlay, m3e-menu:popover-open'
+      )
     ) {
       closePopover({ restoreFocus: true });
     }

@@ -27,6 +27,14 @@ export function isPositiveFinite(value: number): boolean {
   return isFiniteNumber(value) && value > 0;
 }
 
+export function isNonNegativeFinite(value: number): boolean {
+  return isFiniteNumber(value) && value >= 0;
+}
+
+export function isUnitInterval(value: number): boolean {
+  return isFiniteNumber(value) && value >= 0 && value <= 1;
+}
+
 export function isNonEmptyRect(rect: {
   width: number;
   height: number;

@@ -31,6 +31,10 @@ describe("Branded domain smart constructors", () => {
     assert.throws(() => asNormalizedProgress(1.01), ContractError);
     assert.throws(() => asClampedScale(0), ContractError);
     assert.throws(() => asClampedScale(5, 1, 4), ContractError);
+    assert.throws(() => asClampedScale(1, -0.5, 2), ContractError);
+    assert.throws(() => asClampedScale(1, 2, 1), ContractError);
+    assert.throws(() => asClampedScale(1, Number.NaN, 2), ContractError);
+    assert.throws(() => asClampedScale(1, 0, Number.NaN), ContractError);
     assert.throws(() => asScrollVelocity(Infinity), ContractError);
   });
 
