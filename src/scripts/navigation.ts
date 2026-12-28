@@ -39,7 +39,8 @@ function installViewTransitionGuard(): void {
   const nativeStart = document.startViewTransition.bind(document);
   document.startViewTransition = ((
     callbackOptions?:
-      ViewTransitionUpdateCallback | { update?: ViewTransitionUpdateCallback }
+      | ViewTransitionUpdateCallback
+      | { update?: ViewTransitionUpdateCallback }
   ): ViewTransition => {
     const runUpdate =
       typeof callbackOptions === "function"

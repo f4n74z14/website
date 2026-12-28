@@ -512,7 +512,7 @@
   }
 
   .callout[data-collapsible="true"] > .callout-title {
-    @apply focus-outline flex cursor-pointer list-none items-center gap-2 px-4 py-3 select-none focus-visible:-outline-offset-2;
+    @apply flex cursor-pointer list-none items-center gap-2 px-4 py-3 focus-outline select-none focus-visible:-outline-offset-2;
     margin-bottom: 0;
     border-radius: var(--md-sys-shape-corner-medium);
     transition: background-color var(--duration-effects-fast)
@@ -714,11 +714,11 @@
 }
 
 @utility focus-outline {
-  @apply focus-visible:outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid;
+  @apply focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:outline-solid;
 }
 
 @utility app-layout {
-  @apply max-w-app mx-auto w-full px-4 sm:px-6;
+  @apply mx-auto w-full max-w-app px-4 sm:px-6;
 }
 
 @utility arrow-icon {

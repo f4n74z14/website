@@ -11,22 +11,22 @@
     "preview": "bun --bun ./node_modules/.bin/astro preview --host 0.0.0.0 --port 3000",
     "sync": "bun --bun ./node_modules/.bin/astro sync",
     "astro": "bun --bun ./node_modules/.bin/astro",
-    "format:check": "prettier --check .",
-    "format": "prettier --write .",
-    "lint": "eslint .",
-    "lint:tokens": "stylelint \"src/**/*.{css,astro}\"",
+    "format:check": "oxfmt --ignore-path .oxfmtignore --check src public .github .vscode tsconfig.json astro.config.ts package.json eslint.config.js README.md",
+    "format": "oxfmt --ignore-path .oxfmtignore --write src public .github .vscode tsconfig.json astro.config.ts package.json eslint.config.js README.md",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslintcache .",
+    "lint:tokens": "stylelint --cache --cache-location node_modules/.cache/stylelintcache \"src/**/*.{css,astro}\"",
     "lint:duplication": "jscpd",
-    "lint:deadcode": "knip",
+    "lint:deadcode": "knip --cache",
     "designspec": "designspec check",
     "lint:design": "bun run --parallel designspec lint lint:tokens lint:duplication lint:deadcode",
-    "lint:arch": "depcruise src --config .dependency-cruiser.cjs",
-    "lint:ast": "ast-grep scan && bun scripts/check-astro-guardrails.mjs",
+    "lint:arch": "depcruise -C node_modules/.cache/depcruise --cache-strategy content src --config .dependency-cruiser.cjs",
+    "lint:ast": "ast-grep scan src && bun scripts/check-astro-guardrails.mjs",
     "lint:tsuka": "tsuka check",
-    "typecheck": "astro check && tsc --noEmit",
+    "typecheck": "astro check && tsgo --noEmit",
     "test": "bun test src/utils",
     "test:mutation": "stryker run",
     "verify:ui": "bun scripts/verify-ui.mjs",
-    "verify:all": "bun run typecheck && bun run format:check && bun run lint:design && bun run lint:arch && bun run lint:ast && bun run lint:tsuka && bun test && bun run test:mutation && bun run build && bun run verify:ui"
+    "verify:all": "bun run typecheck && bun run --parallel format:check lint:design lint:arch lint:ast lint:tsuka test && bun run test:mutation && bun run build && bun run verify:ui"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
@@ -60,6 +60,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@types/lodash.kebabcase": "^4.1.9",
     "@typescript-eslint/parser": "^8.74.0",
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
     "dependency-cruiser": "^18.9.1",
     "designspec-kit": "^0.1.2",
     "eslint": "^10.15.0",
@@ -71,15 +72,16 @@
     "fast-check": "^5.0.1",
     "jscpd": "^5.4.4",
     "knip": "^6.58.0",
+    "oxfmt": "^0.84.0",
     "pagefind": "^1.6.0",
     "postcss-html": "^2.0.1",
-    "prettier": "3.10.1",
-    "prettier-plugin-astro": "1.1.2",
-    "prettier-plugin-tailwindcss": "^0.8.1",
     "stylelint": "^18.3.0",
     "stylelint-config-tailwindcss": "^1.0.1",
     "stylelint-declaration-strict-value": "^1.13.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0"
-  }
+  },
+  "trustedDependencies": [
+    "@ast-grep/cli"
+  ]
 }

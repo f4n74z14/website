@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import satori from "satori";
@@ -14,6 +15,7 @@ type FontSet = {
   regular: ArrayBuffer;
   bold: ArrayBuffer;
   mono: ArrayBuffer;
+  hash: string;
 };
 
 type SatoriChild = SatoriNode | string;
@@ -34,23 +36,59 @@ type CachedMaskot = {
   uri: string;
   width: number;
   height: number;
+  hash: string;
 };
+
+const OG_CACHE_DIR = path.resolve("./node_modules/.astro/og-cache");
+const OG_CACHE_VERSION = "v2";
 
 let cachedFonts: FontSet | undefined;
 let cachedMaskot: CachedMaskot | undefined;
+let cacheDirReady = false;
 
-async function readFontBuffer(fontPath: string): Promise<ArrayBuffer> {
-  const buf = await fs.readFile(fontPath);
-  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+function sha256Hex(parts: Array<string | Uint8Array>): string {
+  const hash = createHash("sha256");
+  for (const part of parts) {
+    hash.update(part);
+  }
+  return hash.digest("hex").slice(0, 24);
 }
 
-async function fileExists(filePath: string): Promise<boolean> {
+async function readCacheFile(fileName: string): Promise<Buffer | null> {
   try {
-    await fs.access(filePath);
-    return true;
+    return await fs.readFile(path.join(OG_CACHE_DIR, fileName));
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function writeCacheFile(
+  fileName: string,
+  data: Buffer | string
+): Promise<void> {
+  try {
+    if (!cacheDirReady) {
+      await fs.mkdir(OG_CACHE_DIR, { recursive: true });
+      cacheDirReady = true;
+    }
+    await fs.writeFile(path.join(OG_CACHE_DIR, fileName), data);
+  } catch {
+    // Non-fatal cache write failure; build proceeds without cache.
+  }
+}
+
+async function readOptionalFile(filePath: string): Promise<Buffer | null> {
+  try {
+    return await fs.readFile(filePath);
+  } catch {
+    return null;
+  }
+}
+
+function toArrayBuffer(buf: Buffer): ArrayBuffer {
+  const out = new ArrayBuffer(buf.byteLength);
+  new Uint8Array(out).set(buf);
+  return out;
 }
 
 async function getFonts(): Promise<FontSet> {
@@ -60,21 +98,22 @@ async function getFonts(): Promise<FontSet> {
   const boldPath = path.resolve("./src/assets/fonts/Inter-Bold.woff2");
   const monoPath = path.resolve("./src/assets/fonts/UbuntuMono-Regular.woff2");
 
-  const [hasRegular, hasBold, hasMono] = await Promise.all([
-    fileExists(regularPath),
-    fileExists(boldPath),
-    fileExists(monoPath),
+  const [regularBuf, boldBuf, monoBuf] = await Promise.all([
+    readOptionalFile(regularPath),
+    readOptionalFile(boldPath),
+    readOptionalFile(monoPath),
   ]);
-  if (!hasRegular || !hasBold) {
+  if (!regularBuf || !boldBuf) {
     throw new Error("Font files are missing in src/assets/fonts/");
   }
 
-  const [regular, bold] = await Promise.all([
-    readFontBuffer(regularPath),
-    readFontBuffer(boldPath),
-  ]);
-  const mono = hasMono ? await readFontBuffer(monoPath) : regular;
-  cachedFonts = { regular, bold, mono };
+  const effectiveMono = monoBuf ?? regularBuf;
+  cachedFonts = {
+    regular: toArrayBuffer(regularBuf),
+    bold: toArrayBuffer(boldBuf),
+    mono: toArrayBuffer(effectiveMono),
+    hash: sha256Hex([regularBuf, boldBuf, effectiveMono]),
+  };
   return cachedFonts;
 }
 
@@ -82,8 +121,24 @@ async function getMaskotData(): Promise<CachedMaskot> {
   if (cachedMaskot) return cachedMaskot;
 
   const maskotPath = path.resolve("./src/assets/images/maskot.webp");
-  if (!(await fileExists(maskotPath))) {
+  const maskotBuf = await readOptionalFile(maskotPath);
+  if (!maskotBuf) {
     throw new Error("Mascot image is missing at src/assets/images/maskot.webp");
+  }
+
+  const sourceHash = sha256Hex([OG_CACHE_VERSION, maskotBuf]);
+  const cacheFile = `maskot-${sourceHash}.json`;
+  const cachedRaw = await readCacheFile(cacheFile);
+  if (cachedRaw) {
+    try {
+      const parsed = JSON.parse(cachedRaw.toString("utf8")) as CachedMaskot;
+      if (parsed.uri && parsed.width > 0 && parsed.height > 0) {
+        cachedMaskot = { ...parsed, hash: sourceHash };
+        return cachedMaskot;
+      }
+    } catch {
+      // Ignore corrupt cache entry and regenerate.
+    }
   }
 
   // Bake a silhouette-following drop-shadow once per build (Satori ignores CSS filter: drop-shadow).
@@ -92,29 +147,28 @@ async function getMaskotData(): Promise<CachedMaskot> {
   const shadowOffsetY = 8;
   const blurPadBottom = 24;
 
-  const fg = await sharp(maskotPath)
+  const fg = await sharp(maskotBuf)
     .trim()
     .resize({ width: 560, height: 578, fit: "inside" })
     .ensureAlpha()
-    .png()
+    .raw()
     .toBuffer({ resolveWithObject: true });
 
   const { width: w, height: h } = fg.info;
   const canvasW = w + padX * 2;
   const canvasH = h + padTop;
 
-  const alphaMask = await sharp(fg.data).extractChannel("alpha").toBuffer();
+  const shadowRaw = Buffer.allocUnsafe(fg.data.length);
+  for (let i = 0; i < fg.data.length; i += 4) {
+    shadowRaw[i] = 10;
+    shadowRaw[i + 1] = 14;
+    shadowRaw[i + 2] = 22;
+    shadowRaw[i + 3] = fg.data[i + 3];
+  }
 
-  const extendedShadow = await sharp({
-    create: {
-      width: w,
-      height: h,
-      channels: 3,
-      background: { r: 10, g: 14, b: 22 },
-    },
+  const extendedShadow = await sharp(shadowRaw, {
+    raw: { width: w, height: h, channels: 4 },
   })
-    .joinChannel(alphaMask)
-    .png()
     .extend({
       top: padTop + shadowOffsetY,
       bottom: blurPadBottom,
@@ -123,12 +177,17 @@ async function getMaskotData(): Promise<CachedMaskot> {
       background: { r: 0, g: 0, b: 0, alpha: 0 },
     })
     .blur(12)
-    .png()
-    .toBuffer();
+    .raw()
+    .toBuffer({ resolveWithObject: true });
 
-  const blurredShadow = await sharp(extendedShadow)
+  const blurredShadow = await sharp(extendedShadow.data, {
+    raw: {
+      width: extendedShadow.info.width,
+      height: extendedShadow.info.height,
+      channels: 4,
+    },
+  })
     .extract({ left: 0, top: 0, width: canvasW, height: canvasH })
-    .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
 
@@ -136,32 +195,27 @@ async function getMaskotData(): Promise<CachedMaskot> {
     blurredShadow.data[i] = Math.round(blurredShadow.data[i] * 0.44);
   }
 
-  const softShadow = await sharp(blurredShadow.data, {
+  const composited = await sharp(blurredShadow.data, {
     raw: { width: canvasW, height: canvasH, channels: 4 },
   })
-    .png()
-    .toBuffer();
-
-  const composited = await sharp({
-    create: {
-      width: canvasW,
-      height: canvasH,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
     .composite([
-      { input: softShadow, left: 0, top: 0 },
-      { input: fg.data, left: padX, top: padTop },
+      {
+        input: fg.data,
+        raw: { width: w, height: h, channels: 4 },
+        left: padX,
+        top: padTop,
+      },
     ])
-    .png()
+    .png({ compressionLevel: 6, effort: 1 })
     .toBuffer();
 
   cachedMaskot = {
     uri: `data:image/png;base64,${composited.toString("base64")}`,
     width: Math.round(canvasW / 2),
     height: Math.round(canvasH / 2),
+    hash: sourceHash,
   };
+  await writeCacheFile(cacheFile, JSON.stringify(cachedMaskot));
   return cachedMaskot;
 }
 
@@ -177,23 +231,26 @@ function el(
 }
 
 async function generateOgImage(
-  markup: Parameters<typeof satori>[0]
-): Promise<Response> {
-  const { regular, bold, mono } = await getFonts();
-
+  markup: Parameters<typeof satori>[0],
+  fonts: FontSet
+): Promise<Buffer> {
   const svg = await satori(markup, {
     width: OG_IMAGE_WIDTH,
     height: OG_IMAGE_HEIGHT,
     embedFont: true,
     fonts: [
-      { name: "Inter", data: regular, weight: 400, style: "normal" },
-      { name: "Inter", data: bold, weight: 700, style: "normal" },
-      { name: "Ubuntu Mono", data: mono, weight: 400, style: "normal" },
+      { name: "Inter", data: fonts.regular, weight: 400, style: "normal" },
+      { name: "Inter", data: fonts.bold, weight: 700, style: "normal" },
+      { name: "Ubuntu Mono", data: fonts.mono, weight: 400, style: "normal" },
     ],
   });
 
-  const pngBuffer = await sharp(Buffer.from(svg)).png().toBuffer();
+  return sharp(Buffer.from(svg))
+    .png({ compressionLevel: 6, effort: 1 })
+    .toBuffer();
+}
 
+function pngResponse(pngBuffer: Buffer): Response {
   return new Response(new Uint8Array(pngBuffer), {
     headers: { "Content-Type": "image/png" },
   });
@@ -218,7 +275,35 @@ export async function renderOgCard({
 }: OgCardOptions): Promise<Response> {
   const trimmedDescription = truncateOgDescription(description);
   const resolvedTitleSize = computeOgTitleSize(title, titleSize);
-  const maskot = await getMaskotData();
+  const [fonts, maskot] = await Promise.all([getFonts(), getMaskotData()]);
+
+  const cacheKey = sha256Hex([
+    OG_CACHE_VERSION,
+    fonts.hash,
+    maskot.hash,
+    JSON.stringify({
+      eyebrow: eyebrow ?? "",
+      title,
+      trimmedDescription,
+      resolvedTitleSize,
+      footerLeft: footerLeft ?? "",
+      footerRight: footerRight ?? "",
+      colors: [
+        nordPalette[0],
+        nordPalette[2],
+        nordPalette[4],
+        nordPalette[6],
+        nordPalette[8],
+        ogSurface.bgMid,
+        ogSurface.card,
+      ],
+    }),
+  ]);
+  const cacheFile = `card-${cacheKey}.png`;
+  const cachedPng = await readCacheFile(cacheFile);
+  if (cachedPng) {
+    return pngResponse(cachedPng);
+  }
 
   const eyebrowNode = eyebrow
     ? el(
@@ -411,5 +496,10 @@ export async function renderOgCard({
     )
   );
 
-  return generateOgImage(markup as Parameters<typeof satori>[0]);
+  const pngBuffer = await generateOgImage(
+    markup as Parameters<typeof satori>[0],
+    fonts
+  );
+  await writeCacheFile(cacheFile, pngBuffer);
+  return pngResponse(pngBuffer);
 }

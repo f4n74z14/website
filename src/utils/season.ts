@@ -1,5 +1,10 @@
 export type SeasonId =
-  "new-year" | "valentine" | "spring" | "easter" | "halloween" | "spark";
+  | "new-year"
+  | "valentine"
+  | "spring"
+  | "easter"
+  | "halloween"
+  | "spark";
 
 const SEASON_IDS: readonly SeasonId[] = [
   "new-year",

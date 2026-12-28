@@ -369,7 +369,8 @@ function flushAllExitingMenus(): void {
 export function patchMenuMotion(): void {
   if (menuMotionPatched) return;
   const Ctor = customElements.get("m3e-menu") as
-    { prototype: MenuHost } | undefined;
+    | { prototype: MenuHost }
+    | undefined;
   if (!Ctor) return;
 
   const proto = Ctor.prototype;

@@ -43,21 +43,21 @@ const navItems = [
 <a
   id="skip-to-content"
   href="#main-content"
-  class="bg-primary-container text-on-primary-container shadow-elevation-3 fixed inset-s-6 -top-full z-70 rounded-full px-4 py-2 text-sm font-semibold transition-all focus:top-4 motion-reduce:transition-none"
+  class="fixed inset-s-6 -top-full z-70 rounded-full bg-primary-container px-4 py-2 text-sm font-semibold text-on-primary-container shadow-elevation-3 transition-all focus:top-4 motion-reduce:transition-none"
 >
   {t.a11y.skipToContent}
 </a>
 
 <header
   data-site-header
-  class="app-layout relative z-50 flex items-center justify-between"
+  class="relative z-50 app-layout flex items-center justify-between"
 >
   <div class="relative flex w-full items-center justify-between gap-4 py-3 md:py-4">
     <a
       href={getRelativeLocaleUrl(locale, "")}
       data-site-brand
       data-limit-message={t.a11y.limitReached}
-      class="text-foreground hover:text-accent min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] transition-colors duration-(--duration-spatial-fast) ease-spring-fast motion-reduce:transition-none md:shrink-0 md:px-2"
+      class="min-w-0 shrink truncate rounded-full py-1 text-[clamp(1.2rem,1.05rem+0.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.02em] text-foreground transition-colors duration-(--duration-spatial-fast) ease-spring-fast hover:text-accent motion-reduce:transition-none md:shrink-0 md:px-2"
     >
       {t.site.title}
     </a>
@@ -70,7 +70,7 @@ const navItems = [
         id="menu-btn"
         variant="standard"
         size="small"
-        class="menu-btn focus-outline shrink-0"
+        class="menu-btn shrink-0 focus-outline"
         aria-label={t.a11y.openMenu}
         aria-expanded="false"
         aria-controls="menu-items"
@@ -125,7 +125,7 @@ const navItems = [
               size="small"
               href={getRelativeLocaleUrl(locale, "archives")}
               aria-current={isActive("/archives") ? "page" : undefined}
-              class="header-icon-btn focus-outline hidden md:inline-flex"
+              class="header-icon-btn hidden focus-outline md:inline-flex"
               title={t.nav.archives}
               aria-label={t.nav.archives}
             >

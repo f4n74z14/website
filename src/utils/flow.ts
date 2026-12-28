@@ -1,8 +1,18 @@
 export type FlowTone =
-  "frost" | "amber" | "coral" | "sage" | "plum" | "neutral";
+  | "frost"
+  | "amber"
+  | "coral"
+  | "sage"
+  | "plum"
+  | "neutral";
 
 export type FlowIcon =
-  "compass" | "friction" | "terminal" | "spark" | "check" | "loop";
+  | "compass"
+  | "friction"
+  | "terminal"
+  | "spark"
+  | "check"
+  | "loop";
 
 const FLOW_TONES: ReadonlySet<FlowTone> = new Set([
   "frost",

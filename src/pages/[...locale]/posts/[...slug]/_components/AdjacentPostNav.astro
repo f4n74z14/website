@@ -45,7 +45,7 @@ const items = [
             isPrev ? "items-start" : "items-end text-end",
           ]}
         >
-          <span class="text-muted-foreground group-hover:text-accent inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide uppercase transition-colors duration-(--duration-effects-fast)">
+          <span class="inline-flex items-center gap-1.5 text-xs leading-none font-semibold tracking-wide text-muted-foreground uppercase transition-colors duration-(--duration-effects-fast) group-hover:text-accent">
             {isPrev && (
               <IconArrowLeft
                 aria-hidden="true"
@@ -60,7 +60,7 @@ const items = [
               />
             )}
           </span>
-          <div class="text-foreground group-hover:text-accent mt-2 text-base font-bold tracking-tight transition-colors duration-(--duration-effects-fast)">
+          <div class="mt-2 text-base font-bold tracking-tight text-foreground transition-colors duration-(--duration-effects-fast) group-hover:text-accent">
             {post.title}
           </div>
         </div>

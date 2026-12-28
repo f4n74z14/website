@@ -112,7 +112,8 @@ function patchElementStyles(
 ): CSSStyleSheet | null {
   const Sheet = window.CSSStyleSheet;
   const Ctor = customElements.get(tag) as
-    (typeof HTMLElement & { elementStyles?: unknown[] }) | undefined;
+    | (typeof HTMLElement & { elementStyles?: unknown[] })
+    | undefined;
   if (!Sheet || !Ctor) return existing;
 
   let sheet = existing;

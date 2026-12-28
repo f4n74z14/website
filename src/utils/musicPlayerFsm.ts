@@ -1,7 +1,11 @@
 import { ensures, requires } from "./contract";
 
 export type PlaybackUiState =
-  "idle" | "loading" | "playing" | "paused" | "error";
+  | "idle"
+  | "loading"
+  | "playing"
+  | "paused"
+  | "error";
 
 export type PlaybackPhase =
   | "IDLE"

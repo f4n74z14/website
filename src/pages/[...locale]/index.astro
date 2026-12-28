@@ -34,10 +34,10 @@ const firstPostsAnchor =
     <section id="hero">
       <m3e-card variant="elevated" class="m3-card-hero">
         <div class="p-6 sm:p-8">
-          <h1 class="text-foreground text-headline-large sm:text-display-medium font-extrabold tracking-tight text-balance">
+          <h1 class="text-headline-large font-extrabold tracking-tight text-balance text-foreground sm:text-display-medium">
             {t.home.heroTitle}
           </h1>
-          <div class="text-muted-foreground text-body-large mt-4 max-w-prose space-y-3 leading-relaxed [&_p]:text-pretty">
+          <div class="mt-4 max-w-prose space-y-3 text-body-large leading-relaxed text-muted-foreground [&_p]:text-pretty">
             {t.home.heroParagraphs.map(paragraph => (
               <p>{paragraph}</p>
             ))}
@@ -82,7 +82,7 @@ const firstPostsAnchor =
 
     {featuredPosts.length > 0 && (
       <section id="featured" class="pt-8 pb-2">
-        <h2 class="text-foreground text-headline-small sm:text-headline-medium mb-4 font-bold tracking-tight">
+        <h2 class="mb-4 text-headline-small font-bold tracking-tight text-foreground sm:text-headline-medium">
           {t.home.featured}
         </h2>
         <PostList posts={featuredPosts} variant="h3" />
@@ -91,7 +91,7 @@ const firstPostsAnchor =
 
     {recentPosts.length > 0 && (
       <section id="recent-posts" class="pt-8 pb-2">
-        <h2 class="text-foreground text-headline-small sm:text-headline-medium mb-4 font-bold tracking-tight">
+        <h2 class="mb-4 text-headline-small font-bold tracking-tight text-foreground sm:text-headline-medium">
           {t.home.recentPosts}
         </h2>
         <PostList

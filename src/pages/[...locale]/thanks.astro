@@ -34,13 +34,13 @@ const localeAlternates = buildLocaleAlternates(
       <m3e-card variant="elevated" class="m3-card-hero">
         <div class="relative flex flex-col gap-6 p-6 sm:p-10 lg:flex-row lg:items-end lg:justify-between">
           <div class="max-w-2xl">
-            <p class="text-muted-foreground text-sm font-medium">
+            <p class="text-sm font-medium text-muted-foreground">
               {content.eyebrow}
             </p>
-            <h1 class="text-foreground text-headline-large sm:text-display-small mt-3 font-extrabold tracking-tight text-balance">
+            <h1 class="mt-3 text-headline-large font-extrabold tracking-tight text-balance text-foreground sm:text-display-small">
               {content.title}
             </h1>
-            <p class="text-muted-foreground text-body-large mt-4 max-w-prose leading-relaxed text-pretty">
+            <p class="mt-4 max-w-prose text-body-large leading-relaxed text-pretty text-muted-foreground">
               {content.intro}
             </p>
           </div>
@@ -73,14 +73,14 @@ const localeAlternates = buildLocaleAlternates(
           <div class="mb-5 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
             <h2
               id={`thanks-section-${section.number}`}
-              class="text-foreground text-headline-small sm:text-headline-medium font-bold tracking-tight"
+              class="text-headline-small font-bold tracking-tight text-foreground sm:text-headline-medium"
             >
-              <span class="text-accent mr-2 font-mono text-base font-normal tabular-nums">
+              <span class="mr-2 font-mono text-base font-normal text-accent tabular-nums">
                 {section.number}.
               </span>
               {section.title}
             </h2>
-            <p class="text-muted-foreground text-sm">{section.description}</p>
+            <p class="text-sm text-muted-foreground">{section.description}</p>
           </div>
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -95,14 +95,14 @@ const localeAlternates = buildLocaleAlternates(
                     <div class="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
                       <div class="max-w-prose">
                         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          <h4 class="text-foreground text-base font-bold">
+                          <h4 class="text-base font-bold text-foreground">
                             {sub.name}
                           </h4>
-                          <span class="text-muted-foreground text-xs">
+                          <span class="text-xs text-muted-foreground">
                             · {sub.role}
                           </span>
                         </div>
-                        <p class="text-muted-foreground mt-1 text-sm/relaxed">
+                        <p class="mt-1 text-sm/relaxed text-muted-foreground">
                           {sub.description}
                         </p>
                       </div>
@@ -145,7 +145,7 @@ const localeAlternates = buildLocaleAlternates(
                               swatch.hex
                             )}
                             title={`${swatch.name} · ${swatch.hex}`}
-                            class="nord-swatch group relative flex h-12 flex-col justify-end overflow-hidden rounded-xl p-1.5 ring-1 ring-black/10 transition-[border-radius,box-shadow] duration-(--duration-spatial-fast) ease-spring-fast active:rounded-lg data-[active=true]:rounded-lg data-[active=true]:ring-2 data-[active=true]:ring-accent data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-surface-container-low focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none dark:ring-white/15"
+                            class="nord-swatch group relative flex h-12 flex-col justify-end overflow-hidden rounded-xl p-1.5 ring-1 ring-black/10 transition-[border-radius,box-shadow] duration-(--duration-spatial-fast) ease-spring-fast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:rounded-lg data-[active=true]:rounded-lg data-[active=true]:ring-2 data-[active=true]:ring-accent data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-surface-container-low motion-reduce:transition-none dark:ring-white/15"
                             style={`background-color: ${swatch.hex};`}
                           >
                             <span
@@ -159,7 +159,7 @@ const localeAlternates = buildLocaleAlternates(
                       <div
                         id="nord-wave-stage"
                         data-testid="nord-wave-stage"
-                        class="bg-surface-container-high/55 relative mt-4 h-14 w-full overflow-hidden rounded-2xl"
+                        class="relative mt-4 h-14 w-full overflow-hidden rounded-2xl bg-surface-container-high/55"
                       >
                         <NordWaveStage
                           id="nord-wave-svg"
@@ -184,7 +184,7 @@ const localeAlternates = buildLocaleAlternates(
     <section class="mt-14">
       <m3e-card variant="elevated">
         <div class="flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-          <p class="text-foreground min-w-0 max-w-md flex-1 text-base/relaxed font-medium text-pretty">
+          <p class="max-w-md min-w-0 flex-1 text-base/relaxed font-medium text-pretty text-foreground">
             {content.closingText}
           </p>
           <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:shrink-0 sm:flex-nowrap sm:justify-end">

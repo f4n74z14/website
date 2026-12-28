@@ -75,9 +75,9 @@ const groupedPostsWithIndices = groupedPosts.map(yearGroup => ({
   <div class="space-y-10">
     {groupedPostsWithIndices.map(({ year, total, months }) => (
       <section>
-        <h2 class="text-foreground flex items-baseline gap-2.5 text-3xl font-extrabold tracking-tight tabular-nums">
+        <h2 class="flex items-baseline gap-2.5 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
           <span>{year}</span>
-          <span class="text-muted-foreground text-base font-medium">
+          <span class="text-base font-medium text-muted-foreground">
             · {total}
           </span>
         </h2>
@@ -87,9 +87,9 @@ const groupedPostsWithIndices = groupedPosts.map(yearGroup => ({
               class="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-6"
               data-month={month}
             >
-              <div class="text-foreground flex min-w-32 items-baseline gap-1.5 pt-2 text-base font-bold capitalize tabular-nums sm:pt-5">
+              <div class="flex min-w-32 items-baseline gap-1.5 pt-2 text-base font-bold text-foreground capitalize tabular-nums sm:pt-5">
                 <span>{label}</span>
-                <span class="text-muted-foreground text-xs font-medium">
+                <span class="text-xs font-medium text-muted-foreground">
                   · {monthPosts.length}
                 </span>
               </div>

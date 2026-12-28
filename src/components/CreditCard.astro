@@ -37,7 +37,7 @@ const iconSize = isWide ? "size-6" : "size-5";
           <div
             class:list={[
               iconBoxTone,
-              "group-hover:bg-primary-container group-hover:text-on-primary-container flex shrink-0 items-center justify-center rounded-xl transition-colors duration-(--duration-effects-fast) motion-reduce:transition-none",
+              "flex shrink-0 items-center justify-center rounded-xl transition-colors duration-(--duration-effects-fast) group-hover:bg-primary-container group-hover:text-on-primary-container motion-reduce:transition-none",
             ]}
             aria-hidden="true"
           >
@@ -48,21 +48,21 @@ const iconSize = isWide ? "size-6" : "size-5";
             />
           </div>
           <div>
-            <h3 class="text-foreground text-title-large group-hover:text-accent font-bold tracking-tight transition-colors duration-(--duration-effects-fast) motion-reduce:transition-none">
+            <h3 class="text-title-large font-bold tracking-tight text-foreground transition-colors duration-(--duration-effects-fast) group-hover:text-accent motion-reduce:transition-none">
               {item.name}
             </h3>
-            <p class="text-muted-foreground text-xs">{item.role}</p>
+            <p class="text-xs text-muted-foreground">{item.role}</p>
           </div>
         </div>
-        <ExternalLinkIcon class="text-muted-foreground group-hover:text-accent mt-1 size-4" />
+        <ExternalLinkIcon class="mt-1 size-4 text-muted-foreground group-hover:text-accent" />
       </div>
 
-      <p class="text-muted-foreground mt-4 flex-1 text-sm/relaxed sm:text-base/relaxed">
+      <p class="mt-4 flex-1 text-sm/relaxed text-muted-foreground sm:text-base/relaxed">
         {item.description}
       </p>
 
       {item.domain && (
-        <p class="text-accent mt-5 font-mono text-xs font-normal">
+        <p class="mt-5 font-mono text-xs font-normal text-accent">
           {item.domain}
         </p>
       )}
@@ -94,7 +94,7 @@ const iconSize = isWide ? "size-6" : "size-5";
             <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
               <h3
                 class:list={[
-                  "text-foreground font-bold tracking-tight",
+                  "font-bold tracking-tight text-foreground",
                   isWide ? "text-headline-small" : "text-title-large",
                 ]}
               >
@@ -110,7 +110,7 @@ const iconSize = isWide ? "size-6" : "size-5";
               </span>
             </div>
             {isWide && (
-              <p class="text-muted-foreground mt-2 max-w-prose text-base/relaxed">
+              <p class="mt-2 max-w-prose text-base/relaxed text-muted-foreground">
                 {item.description}
               </p>
             )}
@@ -134,7 +134,7 @@ const iconSize = isWide ? "size-6" : "size-5";
       </div>
 
       {!isWide && (
-        <p class="text-muted-foreground mt-4 flex-1 text-sm/relaxed sm:text-base/relaxed">
+        <p class="mt-4 flex-1 text-sm/relaxed text-muted-foreground sm:text-base/relaxed">
           {item.description}
         </p>
       )}
