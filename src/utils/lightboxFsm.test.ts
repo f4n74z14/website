@@ -53,6 +53,11 @@ describe("LightboxFsm", () => {
     assert.equal(fsm.isActive(), false);
     assert.equal(fsm.isCurrent(open.generation), false);
     assert.equal(fsm.transition("PAN_START").accepted, false);
+    assert.equal(
+      fsm.transition("CLOSE_COMMIT", close.generation - 1).accepted,
+      false
+    );
+    assert.equal(fsm.getPhase(), "CLOSING");
 
     assert.equal(
       fsm.transition("CLOSE_COMMIT", close.generation).accepted,
@@ -60,6 +65,18 @@ describe("LightboxFsm", () => {
     );
     assert.equal(fsm.getPhase(), "CLOSED");
     assert.equal(fsm.isActive(), false);
+
+    const reopen = fsm.transition("OPEN_START");
+    assert.equal(
+      fsm.transition("OPEN_COMMIT", reopen.generation - 1).accepted,
+      false
+    );
+    assert.equal(fsm.getPhase(), "OPENING");
+    assert.equal(
+      fsm.transition("OPEN_COMMIT", reopen.generation).accepted,
+      true
+    );
+    assert.equal(fsm.getPhase(), "OPEN");
   });
 
   it("rejects stale CLOSE_COMMIT after FORCE_CLOSE", () => {

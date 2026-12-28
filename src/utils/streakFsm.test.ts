@@ -57,7 +57,9 @@ describe("StreakFsm", () => {
     assert.equal(fsm.getPhase(), "LOCKED");
 
     assert.equal(fsm.finishSequence(5000, c3.generation), false);
+    const finishGenBefore = fsm.getGeneration();
     assert.equal(fsm.finishSequence(5000, c7.generation), true);
+    assert.equal(fsm.getGeneration(), finishGenBefore + 1);
     assert.equal(fsm.getPhase(), "COOLDOWN");
     assert.equal(fsm.isLocked(), true);
 
@@ -68,10 +70,12 @@ describe("StreakFsm", () => {
     assert.equal(ignoredCooldown.ignored, true);
     assert.equal(ignoredCooldown.shouldScheduleRedirect, false);
 
+    const cooldownGen = fsm.getGeneration();
     const atCooldownBoundary = fsm.registerClick(5000 + CONFIG.cooldownMs);
     assert.equal(atCooldownBoundary.ignored, false);
     assert.equal(atCooldownBoundary.phase, "BUILDING");
     assert.equal(atCooldownBoundary.clickCount, 1);
+    assert.equal(atCooldownBoundary.generation, cooldownGen + 2);
     assert.equal(fsm.isCurrent(c7.generation), false);
 
     const resetGen = fsm.getGeneration();
@@ -97,10 +101,23 @@ describe("StreakFsm", () => {
   });
 
   it("validates StreakFsm config invariants in dev/test mode", () => {
+    assert.doesNotThrow(() =>
+      createStreakFsm({ ...CONFIG, sparkleStart: 2, cooldownMs: 0 })
+    );
     assert.throws(() => createStreakFsm({ ...CONFIG, sparkleStart: 1 }));
     assert.throws(() => createStreakFsm({ ...CONFIG, limitClicks: 3 }));
     assert.throws(() => createStreakFsm({ ...CONFIG, clickWindowMs: 0 }));
     assert.throws(() => createStreakFsm({ ...CONFIG, cooldownMs: -1 }));
+  });
+
+  it("allows finishSequence without expectedGeneration when locked", () => {
+    const fsm = createStreakFsm(CONFIG);
+    for (let i = 0; i < CONFIG.limitClicks; i++) {
+      fsm.registerClick(100 + i * 50);
+    }
+    assert.equal(fsm.getPhase(), "LOCKED");
+    assert.equal(fsm.finishSequence(1000), true);
+    assert.equal(fsm.getPhase(), "COOLDOWN");
   });
 
   it("resets count outside clickWindowMs and never exceeds limitClicks while un-locked", () => {

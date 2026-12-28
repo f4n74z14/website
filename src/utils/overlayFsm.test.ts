@@ -122,6 +122,70 @@ describe("OverlayFsm property-based & stale-token checks", () => {
       { numRuns: 250 }
     );
   });
+
+  it("enforces name contract, strict mode, generation bumps, and changed flags", () => {
+    assert.throws(() => createOverlayFsm(""));
+    assert.throws(() => createOverlayFsm("   "));
+
+    const strictFsm = createOverlayFsm("strict-tip", { strict: true });
+    assert.throws(
+      () => strictFsm.transition("OPEN_COMMIT"),
+      (err: unknown) => err instanceof ContractError && err.kind === "requires"
+    );
+
+    const fsm = createOverlayFsm("tip");
+    assert.equal(fsm.isCurrent(0), true);
+    assert.equal(fsm.isCurrent(1), false);
+    assert.equal(fsm.isOpenLike(), false);
+    assert.equal(fsm.isClosing(), false);
+
+    const illegal = fsm.transition("CLOSE_COMMIT");
+    assert.equal(illegal.accepted, false);
+    assert.equal(illegal.changed, false);
+
+    const selfClose = fsm.transition("FORCE_CLOSE");
+    assert.equal(selfClose.accepted, true);
+    assert.equal(selfClose.changed, false);
+    assert.equal(selfClose.generation, 1);
+
+    const open = fsm.transition("OPEN_START");
+    assert.equal(open.accepted, true);
+    assert.equal(open.changed, true);
+    assert.equal(open.generation, 2);
+    assert.equal(fsm.isCurrent(1), false);
+    assert.equal(fsm.isOpenLike(), true);
+
+    const openRepeat = fsm.transition("OPEN_START");
+    assert.equal(openRepeat.accepted, true);
+    assert.equal(openRepeat.changed, false);
+    assert.equal(openRepeat.generation, 3);
+
+    const staleLegal = fsm.transition("OPEN_COMMIT", open.generation);
+    assert.equal(staleLegal.accepted, false);
+    assert.equal(staleLegal.changed, false);
+
+    const committed = fsm.transition("OPEN_COMMIT", openRepeat.generation);
+    assert.equal(committed.accepted, true);
+    assert.equal(committed.changed, true);
+    assert.equal(committed.generation, openRepeat.generation);
+
+    const closing = fsm.transition("CLOSE_START");
+    assert.equal(closing.accepted, true);
+    assert.equal(closing.changed, true);
+    assert.equal(closing.generation, openRepeat.generation + 1);
+    assert.equal(fsm.isClosing(), true);
+
+    const reopen = fsm.transition("REOPEN_FROM_CLOSING");
+    assert.equal(reopen.accepted, true);
+    assert.equal(reopen.changed, true);
+    assert.equal(reopen.generation, closing.generation + 1);
+    assert.equal(fsm.getState(), "OPENING");
+
+    const manualGen = fsm.nextGeneration();
+    assert.equal(manualGen, reopen.generation + 1);
+    assert.equal(fsm.isCurrent(reopen.generation), false);
+    assert.equal(fsm.isCurrent(manualGen), true);
+  });
 });
 
 describe("TooltipGroupFsm single-active & boundary-frame fuzzing", () => {
@@ -277,6 +341,80 @@ describe("TooltipGroupFsm single-active & boundary-frame fuzzing", () => {
     assert.equal(group.getState("tip1"), "OPEN");
     group.assertInvariants();
   });
+
+  it("handles unknown items, handoffs, forceClose, commitClose cleanup, and forceCloseAll", () => {
+    const group = createTooltipGroupFsm<string>();
+    assert.equal(group.getState("missing"), "CLOSED");
+    assert.equal(group.getGeneration("missing"), 0);
+    assert.equal(group.isCurrent("missing", 0), true);
+    assert.equal(group.isCurrent("missing", 1), false);
+    assert.equal(group.isOpenLike("missing"), false);
+    assert.equal(group.isClosing("missing"), false);
+    assert.equal(group.commitOpen("missing", 0), false);
+    assert.equal(group.commitClose("missing", 0), false);
+    assert.deepEqual(group.requestClose("missing"), {
+      accepted: false,
+      generation: 0,
+    });
+    assert.equal(group.forceClose("missing"), 0);
+
+    const t1Open = group.requestOpen("t1");
+    assert.equal(t1Open.handoffFrom, null);
+    assert.equal(t1Open.reopenedFromClosing, false);
+    assert.equal(group.isCurrent("t1", t1Open.generation), true);
+    assert.equal(group.isCurrent("t1", t1Open.generation - 1), false);
+
+    // Re-opening the already active tooltip does not trigger handoff.
+    const t1Re = group.requestOpen("t1");
+    assert.equal(t1Re.handoffFrom, null);
+    assert.equal(group.commitOpen("t1", t1Open.generation), false);
+    assert.equal(group.commitOpen("t1", t1Re.generation), true);
+    assert.equal(group.commitOpen("t1", t1Re.generation), false);
+    assert.equal(group.commitClose("t1", t1Re.generation), false);
+
+    // Handoff closes t1 and opens t2 atomically.
+    const t2Open = group.requestOpen("t2");
+    assert.equal(t2Open.handoffFrom, "t1");
+    assert.equal(group.getState("t1"), "CLOSED");
+    assert.equal(group.getActive(), "t2");
+
+    // forceClose on non-active item leaves t2 untouched.
+    const t1Forced = group.forceClose("t1");
+    assert.ok(t1Forced > 0);
+    assert.equal(group.getActive(), "t2");
+    assert.equal(group.getGeneration("t1"), 0);
+
+    // Close + commitClose removes t2 cleanly.
+    const t2Close = group.requestClose("t2");
+    assert.equal(t2Close.accepted, true);
+    assert.equal(group.getActive(), null);
+    assert.equal(group.commitClose("t2", t2Close.generation - 1), false);
+    assert.equal(group.commitClose("t2", t2Close.generation), true);
+    assert.equal(group.getGeneration("t2"), 0);
+
+    // forceClose on active item clears active pointer.
+    group.requestOpen("t3");
+    assert.ok(group.forceClose("t3") > 0);
+    assert.equal(group.getActive(), null);
+    assert.equal(group.getGeneration("t3"), 0);
+
+    // forceCloseAll closes only non-CLOSED tooltips (skips handoff-closed t6) and clears state.
+    const t4Open = group.requestOpen("t4");
+    const t4Close = group.requestClose("t4");
+    assert.equal(t4Close.accepted, true);
+    assert.ok(t4Open.generation > 0);
+    const t6Open = group.requestOpen("t6");
+    assert.ok(t6Open.generation > 0);
+    const t5Open = group.requestOpen("t5");
+    assert.equal(t5Open.handoffFrom, "t6");
+    assert.equal(group.getState("t6"), "CLOSED");
+    const closed = group.forceCloseAll();
+    assert.deepEqual(closed.sort(), ["t4", "t5"]);
+    assert.equal(group.getActive(), null);
+    assert.equal(group.getGeneration("t4"), 0);
+    assert.equal(group.getGeneration("t5"), 0);
+    assert.equal(group.getGeneration("t6"), 0);
+  });
 });
 
 describe("PressFsm deterministic reset checks", () => {
@@ -327,5 +465,46 @@ describe("PressFsm deterministic reset checks", () => {
       ),
       { numRuns: 250 }
     );
+  });
+
+  it("tracks isCurrent, stale legal tokens, generation bumps, and changed flags", () => {
+    const fsm = createPressFsm();
+    assert.equal(fsm.isCurrent(0), true);
+    assert.equal(fsm.isCurrent(1), false);
+
+    const badRelease = fsm.transition("RELEASE");
+    assert.equal(badRelease.accepted, false);
+    assert.equal(badRelease.changed, false);
+
+    const down = fsm.transition("POINTER_DOWN");
+    assert.equal(down.accepted, true);
+    assert.equal(down.changed, true);
+    assert.equal(down.generation, 1);
+    assert.equal(fsm.isCurrent(1), true);
+    assert.equal(fsm.isCurrent(0), false);
+
+    const staleLegal = fsm.transition("RELEASE", 0);
+    assert.equal(staleLegal.accepted, false);
+    assert.equal(staleLegal.changed, false);
+
+    const downRepeat = fsm.transition("POINTER_DOWN");
+    assert.equal(downRepeat.accepted, true);
+    assert.equal(downRepeat.changed, false);
+    assert.equal(downRepeat.generation, 2);
+
+    const release = fsm.transition("RELEASE", downRepeat.generation);
+    assert.equal(release.accepted, true);
+    assert.equal(release.changed, true);
+    assert.equal(release.generation, 3);
+
+    const settled = fsm.transition("SETTLED", release.generation);
+    assert.equal(settled.accepted, true);
+    assert.equal(settled.changed, true);
+    assert.equal(settled.generation, 3);
+
+    const forced = fsm.transition("FORCE_IDLE");
+    assert.equal(forced.accepted, true);
+    assert.equal(forced.changed, false);
+    assert.equal(forced.generation, 4);
   });
 });

@@ -19,22 +19,56 @@ describe("PlaybackFsm", () => {
     assert.equal(load.accepted, true);
     assert.equal(load.phase, "RESOLVING");
     assert.equal(load.generation, 1);
+    assert.equal(fsm.isCurrent(load.generation), true);
+    assert.equal(fsm.isCurrent(load.generation - 1), false);
+    assert.equal(fsm.isBusy(), true);
+    assert.equal(fsm.isResolving(), true);
+    assert.equal(fsm.isBuffering(), false);
+    assert.equal(fsm.isFadingOut(), false);
+    assert.equal(fsm.hasError(), false);
+    assert.equal(
+      fsm.deriveUiState({ paused: true, ended: false, hasSrc: false }),
+      "loading"
+    );
 
     const stream = fsm.transition("STREAM_START", load.generation);
     assert.equal(stream.accepted, true);
     assert.equal(stream.phase, "BUFFERING");
+    assert.equal(fsm.isBusy(), true);
+    assert.equal(fsm.isResolving(), false);
+    assert.equal(fsm.isBuffering(), true);
 
     const play = fsm.transition("PLAYING", load.generation);
     assert.equal(play.accepted, true);
     assert.equal(play.phase, "PLAYING");
+    assert.equal(fsm.isBusy(), false);
+    assert.equal(fsm.isResolving(), false);
+    assert.equal(fsm.isBuffering(), false);
 
     const fade = fsm.transition("FADE_OUT_START", load.generation);
     assert.equal(fade.accepted, true);
     assert.equal(fade.phase, "FADING_OUT");
+    assert.equal(fsm.isFadingOut(), true);
+    assert.equal(fsm.hasError(), false);
 
     const done = fsm.transition("FADE_OUT_DONE", load.generation);
     assert.equal(done.accepted, true);
     assert.equal(done.phase, "PAUSED");
+    assert.equal(fsm.isFadingOut(), false);
+
+    const err = fsm.transition("ERROR", done.generation);
+    assert.equal(err.accepted, true);
+    assert.equal(fsm.hasError(), true);
+    assert.equal(
+      fsm.deriveUiState({ paused: false, ended: false, hasSrc: true }),
+      "error"
+    );
+
+    const bumped = fsm.nextGeneration();
+    assert.equal(bumped, err.generation + 1);
+    assert.equal(fsm.getGeneration(), bumped);
+    assert.equal(fsm.isCurrent(err.generation), false);
+    assert.equal(fsm.isCurrent(bumped), true);
   });
 
   it("rejects stale generation callbacks after LOAD_START or RESET", () => {
@@ -164,15 +198,35 @@ describe("SeekbarFsm", () => {
     const fsm = createSeekbarFsm();
     assert.equal(fsm.isPointerActive(), false);
 
-    assert.equal(fsm.transition("POINTER_DOWN").accepted, true);
+    const down = fsm.transition("POINTER_DOWN");
+    assert.equal(down.accepted, true);
+    assert.equal(down.generation, 1);
+    assert.equal(fsm.isCurrent(down.generation), true);
+    assert.equal(fsm.isCurrent(down.generation - 1), false);
     assert.equal(fsm.isPointerActive(), true);
     assert.equal(fsm.isDragging(), false);
 
-    assert.equal(fsm.transition("DRAG_START").accepted, true);
+    const drag = fsm.transition("DRAG_START");
+    assert.equal(drag.accepted, true);
+    assert.equal(drag.generation, down.generation + 1);
+    assert.equal(fsm.isPointerActive(), true);
     assert.equal(fsm.isDragging(), true);
 
-    assert.equal(fsm.transition("COMMIT_DRAG").accepted, true);
+    const dragRepeat = fsm.transition("DRAG_START");
+    assert.equal(dragRepeat.accepted, true);
+    assert.equal(dragRepeat.generation, drag.generation);
+
+    assert.equal(
+      fsm.transition("COMMIT_DRAG", drag.generation - 1).accepted,
+      false
+    );
+    assert.equal(fsm.getPhase(), "DRAGGING");
+
+    assert.equal(fsm.transition("COMMIT_DRAG", drag.generation).accepted, true);
     assert.equal(fsm.getPhase(), "IDLE");
+    assert.equal(fsm.isPointerActive(), false);
+
+    assert.equal(fsm.transition("SPRING_SETTLED").accepted, false);
 
     const tap = fsm.transition("COMMIT_TAP");
     assert.equal(tap.accepted, true);
@@ -182,6 +236,7 @@ describe("SeekbarFsm", () => {
       true
     );
     assert.equal(fsm.getPhase(), "IDLE");
+    assert.equal(fsm.isSpringing(), false);
   });
 
   it("always converges to IDLE on CANCEL under randomized gestures", () => {
