@@ -311,3 +311,22 @@ export function formatZoomPercent(scale: number): string {
   );
   return `${Math.round(scale * 100)}%`;
 }
+
+/**
+ * Scales CSS pixel lengths (e.g. box-shadow and drop-shadow offsets/blur) by
+ * `1 / scale` so shadows keep matching rendered screen size under `scale()`.
+ */
+export function scaleCssPxLengths(value: string, scale: number): string {
+  requires(
+    isPositiveFinite(scale),
+    `scaleCssPxLengths requires positive finite scale, got ${scale}`
+  );
+  if (!value || value === "none") return value;
+  const invScale = 1 / Math.max(scale, 0.05);
+  if (Math.abs(invScale - 1) < 1e-4) return value;
+  return value.replace(/(-?(?:\d+(?:\.\d+)?|\.\d+))px\b/g, (_, num: string) => {
+    const px = Number.parseFloat(num);
+    if (px === 0) return "0px";
+    return `${Number((px * invScale).toFixed(3))}px`;
+  });
+}

@@ -1489,25 +1489,74 @@ function verifyGpuOptimizationBudgets() {
     const lbToolbar = document.querySelector(".lightbox-toolbar");
     const lbFilter = lbImg ? getComputedStyle(lbImg).filter : "";
     const lbWillChange = lbImg ? getComputedStyle(lbImg).willChange : "";
+    const lbTransition = lbImg ? getComputedStyle(lbImg).transition : "";
     const lbToolbarBlur = lbToolbar
       ? getComputedStyle(lbToolbar).backdropFilter
       : "none";
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await new Promise(r => setTimeout(r, 90));
+    const midEl = document.querySelector(".lightbox-image");
+    const midFilter = midEl ? getComputedStyle(midEl).filter : "";
+    const midShadow = midEl ? getComputedStyle(midEl).boxShadow : "";
+    await new Promise(r => setTimeout(r, 240));
     return {
       maskotHasDropShadow: maskotFilter.includes("drop-shadow") && maskotShadow === "none",
       lbTransparent: lbImg?.dataset.transparent === "true",
       lbHasDropShadow: lbFilter.includes("drop-shadow"),
       lbWillChange,
+      lbTransitionsFilterAndShadow:
+        lbTransition.includes("filter") && lbTransition.includes("box-shadow"),
+      midFilterAnimates:
+        midFilter.includes("drop-shadow") &&
+        midFilter !== lbFilter &&
+        midFilter !== maskotFilter,
+      midShadowNone: midShadow === "none",
       lbToolbarBlur,
     };
   }`);
-  pw("press", "Escape");
   assert(
     aboutLightboxGpu.maskotHasDropShadow &&
       aboutLightboxGpu.lbTransparent &&
       aboutLightboxGpu.lbHasDropShadow &&
       aboutLightboxGpu.lbWillChange === "auto" &&
+      aboutLightboxGpu.lbTransitionsFilterAndShadow &&
+      aboutLightboxGpu.midFilterAnimates &&
+      aboutLightboxGpu.midShadowNone &&
       aboutLightboxGpu.lbToolbarBlur === "none",
     `GPU budget check failed on transparent cutout / lightbox: ${JSON.stringify(aboutLightboxGpu)}`
+  );
+
+  pw("goto", `${BASE_URL}/posts/difficulty-level-in-games/`);
+  const opaqueLightboxClose = pwEval(`async () => {
+    await new Promise(r => setTimeout(r, 150));
+    const trigger = document.querySelector("#article img-auto-parallax, #article img:not([data-parallax-poster])");
+    if (!trigger) return { missing: true };
+    trigger.scrollIntoView({ block: "center" });
+    await new Promise(r => setTimeout(r, 80));
+    const postFilter = getComputedStyle(trigger).filter;
+    const postShadow = getComputedStyle(trigger).boxShadow;
+    trigger.click();
+    await new Promise(r => setTimeout(r, 460));
+    const lbImg = document.querySelector(".lightbox-image");
+    const openFilter = lbImg ? getComputedStyle(lbImg).filter : "";
+    const openShadow = lbImg ? getComputedStyle(lbImg).boxShadow : "";
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await new Promise(r => setTimeout(r, 90));
+    const midEl = document.querySelector(".lightbox-image");
+    const midFilter = midEl ? getComputedStyle(midEl).filter : "";
+    const midShadow = midEl ? getComputedStyle(midEl).boxShadow : "";
+    await new Promise(r => setTimeout(r, 240));
+    return {
+      missing: false,
+      filterAnimates: midFilter !== openFilter && midFilter !== postFilter && midFilter !== "none",
+      shadowAnimates: midShadow !== openShadow && midShadow !== postShadow && midShadow !== "none",
+    };
+  }`);
+  assert(
+    !opaqueLightboxClose.missing &&
+      opaqueLightboxClose.filterAnimates &&
+      opaqueLightboxClose.shadowAnimates,
+    `Lightbox close filter/shadow animation failed on opaque post image: ${JSON.stringify(opaqueLightboxClose)}`
   );
 }
 

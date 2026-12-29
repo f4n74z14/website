@@ -761,14 +761,15 @@
     max-height: none;
     object-fit: contain;
     transform-origin: center center;
-    filter: brightness(0.94) saturate(0.92);
+    filter: brightness(0.94) saturate(0.92) contrast(1);
     box-shadow: var(--lightbox-box-shadow);
     cursor: zoom-in;
   }
 
   .lightbox-image[data-transparent="true"] {
     box-shadow: none;
-    filter: brightness(0.94) saturate(0.92) var(--lightbox-drop-shadow);
+    filter: brightness(0.94) saturate(0.92) contrast(1)
+      var(--lightbox-drop-shadow);
   }
 
   .lightbox-image[data-zoom="in"] {

@@ -7,6 +7,7 @@ import {
   computeSwipeDismissState,
   formatZoomPercent,
   isRectInViewport,
+  scaleCssPxLengths,
   shouldDismissSwipe,
   zoomAroundPoint,
 } from "./lightboxMath";
@@ -135,4 +136,41 @@ test("isRectInViewport and formatZoomPercent handle edge cases", () => {
   );
   assert.throws(() => computeSwipeDismissState(Infinity), ContractError);
   assert.throws(() => formatZoomPercent(0), ContractError);
+});
+
+test("scaleCssPxLengths compensates shadow and drop-shadow lengths for FLIP scale", () => {
+  assert.equal(scaleCssPxLengths("none", 0.5), "none");
+  assert.equal(scaleCssPxLengths("", 0.5), "");
+  assert.equal(
+    scaleCssPxLengths("rgba(46, 52, 64, 0.14) 0px 6px 16px 0px", 1),
+    "rgba(46, 52, 64, 0.14) 0px 6px 16px 0px"
+  );
+  assert.equal(
+    scaleCssPxLengths(
+      "rgba(46, 52, 64, 0.14) 0px 6px 16px 0px, rgba(46, 52, 64, 0.08) 0px 2px 4px 0px",
+      0.5
+    ),
+    "rgba(46, 52, 64, 0.14) 0px 12px 32px 0px, rgba(46, 52, 64, 0.08) 0px 4px 8px 0px"
+  );
+  assert.equal(
+    scaleCssPxLengths(
+      "brightness(1) saturate(0.82) contrast(0.95) drop-shadow(rgba(46, 52, 64, 0.14) 0px 6px 16px) drop-shadow(rgba(46, 52, 64, 0.08) 0px 2px 4px)",
+      0.5
+    ),
+    "brightness(1) saturate(0.82) contrast(0.95) drop-shadow(rgba(46, 52, 64, 0.14) 0px 12px 32px) drop-shadow(rgba(46, 52, 64, 0.08) 0px 4px 8px)"
+  );
+  assert.throws(() => scaleCssPxLengths("0px 4px 8px black", 0), ContractError);
+  assert.throws(
+    () => scaleCssPxLengths("0px 4px 8px black", -1),
+    ContractError
+  );
+  assert.throws(
+    () => scaleCssPxLengths("0px 4px 8px black", Number.NaN),
+    ContractError
+  );
+  // Clamps very small positive scales so blur radii stay bounded.
+  assert.equal(
+    scaleCssPxLengths("0px 1px 2px black", 0.001),
+    "0px 20px 40px black"
+  );
 });

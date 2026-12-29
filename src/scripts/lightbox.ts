@@ -17,6 +17,7 @@ import {
   computeSwipeDismissState,
   formatZoomPercent,
   isRectInViewport,
+  scaleCssPxLengths,
   shouldDismissSwipe,
   zoomAroundPoint,
   type BoxRect,
@@ -107,7 +108,8 @@ export function initLightbox(
     image.alt = alt;
     image.draggable = false;
     image.className = "lightbox-image";
-    if (trigger.dataset.parallaxTransparent === "true") {
+    const isTransparent = trigger.dataset.parallaxTransparent === "true";
+    if (isTransparent) {
       image.dataset.transparent = "true";
     }
 
@@ -290,7 +292,17 @@ export function initLightbox(
         return;
       }
       engageWillChange(durationMs + 60);
-      image.style.transition = `transform ${durationMs}ms ${easing}, border-radius ${durationMs}ms ${easing}, opacity ${durationMs}ms ${effectsEase}`;
+      image.style.transition = `transform ${durationMs}ms ${easing}, border-radius ${durationMs}ms ${easing}, opacity ${durationMs}ms ${effectsEase}, filter ${durationMs}ms ${effectsEase}, box-shadow ${durationMs}ms ${effectsEase}`;
+    }
+
+    function applySourceAppearance(style: CSSStyleDeclaration, scale: number) {
+      image.style.filter =
+        style.filter && style.filter !== "none"
+          ? scaleCssPxLengths(style.filter, scale)
+          : "none";
+      image.style.boxShadow = isTransparent
+        ? "none"
+        : scaleCssPxLengths(style.boxShadow, scale);
     }
 
     function applyState(durationMs: number | null, easing = zoomEase) {
@@ -811,13 +823,20 @@ export function initLightbox(
         return;
       }
 
-      // Lock live computed transform so closing mid-open or mid-swipe never jumps.
-      const liveTransform = getComputedStyle(image).transform;
+      // Snapshot live computed visual state BEFORE disabling transitions (CSSStyleDeclaration is live).
+      const liveStyle = getComputedStyle(image);
+      const liveTransform = liveStyle.transform;
+      const liveRadius = liveStyle.borderRadius;
+      const liveFilter = liveStyle.filter;
+      const liveBoxShadow = liveStyle.boxShadow;
+      setImageTransition(null);
       if (liveTransform && liveTransform !== "none") {
-        setImageTransition(null);
         image.style.transform = liveTransform;
-        void image.offsetWidth;
       }
+      image.style.borderRadius = liveRadius;
+      image.style.filter = liveFilter;
+      image.style.boxShadow = liveBoxShadow;
+      void image.offsetWidth;
 
       const liveSourceRect = trigger.getBoundingClientRect();
       const canFlyBack = isRectInViewport(
@@ -833,8 +852,10 @@ export function initLightbox(
       if (canFlyBack) {
         setImageTransition(closeDurationMs, closeFlyEase);
         const flip = computeFlipTransform(liveSourceRect, targetRect);
+        const triggerStyle = getComputedStyle(trigger);
         image.style.transform = toTransformCss(flip);
         image.style.borderRadius = `${sourceRadius / flip.scale}px`;
+        applySourceAppearance(triggerStyle, flip.scale);
       } else {
         setImageTransition(closeDurationMs, closeFallbackEase);
         image.style.transform = `${toTransformCss(state)} scale(0.86)`;
@@ -897,16 +918,20 @@ export function initLightbox(
       dialog.setAttribute("data-open", "true");
     } else {
       const flip = computeFlipTransform(sourceRect, targetRect);
+      const triggerStyle = getComputedStyle(trigger);
       engageWillChange(openDurationMs + 80);
       setImageTransition(null);
       image.style.transform = toTransformCss(flip);
       image.style.borderRadius = `${sourceRadius / flip.scale}px`;
+      applySourceAppearance(triggerStyle, flip.scale);
       trigger.style.visibility = "hidden";
       void image.offsetWidth;
 
       setImageTransition(openDurationMs, openEase);
       image.style.transform = toTransformCss(state);
       image.style.borderRadius = `${targetRadius}px`;
+      image.style.filter = "";
+      image.style.boxShadow = "";
       dialog.setAttribute("data-open", "true");
     }
 
